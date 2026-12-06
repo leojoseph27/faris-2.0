@@ -13,6 +13,7 @@ import {
 import { TASK_ENDED_CODE, TASK_ENDED_ERROR } from "@/lib/taskLifecycle";
 import pool from "@/lib/db";
 import { resolveStaff } from "@/lib/staffAuth";
+import { requireMediaStorage } from "@/lib/mediaStorage";
 
 /**
  * Audio upload endpoint.
@@ -53,6 +54,24 @@ async function ownActiveTask(
 }
 
 export async function POST(req: Request) {
+  // Refuse clearly (503) when this environment cannot persist media
+  // (Vercel production/preview without a Blob store) — before a single
+  // byte of the body is read, instead of crashing mid-stream with an
+  // ENOENT (found in production testing).
+  try {
+    requireMediaStorage();
+  } catch (e) {
+    const err = e as { message?: string; code?: string; status?: number };
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err.message ?? "Media storage is not configured.",
+        code: err.code ?? "media_storage_not_configured",
+      },
+      { status: err.status ?? 503 },
+    );
+  }
+
   try {
     const url = new URL(req.url);
     const contentType = req.headers.get("content-type") ?? "";
