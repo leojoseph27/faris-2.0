@@ -67,6 +67,14 @@ export function useCamera(
   }, []);
 
   const stop = useCallback(() => {
+    // Invalidate any in-flight getUserMedia attempt: when the browser
+    // finally resolves it (it can take arbitrarily long while a permission
+    // prompt sits unanswered), the superseded check below stops its tracks
+    // immediately — otherwise the stream would come back LATER and hold
+    // the camera device forever, wedging every future camera start
+    // (observed on production: repeated overlay open/close left a pending
+    // request behind, and the next camera never turned on).
+    attemptRef.current += 1;
     stopStream();
     setStatus("idle");
     setError(null);
@@ -188,14 +196,15 @@ export function useCamera(
 
   useEffect(() => {
     if (!enabled) {
-      stopStream();
-      setStatus("idle");
-      setError(null);
+      stop();
       return;
     }
     void start();
     return () => {
-      stopStream();
+      // Unmount: invalidate the in-flight attempt too. A getUserMedia that
+      // resolves after unmount would otherwise leave its tracks live
+      // forever and hold the camera device for the whole browser session.
+      stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, facingMode]);

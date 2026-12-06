@@ -72,7 +72,10 @@ export default function AdminStaffRegistration({
   const [error, setError] = useState<string | null>(null);
   /** Duplicate-name pre-check in flight (name step Continue button). */
   const [checkingName, setCheckingName] = useState(false);
-  const { videoRef, status, error: cameraError, retry } = useCamera("user");
+  // The camera is only needed at the capture stage: defer the start until
+    // then so the name stage (and an early close) can never leave a
+    // pending camera request behind.
+    const { videoRef, status, error: cameraError, retry } = useCamera("user", stage === "capture");
   const ready = status === "ready";
   const failed = status === "error";
   const backdropRef = useRef<HTMLDivElement>(null);
