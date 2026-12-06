@@ -74,7 +74,7 @@ def _download(url: str, dest: Path) -> None:
 
 
 _download(DETECTOR_URL, DETECTOR_PATH)
-_download(RECOGNIZER_PATH, RECOGNIZER_PATH)
+_download(RECOGNIZER_URL, RECOGNIZER_PATH)
 
 _detector = cv2.FaceDetectorYN.create(str(DETECTOR_PATH), "", (320, 320), 0.9)
 _recognizer = cv2.FaceRecognizerSF.create(str(RECOGNIZER_PATH), "")
