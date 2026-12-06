@@ -1,0 +1,109 @@
+# Render Blueprint — BLK Users / FARIS complete deployment
+#
+# Deploys four services from this repository:
+#   1. blk-staff   — Staff Next.js app (API + UI + media on persistent disk)
+#   2. blk-admin   — Admin Next.js dashboard (proxies /backend → staff)
+#   3. blk-face    — Face verification FastAPI service (Docker)
+#   4. blk-cron    — Hourly audio-processing cron job
+#
+# Secrets marked `sync: false` are entered once in the Render dashboard
+# (or via an Environment Group) — they are never committed to git.
+#
+# After the first deploy, set blk-admin's STAFF_API_ORIGIN to the
+# blk-staff public URL (e.g. https://blk-staff.onrender.com) and
+# blk-staff's FACE_SERVICE_URL to https://blk-face.onrender.com.
+
+services:
+  # ------------------------------------------------------------------
+  # Staff Next.js app (API + UI)
+  # ------------------------------------------------------------------
+  - type: web
+    name: blk-staff
+    runtime: node
+    rootDir: staff-app
+    plan: starter            # paid plan — needed for the persistent disk
+    buildCommand: npm ci && npm run build
+    # Render injects $PORT; Next must bind to it.
+    startCommand: npx next start -p $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: blk-media
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: MEDIA_DIR
+        value: /var/data/uploads
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false          # Neon pooled connection string
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TRANSCRIPTION_MODEL
+        value: gemini-3.5-transcribe
+      - key: GEMINI_API_VERSION
+        value: v1beta
+      - key: AUTH_SECRET
+        sync: false          # long random string — admin JWT signing
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false          # https://blk-staff.onrender.com
+      - key: FACE_SERVICE_URL
+        value: https://blk-face.onrender.com
+      - key: CRON_SECRET
+        sync: false
+
+  # ------------------------------------------------------------------
+  # Admin Next.js dashboard
+  # ------------------------------------------------------------------
+  - type: web
+    name: blk-admin
+    runtime: node
+    rootDir: admin-app
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start -p $PORT
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STAFF_API_ORIGIN
+        value: https://blk-staff.onrender.com
+      # Optional: admin login cookie domain/URL overrides if needed.
+
+  # ------------------------------------------------------------------
+  # Face verification service (FastAPI + OpenCV, Docker)
+  # ------------------------------------------------------------------
+  - type: web
+    name: blk-face
+    runtime: docker
+    rootDir: face-service
+    dockerfilePath: face-service/Dockerfile
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # Neon direct (non-pooled) endpoint
+
+  # ------------------------------------------------------------------
+  # Hourly audio-processing cron job
+  # ------------------------------------------------------------------
+  - type: cron
+    name: blk-audio-cron
+    runtime: node
+    rootDir: staff-app
+    schedule: "0 * * * *"
+    buildCommand: npm ci
+    startCommand: node scripts/render-cron.mjs
+    envVars:
+      - key: STAFF_API_ORIGIN
+        value: https://blk-staff.onrender.com
+      - key: CRON_SECRET
+        sync: false

@@ -1,0 +1,59 @@
+node_modules/
+.next/
+dist/
+venv/
+models/
+certs/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+uploads/
+*.log
+
+# local test artifacts — never commit
+qa-admin-cookie.txt
+.next-audit/
+
+# large test corpora — not for git
+test-corpora/
+.neon
+
+# FARIS 2.0 push hygiene — local state, test artifacts and sensitive media
+backups/
+.playwright-mcp/
+.turbo/
+.zcode/
+.neon/
+e2e-report/
+e2e-test-results/
+e2e-tickets-test-results/
+e2e-i18n-shots/
+e2e-i18n-reports/
+test-results/
+qa-shots/
+.next-e2e/
+.next-audit/
+.next-tickets/
+.next-tickets-build/
+__pycache__/
+*.dump
+
+# real staff face photos and raw biometric/test media
+face-a.jpg
+face-a-small.jpg
+face-b-small.jpg
+face-b.raw
+face-test.jpg
+qa-token.txt
+qa-gemini-e2e.json
+qa-pipeline-results.json
+qa-six-samples.json
+range.bin
+test-audio-en.raw
+e2e-debug-openAttachments.png
+
+# env backups
+.env.local.bak*
+.env.*.bak*
+*.bak-before-gemini-key

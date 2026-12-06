@@ -1,0 +1,54 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "staff": {
+      "root": "staff-app",
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "face",
+          "format": "url",
+          "env": "FACE_SERVICE_URL"
+        }
+      ],
+      "rewrites": [
+        { "source": "/uploads/:path*", "destination": "/api/media/:path*" }
+      ],
+      "routes": [
+        {
+          "src": "/backend/(.*)",
+          "transforms": [
+            {
+              "type": "request.path",
+              "op": "set",
+              "args": "/$1"
+            }
+          ]
+        }
+      ]
+    },
+    "admin": {
+      "root": "admin-app",
+      "framework": "nextjs"
+    },
+    "face": {
+      "root": "face-service",
+      "framework": "fastapi",
+      "entrypoint": "app:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/backend/:path*", "destination": { "service": "staff" } },
+    { "source": "/admin-assets/:path*", "destination": { "service": "admin" } },
+    { "source": "/admin", "destination": { "service": "admin" } },
+    { "source": "/admin/:path*", "destination": { "service": "admin" } },
+    { "source": "/((?!admin).*)", "destination": { "service": "staff" } }
+  ],
+  "crons": [
+    {
+      "path": "/api/admin/audio-processing/cron",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

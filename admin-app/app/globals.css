@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-navy: #141a2e;
+  --color-navy-deep: #10152a;
+  --color-accent: #7c5cff;
+  --color-accent-soft: #ece6ff;
+  --color-charcoal: #1c2030;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  /* Every page paints its own `min-h-screen` wrapper, but the sticky header
+     sits above that wrapper in the flow, so the document is always slightly
+     taller than one viewport. Without a colour here, that strip renders as
+     an unwanted WHITE band at the bottom of every Admin/Superadmin page
+     (the body's default). Painting the body with the standard page
+     background fixes it once, at the root, for every page and viewport
+     height — no per-page patches, no stretched panels. */
+  background-color: #f4f5fb;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Leaflet map container needs an explicit height. */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: 14px;
+  z-index: 0;
+  font-family: inherit;
+}
+
+/* Native audio controls hidden; the custom row controls playback. */
+audio.hidden-audio {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+  }
+}
+
+/* Settings → Staff Management table.
+   ONE grid definition, applied to the header and to every staff row, so the
+   Staff Member / Face Status / Actions columns can never drift apart. The
+   Actions column has a fixed width that fits Register Face + Remove, so the
+   header label and the buttons share exactly the same column. Below the md
+   breakpoint each row stacks into a single labelled column.
+   (In the components layer so Tailwind utilities such as `hidden` still apply.) */
+@layer components {
+  .staff-table-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 250px;
+    align-items: center;
+    column-gap: 24px;
+  }
+  @media (max-width: 767px) {
+    .staff-table-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 12px;
+    }
+  }
+}

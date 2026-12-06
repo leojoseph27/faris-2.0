@@ -1,0 +1,136 @@
+(node:9548) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+== QA/test processing rows ==
+25 84 Six-Sample Tester completed 209ch /uploads/task84-audio-sample-en-1795472055838.wav
+26 85 Six-Sample Tester completed 161ch /uploads/task85-audio-sample-ml-1795472227361.wav
+27 86 Six-Sample Tester completed 144ch /uploads/task86-audio-sample-hi-1795472276874.wav
+28 87 Six-Sample Tester completed 199ch /uploads/task87-audio-sample-ta-1795472472464.wav
+29 88 Six-Sample Tester completed 139ch /uploads/task88-audio-sample-ar-1795472528021.wav
+30 89 Six-Sample Tester completed 152ch /uploads/task89-audio-sample-te-1795472564586.wav
+31 90 Six-Sample Tester completed 209ch /uploads/task90-audio-sample-en-1795472729977.wav
+32 92 Six-Sample Tester completed 209ch /uploads/task92-audio-sample-en-1795533486927.wav
+33 93 Six-Sample Tester completed 0ch /uploads/task93-audio-sample-ml-1795533533291.wav
+34 94 Six-Sample Tester completed 0ch /uploads/task94-audio-sample-hi-1795533549170.wav
+35 95 Six-Sample Tester completed 0ch /uploads/task95-audio-sample-ta-1795533569237.wav
+36 96 Six-Sample Tester completed 0ch /uploads/task96-audio-sample-ar-1795533584549.wav
+37 97 Six-Sample Tester completed 0ch /uploads/task97-audio-sample-te-1795533615358.wav
+38 98 Six-Sample Tester completed 209ch /uploads/task98-audio-sample-en-1795533751163.wav
+39 99 Six-Sample Tester completed 0ch /uploads/task99-audio-sample-ml-1795533906964.wav
+40 100 Six-Sample Tester completed 0ch /uploads/task100-audio-sample-hi-1795533924844.wav
+41 101 Six-Sample Tester completed 0ch /uploads/task101-audio-sample-ta-1795533958679.wav
+42 102 Six-Sample Tester completed 0ch /uploads/task102-audio-sample-ar-1795533974071.wav
+43 103 Six-Sample Tester completed 0ch /uploads/task103-audio-sample-te-1795533996213.wav
+44 104 Six-Sample Tester completed 204ch /uploads/task104-audio-sample-en-1795534727057.wav
+45 105 Six-Sample Tester completed 209ch /uploads/task105-audio-sample-en-1795534892790.wav
+46 106 Six-Sample Tester completed 47ch /uploads/task106-audio-sample-ml-1795534994127.wav
+47 107 Six-Sample Tester completed 500ch /uploads/task107-audio-sample-hi-1795535242429.wav
+48 108 Gemini Pipeline Tester completed 204ch /uploads/task108-audio-e2e-en-1795536602895.wav
+49 109 Gemini Pipeline Tester completed 471ch /uploads/task109-audio-e2e-ml-1795536603958.wav
+50 110 Gemini Pipeline Tester completed 601ch /uploads/task110-audio-e2e-hi-1795536604669.wav
+51 111 Gemini Pipeline Tester completed 539ch /uploads/task111-audio-e2e-ta-1795536605254.wav
+52 112 Gemini Pipeline Tester completed 229ch /uploads/task112-audio-e2e-ar-1795536605726.wav
+53 113 Gemini Pipeline Tester completed 324ch /uploads/task113-audio-e2e-te-1795536606184.wav
+54 114 Gemini Pipeline Tester completed 204ch /uploads/task114-audio-e2e-en-1795538265887.wav
+55 115 Gemini Pipeline Tester completed 520ch /uploads/task115-audio-e2e-ml-1795538266414.wav
+56 116 Gemini Pipeline Tester completed 415ch /uploads/task116-audio-e2e-hi-1795538266917.wav
+57 117 Gemini Pipeline Tester completed 540ch /uploads/task117-audio-e2e-ta-1795538267458.wav
+58 118 Gemini Pipeline Tester completed 230ch /uploads/task118-audio-e2e-ar-1795538267958.wav
+59 119 Gemini Pipeline Tester completed 324ch /uploads/task119-audio-e2e-te-1795538268455.wav
+60 120 Gemini Pipeline Tester completed 204ch /uploads/task120-audio-e2e-en-1795538291318.wav
+61 121 Gemini Pipeline Tester completed 500ch /uploads/task121-audio-e2e-ml-1795538291798.wav
+62 122 Gemini Pipeline Tester completed 487ch /uploads/task122-audio-e2e-hi-1795538292277.wav
+63 123 Gemini Pipeline Tester completed 540ch /uploads/task123-audio-e2e-ta-1795538292755.wav
+64 124 Gemini Pipeline Tester completed 160ch /uploads/task124-audio-e2e-ar-1795538293241.wav
+65 125 Gemini Pipeline Tester completed 324ch /uploads/task125-audio-e2e-te-1795538293716.wav
+66 126 Gemini Pipeline Tester completed 204ch /uploads/task126-audio-e2e-en-1795538461878.wav
+67 127 Gemini Pipeline Tester completed 204ch /uploads/task127-audio-e2e-en-1795538609923.wav
+68 128 Gemini Pipeline Tester completed 204ch /uploads/task128-audio-e2e-en-1795538757122.wav
+69 129 Gemini Pipeline Tester completed 204ch /uploads/task129-audio-e2e-en-1795538831643.wav
+70 130 Gemini Pipeline Tester completed 204ch /uploads/task130-audio-e2e-en-1795538909024.wav
+71 131 Gemini Pipeline Tester completed 204ch /uploads/task131-audio-e2e-en-1795538996632.wav
+72 132 Gemini Pipeline Tester completed 204ch /uploads/task132-audio-e2e-en-1795539128597.wav
+73 133 Gemini Pipeline Tester completed 507ch /uploads/task133-audio-e2e-ml-1795539458252.wav
+74 134 Gemini Pipeline Tester completed 477ch /uploads/task134-audio-e2e-hi-1795539506389.wav
+75 135 Gemini Pipeline Tester completed 540ch /uploads/task135-audio-e2e-ta-1795539568879.wav
+76 136 Gemini Pipeline Tester completed 229ch /uploads/task136-audio-e2e-ar-1795539599921.wav
+77 137 Gemini Pipeline Tester completed 324ch /uploads/task137-audio-e2e-te-1795539640956.wav
+78 138 Gemini Pipeline Tester completed 204ch /uploads/task138-audio-e2e-en-1795539912155.wav
+79 139 Gemini Pipeline Tester completed 487ch /uploads/task139-audio-e2e-ml-1795540196258.wav
+80 140 Gemini Pipeline Tester completed 477ch /uploads/task140-audio-e2e-hi-1795540245784.wav
+81 141 Gemini Pipeline Tester completed 540ch /uploads/task141-audio-e2e-ta-1795540300308.wav
+82 142 Gemini Pipeline Tester completed 281ch /uploads/task142-audio-e2e-ar-1795540329111.wav
+83 143 Gemini Pipeline Tester pending 0ch /uploads/task143-audio-e2e-te-1795540365590.wav
+
+== failed rows ==
+
+== genuine staff audio recordings (preserve) ==
+== dry-run (NO deletion performed) ==
+  would delete file: public/uploads/task84-audio-sample-en-1795472055838.wav 673992B
+  would delete file: public/uploads/task85-audio-sample-ml-1795472227361.wav 574152B
+  would delete file: public/uploads/task86-audio-sample-hi-1795472276874.wav 601032B
+  would delete file: public/uploads/task87-audio-sample-ta-1795472472464.wav 710472B
+  would delete file: public/uploads/task88-audio-sample-ar-1795472528021.wav 731592B
+  would delete file: public/uploads/task89-audio-sample-te-1795472564586.wav 637512B
+  would delete file: public/uploads/task90-audio-sample-en-1795472729977.wav 733512B
+  would delete file: public/uploads/task92-audio-sample-en-1795533486927.wav 704608B
+  would delete file: public/uploads/task93-audio-sample-ml-1795533533291.wav 39072B
+  would delete file: public/uploads/task94-audio-sample-hi-1795533549170.wav 36072B
+  would delete file: public/uploads/task95-audio-sample-ta-1795533569237.wav 36072B
+  would delete file: public/uploads/task96-audio-sample-ar-1795533584549.wav 36072B
+  would delete file: public/uploads/task97-audio-sample-te-1795533615358.wav 36072B
+  would delete file: public/uploads/task98-audio-sample-en-1795533751163.wav 704608B
+  would delete file: public/uploads/task99-audio-sample-ml-1795533906964.wav 39072B
+  would delete file: public/uploads/task100-audio-sample-hi-1795533924844.wav 36072B
+  would delete file: public/uploads/task101-audio-sample-ta-1795533958679.wav 36072B
+  would delete file: public/uploads/task102-audio-sample-ar-1795533974071.wav 36072B
+  would delete file: public/uploads/task103-audio-sample-te-1795533996213.wav 36072B
+  would delete file: public/uploads/task104-audio-sample-en-1795534727057.wav 704608B
+  would delete file: public/uploads/task105-audio-sample-en-1795534892790.wav 704608B
+  would delete file: public/uploads/task106-audio-sample-ml-1795534994127.wav 1920078B
+  would delete file: public/uploads/task107-audio-sample-hi-1795535242429.wav 1920136B
+  would delete file: public/uploads/task108-audio-e2e-en-1795536602895.wav 704608B
+  would delete file: public/uploads/task109-audio-e2e-ml-1795536603958.wav 1920078B
+  would delete file: public/uploads/task110-audio-e2e-hi-1795536604669.wav 1920136B
+  would delete file: public/uploads/task111-audio-e2e-ta-1795536605254.wav 1920246B
+  would delete file: public/uploads/task112-audio-e2e-ar-1795536605726.wav 1920130B
+  would delete file: public/uploads/task113-audio-e2e-te-1795536606184.wav 1920116B
+  would delete file: public/uploads/task114-audio-e2e-en-1795538265887.wav 704608B
+  would delete file: public/uploads/task115-audio-e2e-ml-1795538266414.wav 1920078B
+  would delete file: public/uploads/task116-audio-e2e-hi-1795538266917.wav 1920136B
+  would delete file: public/uploads/task117-audio-e2e-ta-1795538267458.wav 1920246B
+  would delete file: public/uploads/task118-audio-e2e-ar-1795538267958.wav 1920130B
+  would delete file: public/uploads/task119-audio-e2e-te-1795538268455.wav 1920116B
+  would delete file: public/uploads/task120-audio-e2e-en-1795538291318.wav 704608B
+  would delete file: public/uploads/task121-audio-e2e-ml-1795538291798.wav 1920078B
+  would delete file: public/uploads/task122-audio-e2e-hi-1795538292277.wav 1920136B
+  would delete file: public/uploads/task123-audio-e2e-ta-1795538292755.wav 1920246B
+  would delete file: public/uploads/task124-audio-e2e-ar-1795538293241.wav 1920130B
+  would delete file: public/uploads/task125-audio-e2e-te-1795538293716.wav 1920116B
+  would delete file: public/uploads/task126-audio-e2e-en-1795538461878.wav 704608B
+  would delete file: public/uploads/task127-audio-e2e-en-1795538609923.wav 704608B
+  would delete file: public/uploads/task128-audio-e2e-en-1795538757122.wav 704608B
+  would delete file: public/uploads/task129-audio-e2e-en-1795538831643.wav 704608B
+  would delete file: public/uploads/task130-audio-e2e-en-1795538909024.wav 704608B
+  would delete file: public/uploads/task131-audio-e2e-en-1795538996632.wav 704608B
+  would delete file: public/uploads/task132-audio-e2e-en-1795539128597.wav 704608B
+  would delete file: public/uploads/task133-audio-e2e-ml-1795539458252.wav 1920078B
+  would delete file: public/uploads/task134-audio-e2e-hi-1795539506389.wav 1920136B
+  would delete file: public/uploads/task135-audio-e2e-ta-1795539568879.wav 1920246B
+  would delete file: public/uploads/task136-audio-e2e-ar-1795539599921.wav 1920130B
+  would delete file: public/uploads/task137-audio-e2e-te-1795539640956.wav 1920116B
+  would delete file: public/uploads/task138-audio-e2e-en-1795539912155.wav 704608B
+  would delete file: public/uploads/task139-audio-e2e-ml-1795540196258.wav 1920078B
+  would delete file: public/uploads/task140-audio-e2e-hi-1795540245784.wav 1920136B
+  would delete file: public/uploads/task141-audio-e2e-ta-1795540300308.wav 1920246B
+  would delete file: public/uploads/task142-audio-e2e-ar-1795540329111.wav 1920130B
+  would delete file: public/uploads/task143-audio-e2e-te-1795540365590.wav 1920116B
+  would delete rows: attachments 0
+  would delete rows: audio_logs 59
+  would delete rows: tasks 59

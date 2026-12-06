@@ -1,0 +1,430 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Search,
+  Trash2,
+  UserRound,
+  UserRoundPlus,
+  Users,
+} from "lucide-react";
+import Sidebar from "@/components/Sidebar";
+import AdminStaffRegistration from "@/components/AdminStaffRegistration";
+import { useAdminShell } from "@/components/AdminShell";
+import {
+  Badge,
+  Btn,
+  Card,
+  DataTable,
+  Initials,
+  Modal,
+  ModalHeader,
+  Notice,
+  PageHeader,
+  Spinner,
+  selectClass,
+  type Column,
+} from "@/components/super/SuperUI";
+import {
+  ApiError,
+  fetchAdmins,
+  fetchStaff,
+  reassignStaff,
+  removeStaff,
+  type AdminAccount,
+  type Department,
+  type StaffMember,
+} from "@/lib/api";
+import { fmtDate } from "@/lib/data";
+
+/**
+ * Superadmin → Staff Management. Every staff member across every
+ * department, with the department each one belongs to and the Admins who
+ * manage it. The Superadmin can move a member to another department, register
+ * a face, remove a member, and register new staff into a chosen department.
+ *
+ * Moving a member never duplicates the record: the same row changes
+ * department, so the name stays unique and the face registration is kept.
+ * Reports already completed stay with the department they were made in.
+ */
+
+type Registering = "new" | { id: number; name: string } | null;
+
+export default function SuperStaffPage() {
+  const { departmentFilter, filterReady, departments, setDepartmentFilter, refreshDepartments } =
+    useAdminShell();
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [admins, setAdmins] = useState<AdminAccount[]>([]);
+  const [state, setState] = useState<"loading" | "error" | "ready">("loading");
+  const [query, setQuery] = useState("");
+  const [registering, setRegistering] = useState<Registering>(null);
+  // Department for a NEW registration when the view is "All Departments".
+  const [registerDept, setRegisterDept] = useState("");
+  const [moving, setMoving] = useState<{ member: StaffMember; to: Department } | null>(null);
+  const [removing, setRemoving] = useState<StaffMember | null>(null);
+  const [message, setMessage] = useState<{ tone: "success" | "info"; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const activeDepartments = departments.filter((d) => d.status === "active");
+
+  const load = useCallback(async () => {
+    try {
+      const [list, adminList] = await Promise.all([fetchStaff(departmentFilter), fetchAdmins()]);
+      setStaff(list);
+      setAdmins(adminList);
+      setState("ready");
+    } catch (e) {
+      setState("error");
+      setError(e instanceof ApiError ? e.message : "Could not reach the server.");
+    }
+  }, [departmentFilter]);
+
+  useEffect(() => {
+    if (!filterReady) return;
+    void load();
+  }, [filterReady, load]);
+
+  // Preselect the first department for registration once the list arrives.
+  useEffect(() => {
+    setRegisterDept((current) => current || String(activeDepartments[0]?.id ?? ""));
+  }, [departments]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const adminsByDept = new Map<number, AdminAccount[]>();
+  for (const a of admins) {
+    if (a.departmentId == null) continue;
+    adminsByDept.set(a.departmentId, [...(adminsByDept.get(a.departmentId) ?? []), a]);
+  }
+
+  // A new member joins the selected department; with "All Departments" the
+  // Superadmin picks one. A deleted department can never receive new staff.
+  const selectedIsActive =
+    departmentFilter != null && departments.some((d) => d.id === departmentFilter && d.status === "active");
+  const registrationDepartment = selectedIsActive ? (departmentFilter as number) : Number(registerDept);
+
+  const shown = staff.filter((m) => m.name.toLowerCase().includes(query.trim().toLowerCase()));
+
+  async function confirmMove() {
+    if (!moving) return;
+    setBusy(true);
+    try {
+      await reassignStaff(moving.member.id, moving.to.id);
+      setMoving(null);
+      setMessage({
+        tone: "success",
+        text: `${moving.member.name} was moved to ${moving.to.name}. Their earlier reports stay with their previous department.`,
+      });
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Could not reach the server. Try again.");
+      setMoving(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removing) return;
+    setBusy(true);
+    const res = await removeStaff(removing.id);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setMessage({
+      tone: "info",
+      text: `${removing.name} was removed. They can no longer start tasks; their past reports are kept.`,
+    });
+    setRemoving(null);
+    void load();
+  }
+
+  const columns: Column<StaffMember>[] = [
+    {
+      key: "member",
+      header: "Staff member",
+      width: "minmax(0,1.4fr)",
+      render: (m) => (
+        <span className="flex min-w-0 items-center gap-[14px]">
+          <Initials name={m.name} />
+          <span className="block min-w-0">
+            <span className="block truncate text-[19px] font-bold text-charcoal">{m.name}</span>
+            <span className="block text-[13px] text-charcoal/50">Since {fmtDate(m.createdAt)}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "department",
+      header: "Department",
+      width: "minmax(0,1.5fr)",
+      render: (m) => (
+        <span className="block min-w-0">
+          {m.departmentStatus === "archived" ? (
+            <Badge tone="error">Department deleted — cannot start tasks</Badge>
+          ) : (
+            <Badge tone={m.departmentName ? "neutral" : "warning"}>
+              {m.departmentName ?? "No department"}
+            </Badge>
+          )}
+          <span className="mt-[4px] block text-[13px] leading-snug text-charcoal/60">
+            {adminsByDept.get(m.departmentId ?? -1)?.length
+              ? `Managed by ${adminsByDept
+                  .get(m.departmentId ?? -1)!
+                  .map((a) => a.email)
+                  .join(", ")}`
+              : "No Admin assigned to this department"}
+          </span>
+          <select
+            aria-label={`Department for ${m.name}`}
+            data-testid={`staff-department-${m.id}`}
+            value={activeDepartments.some((d) => d.id === m.departmentId) ? String(m.departmentId) : ""}
+            onChange={(e) => {
+              const to = activeDepartments.find((d) => d.id === Number(e.target.value));
+              if (to) setMoving({ member: m, to });
+            }}
+            className={`${selectClass} mt-[8px] h-[42px] text-[14px] font-semibold`}
+          >
+            {/* The placeholder stays selectable so a member of a deleted
+                department is shown as such, not as being in the first one. */}
+            <option value="">
+              {m.departmentStatus === "archived" ? `${m.departmentName} (deleted)` : "Select a department"}
+            </option>
+            {activeDepartments.map((d) => (
+              <option key={d.id} value={String(d.id)}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </span>
+      ),
+    },
+    {
+      key: "face",
+      header: "Face status",
+      width: "minmax(0,1fr)",
+      render: (m) =>
+        m.hasFace ? (
+          <Badge tone="success">
+            <CircleCheck className="h-[15px] w-[15px]" strokeWidth={2.2} />
+            Face registered
+          </Badge>
+        ) : (
+          <Badge tone="warning">
+            <CircleAlert className="h-[15px] w-[15px]" strokeWidth={2.2} />
+            Not registered
+          </Badge>
+        ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      width: "230px",
+      render: (m) => (
+        <span className="flex flex-wrap items-center gap-[8px] md:justify-end">
+          <button
+            type="button"
+            onClick={() => setRegistering({ id: m.id, name: m.name })}
+            className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-accent/50 bg-white px-[13px] text-[14px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
+          >
+            <UserRoundPlus className="h-[16px] w-[16px]" strokeWidth={2.2} />
+            Register Face
+          </button>
+          <button
+            type="button"
+            aria-label={`Remove ${m.name}`}
+            title="Remove staff member"
+            onClick={() => setRemoving(m)}
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95"
+          >
+            <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
+          </button>
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F4F5FB]">
+      <Sidebar />
+      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+        <PageHeader crumb="Staff" title="Staff Management" />
+
+        {message && (
+          <div className="mt-[18px]">
+            <Notice tone={message.tone}>{message.text}</Notice>
+          </div>
+        )}
+        {error && (
+          <div className="mt-[14px]">
+            <Notice tone="error">{error}</Notice>
+          </div>
+        )}
+
+        <div className="mt-[18px]">
+          <Card
+            icon={<Users className="h-[24px] w-[24px]" strokeWidth={2.1} />}
+            title="Staff"
+            subtitle={
+              filterReady && departmentFilter != null
+                ? "In the selected department"
+                : "All departments"
+            }
+            action={
+              <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
+                <Users className="h-[17px] w-[17px]" strokeWidth={2.2} />
+                {staff.length}
+              </span>
+            }
+          >
+            {/* Search + register */}
+            <div className="flex flex-col gap-[14px] lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex h-[52px] w-full items-center gap-[12px] rounded-[12px] border border-[#E4E6F0] bg-white px-[18px] lg:max-w-[560px]">
+                <Search className="h-[20px] w-[20px] shrink-0 text-charcoal/55" strokeWidth={2.2} />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search staff by name..."
+                  aria-label="Search staff by name"
+                  className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/45 focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-col gap-[8px] sm:flex-row sm:items-end">
+                {!selectedIsActive && (
+                  <label className="block text-[13px] font-bold text-charcoal/60">
+                    Register into
+                    <select
+                      aria-label="Department for the new staff member"
+                      data-testid="register-department"
+                      value={Number.isNaN(registrationDepartment) ? "" : String(registrationDepartment)}
+                      onChange={(e) => setRegisterDept(e.target.value)}
+                      className={`${selectClass} mt-[6px] h-[52px] w-full text-[15px] font-semibold text-charcoal sm:w-[240px]`}
+                    >
+                      <option value="">{activeDepartments.length ? "Select a department" : "No active departments"}</option>
+                      {activeDepartments.map((d) => (
+                        <option key={d.id} value={String(d.id)}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <Btn
+                  icon={<UserRoundPlus className="h-[20px] w-[20px]" strokeWidth={2.2} />}
+                  disabled={!activeDepartments.some((d) => d.id === registrationDepartment)}
+                  onClick={() => setRegistering("new")}
+                  data-testid="register-new-staff"
+                >
+                  Register New Staff
+                </Btn>
+              </div>
+            </div>
+
+            <div className="mt-[22px]">
+              {state === "loading" ? (
+                <Spinner label="Loading staff…" />
+              ) : state === "error" ? (
+                <div className="flex flex-col items-center gap-[12px] py-10">
+                  <Notice tone="error">{error ?? "Could not load the staff list."}</Notice>
+                  <Btn size="md" variant="secondary" onClick={() => void load()}>
+                    Retry
+                  </Btn>
+                </div>
+              ) : (
+                <DataTable
+                  columns={columns}
+                  rows={shown}
+                  rowKey={(m) => m.id}
+                  empty={
+                    staff.length
+                      ? `No staff match “${query.trim()}”.`
+                      : departmentFilter != null
+                        ? "No staff members in the selected department."
+                        : "No staff members yet — use “Register New Staff” to add the first one."
+                  }
+                />
+              )}
+            </div>
+
+            <p className="mt-[20px] flex items-start gap-[10px] text-[15px] leading-relaxed text-charcoal/70">
+              <UserRound className="mt-[3px] h-[18px] w-[18px] shrink-0 text-charcoal/55" strokeWidth={2} />
+              <span>
+                Two staff members can never share a name, even across departments or with different
+                capitalisation. Moving a member keeps their face registration; reports already
+                completed stay with the department they were done in.
+              </span>
+            </p>
+          </Card>
+        </div>
+      </div>
+
+      {/* Move staff to another department — confirmation */}
+      {moving && (
+        <Modal label="Move staff member" onClose={() => setMoving(null)} busy={busy}>
+          <ModalHeader title="Move staff member?" onClose={() => setMoving(null)} busy={busy} />
+          <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
+            Move <span className="font-bold">{moving.member.name}</span> from{" "}
+            <span className="font-bold">{moving.member.departmentName ?? "no department"}</span> to{" "}
+            <span className="font-bold">{moving.to.name}</span>?
+          </p>
+          <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
+            Their face registration is kept and no second record is created. Reports and tasks
+            already completed stay with the previous department; new tasks will be recorded under{" "}
+            {moving.to.name}. This change is written to the audit log.
+          </p>
+          {error && (
+            <div className="mt-[12px]">
+              <Notice tone="error">{error}</Notice>
+            </div>
+          )}
+          <div className="mt-[20px] flex gap-[10px]">
+            <Btn variant="secondary" onClick={() => setMoving(null)} disabled={busy} className="flex-1">
+              Cancel
+            </Btn>
+            <Btn busy={busy} onClick={() => void confirmMove()} data-testid="confirm-move" className="flex-1">
+              Move to {moving.to.name}
+            </Btn>
+          </div>
+        </Modal>
+      )}
+
+      {/* Remove staff — confirmation */}
+      {removing && (
+        <Modal label="Remove staff member" onClose={() => setRemoving(null)} busy={busy}>
+          <ModalHeader title="Remove staff member?" onClose={() => setRemoving(null)} busy={busy} />
+          <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
+            Remove <span className="font-bold">{removing.name}</span> (
+            {removing.departmentName ?? "no department"})?
+          </p>
+          <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
+            They are taken off the staff list and their registered face is deleted, so they can no
+            longer start tasks. Reports from their earlier tasks are kept and remain available.
+          </p>
+          <div className="mt-[20px] flex gap-[10px]">
+            <Btn variant="secondary" onClick={() => setRemoving(null)} disabled={busy} className="flex-1">
+              Cancel
+            </Btn>
+            <Btn variant="danger" busy={busy} onClick={() => void confirmRemove()} className="flex-1">
+              Remove
+            </Btn>
+          </div>
+        </Modal>
+      )}
+
+      {registering && (
+        <AdminStaffRegistration
+          member={registering === "new" ? null : registering}
+          departmentId={registering === "new" ? registrationDepartment : null}
+          onClose={() => setRegistering(null)}
+          onRegistered={(_userId, name) => {
+            setMessage({ tone: "success", text: `${name} was registered successfully.` });
+            void load();
+          }}
+        />
+      )}
+    </div>
+  );
+}

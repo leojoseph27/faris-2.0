@@ -1,0 +1,575 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Camera, Check, Loader2, UserRound, X } from "lucide-react";
+import { useCamera } from "@/lib/useCamera";
+import { embedFace, grabSquareFrame } from "@/lib/face";
+import { API_BASE } from "@/lib/api";
+
+type Stage = "name" | "capture" | "saving" | "done" | "error";
+type PosePhase = "instruction" | "live";
+
+/**
+ * How long the pose-instruction GIF plays inside the camera container
+ * before the live camera takes over for automatic capture.
+ */
+const INSTRUCTION_MS = 3000;
+/** Interval between automatic face-detection passes (one embed call each). */
+const DETECT_INTERVAL_MS = 1200;
+/** Consecutive positive detections required before a pose is captured. */
+const STABLE_HITS_REQUIRED = 2;
+
+const POSE_NAMES = ["Straight", "Slightly left", "Slightly right"] as const;
+const POSE_SLUGS = ["straight", "left", "right"] as const;
+
+/**
+ * Admin-only staff registration (Admin panel → Settings).
+ *
+ * Same face-enrolment flow as the removed staff self-registration —
+ * three guided poses (straight / slightly-left / slightly-right), each
+ * embedded by the SAME face service via /backend/api/face/embed — but
+ * the profile is saved through the admin-guarded endpoint
+ * POST /backend/api/admin/staff/register, so only an authenticated
+ * Admin can create staff records.
+ *
+ * With `member` set, the SAME flow registers (or re-registers) the face
+ * of an existing staff member: the name step is skipped and the request
+ * carries that member's id, so the captures are stored on their record.
+ *
+ * Hands-free capture: each pose starts with its instruction GIF inside
+ * the camera container, then switches to the live camera and captures
+ * automatically once the face service detects a face held stable for two
+ * consecutive passes. No capture button. The save still goes through the
+ * existing registration API — nothing is marked registered until it
+ * completes successfully.
+ */
+export default function AdminStaffRegistration({
+  onClose,
+  onRegistered,
+  member = null,
+  departmentId = null,
+}: {
+  onClose: () => void;
+  /** Called after successful registration with the staff member. */
+  onRegistered?: (userId: number, name: string) => void;
+  /** Existing staff member to register the face for; omit to create a new one. */
+  member?: { id: number; name: string } | null;
+  /**
+   * Department for a NEW staff member. Only the Superadmin sends it: a
+   * Department Admin's members always join the Admin's own department, which
+   * the backend decides regardless of what the request says.
+   */
+  departmentId?: number | null;
+}) {
+  const [name, setName] = useState(member?.name ?? "");
+  const [stage, setStage] = useState<Stage>(member ? "capture" : "name");
+  const [shots, setShots] = useState<(string | null)[]>([null, null, null]);
+  const [embeddings, setEmbeddings] = useState<(number[] | null)[]>([null, null, null]);
+  const [step, setStep] = useState(0);
+  const [posePhase, setPosePhase] = useState<PosePhase>("instruction");
+  const [liveStatus, setLiveStatus] = useState("Look at the camera…");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Duplicate-name pre-check in flight (name step Continue button). */
+  const [checkingName, setCheckingName] = useState(false);
+  const { videoRef, status, error: cameraError, retry } = useCamera("user");
+  const ready = status === "ready";
+  const failed = status === "error";
+  const backdropRef = useRef<HTMLDivElement>(null);
+
+  // Refs mirror state so the automatic detection loop always reads fresh
+  // values without re-arming its interval on every render.
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const posePhaseRef = useRef(posePhase);
+  posePhaseRef.current = posePhase;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+  const detectingRef = useRef(false); // one embed request at a time
+  const stableHitsRef = useRef(0);
+  // Set below (after `register`); lets the auto loop submit captures.
+  const registerRef = useRef<(e: (number[] | null)[], s: (string | null)[]) => Promise<void>>(
+    async () => {},
+  );
+
+  const captured = shots.filter(Boolean).length;
+
+  // Refs mirror the captured arrays so the auto flow can submit the very
+  // frames it just stored without waiting for a render.
+  const shotsRef = useRef(shots);
+  shotsRef.current = shots;
+  const embeddingsRef = useRef(embeddings);
+  embeddingsRef.current = embeddings;
+
+  /** New pose → play its instruction GIF first. */
+  useEffect(() => {
+    if (stage !== "capture") return;
+    setPosePhase("instruction");
+    stableHitsRef.current = 0;
+    const t = window.setTimeout(() => setPosePhase("live"), INSTRUCTION_MS);
+    return () => window.clearTimeout(t);
+  }, [step, stage]);
+
+  /**
+   * Automatic capture loop (live phase only): every DETECT_INTERVAL_MS
+   * grab a frame and run the SAME face-service embedding used by manual
+   * capture. A pose is captured only after the face is detected on two
+   * consecutive passes (stable); any miss resets the counter. One embed
+   * request runs at a time; a captured pose never re-captures.
+   */
+  useEffect(() => {
+    if (stage !== "capture" || posePhase !== "live") return;
+    let cancelled = false;
+
+    const tick = async () => {
+      if (cancelled || detectingRef.current) return;
+      const video = videoRef.current;
+      if (!video || !readyRef.current) return;
+      const canvas = grabSquareFrame(video);
+      if (!canvas) return;
+      detectingRef.current = true;
+      try {
+        const embedding = await embedFace(canvas);
+        if (cancelled) return;
+        if (!embedding) {
+          // Face lost or outside the guide — restart the stability count.
+          stableHitsRef.current = 0;
+          setLiveStatus("Centre your face in the oval…");
+          return;
+        }
+        stableHitsRef.current += 1;
+        if (stableHitsRef.current < STABLE_HITS_REQUIRED) {
+          setLiveStatus("Hold still…");
+          return;
+        }
+        // Stable — capture this pose once, then advance to the next GIF.
+        const i = stepRef.current;
+        const url = canvas.toDataURL("image/jpeg", 0.9);
+        setShots((prev) => {
+          const next = [...prev];
+          next[i] = url;
+          return next;
+        });
+        setEmbeddings((prev) => {
+          const next = [...prev];
+          next[i] = embedding;
+          return next;
+        });
+        stableHitsRef.current = 0;
+        if (i < 2) {
+          setStep(i + 1); // pose change effect plays the next GIF
+        } else {
+          setLiveStatus("All captures done!");
+          // All three poses captured — submit via the existing API.
+          void registerRef.current(embeddingsRef.current, shotsRef.current);
+        }
+      } finally {
+        detectingRef.current = false;
+      }
+    };
+
+    const id = window.setInterval(() => void tick(), DETECT_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [stage, posePhase, videoRef]);
+
+  /**
+   * Submits the three captures through the existing admin-guarded
+   * registration API. Called automatically after the third capture;
+   * also reused verbatim as the manual retry when a save fails.
+   */
+  const register = useCallback(
+    async (finalEmbeddings: (number[] | null)[], finalShots: (string | null)[]) => {
+      if (!name.trim()) {
+        setError("Name is required.");
+        return;
+      }
+      if (finalEmbeddings.some((e) => !e) || finalShots.some((s) => !s)) {
+        setStage("capture");
+        setError("All three face captures are required.");
+        return;
+      }
+      setStage("saving");
+      setError(null);
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/staff/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            ...(member ? { userId: member.id } : {}),
+            ...(!member && departmentId != null ? { departmentId } : {}),
+            embeddings: finalEmbeddings as number[][],
+            photos: finalShots as string[],
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          userId?: number;
+          error?: string;
+        };
+        if (!res.ok || !data.ok) {
+          // Duplicate name: reopen the NAME step so the Admin can correct
+          // it — no face was registered, nothing was created.
+          if (res.status === 409) {
+            setStage("name");
+            setError(data.error ?? "Staff already exists.");
+            return;
+          }
+          setStage("capture");
+          setError(
+            data.error ??
+              (res.status === 401 || res.status === 403
+                ? "Only an authenticated Admin can register staff."
+                : "Registration failed on the server."),
+          );
+          return;
+        }
+        setStage("done");
+        if (data.userId) onRegistered?.(data.userId, name.trim());
+        window.setTimeout(onClose, 2200);
+      } catch {
+        setStage("capture");
+        setError("Could not reach the server. Check the connection and try again.");
+      }
+    },
+    [name, member, departmentId, onClose, onRegistered],
+  );
+  // The auto-capture loop (declared above) always submits via the latest
+  // `register`, so the name/member changes are never read stale.
+  registerRef.current = register;
+
+  /** Clears a captured slot so the automatic loop re-captures that pose. */
+  function retake(index: number) {
+    if (stage !== "capture") return;
+    setShots((prev) => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    setEmbeddings((prev) => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    setStep(index);
+  }
+
+  return (
+    <div
+      ref={backdropRef}
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-[24px] backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === backdropRef.current && stage !== "saving") onClose();
+      }}
+    >
+      <div className="relative max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-[24px] bg-white p-[18px] shadow-[0_16px_50px_rgba(20,26,46,0.30)] md:p-[28px]">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-[12px]">
+            {stage === "capture" && !member && (
+              <button
+                type="button"
+                aria-label="Back to details"
+                onClick={() => setStage("name")}
+                className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal transition hover:border-[#c9cdda]"
+              >
+                <ArrowLeft className="h-[20px] w-[20px]" strokeWidth={2.2} />
+              </button>
+            )}
+            <h2 className="text-[22px] font-bold text-charcoal">
+              {member ? "Register Face" : "Register Staff"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={stage === "saving"}
+            className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
+          >
+            <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
+          </button>
+        </div>
+
+        {/* Existing member: who the face is being registered for */}
+        {member && stage === "capture" && (
+          <div className="mt-[16px] flex items-center gap-[16px] rounded-[16px] bg-[#F7F8FC] p-[16px]">
+            <UserRound className="h-[30px] w-[30px] shrink-0 text-charcoal" strokeWidth={1.8} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] font-bold text-charcoal">{member.name}</p>
+              <p className="mt-[2px] text-[13px] leading-snug text-charcoal/55">
+                Capture three face images (straight, slightly left, slightly right).
+                Any face registered earlier for this member is replaced.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Step 1 — staff details */}
+        {stage === "name" && (
+          <>
+            <div className="mt-[20px] flex items-center gap-[16px] rounded-[16px] bg-[#F7F8FC] p-[16px]">
+              <UserRound className="h-[30px] w-[30px] shrink-0 text-charcoal" strokeWidth={1.8} />
+              <div className="min-w-0 flex-1">
+                <label htmlFor="admin-staff-name" className="text-[16px] font-bold text-charcoal">
+                  Staff name <span className="text-[#B42318]">*</span>
+                </label>
+                <input
+                  id="admin-staff-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Ahmed Ali"
+                  className="mt-[6px] w-full rounded-[12px] border border-[#D8DCE8] px-4 py-2 text-[16px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/30"
+                />
+                <p className="mt-[8px] text-[13px] leading-snug text-charcoal/55">
+                  After saving the name you will capture three face images
+                  (straight, slightly left, slightly right) with the device
+                  camera — automatically, no button presses needed.
+                </p>
+              </div>
+            </div>
+            {error && (
+              <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">{error}</p>
+            )}
+            <button
+              type="button"
+              disabled={checkingName}
+              onClick={async () => {
+                if (!name.trim()) {
+                  setError("Name is required.");
+                  return;
+                }
+                // Pre-check the name BEFORE any face capture: a duplicate
+                // never reaches the camera, and the form stays open with
+                // the name editable.
+                setCheckingName(true);
+                setError(null);
+                try {
+                  const res = await fetch(
+                    `${API_BASE}/api/admin/staff/check-name?name=${encodeURIComponent(name.trim())}`,
+                  );
+                  const data = (await res.json().catch(() => ({}))) as {
+                    ok?: boolean;
+                    exists?: boolean;
+                    error?: string;
+                  };
+                  if (res.ok && data.exists) {
+                    setError("Staff already exists.");
+                    return;
+                  }
+                  if (!res.ok) {
+                    setError(data.error ?? "Could not check the name.");
+                    return;
+                  }
+                  setStage("capture");
+                } catch {
+                  setError("Could not reach the server. Check the connection and try again.");
+                } finally {
+                  setCheckingName(false);
+                }
+              }}
+              className="mt-[20px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
+            >
+              <Camera className="h-[20px] w-[20px]" strokeWidth={2.2} />
+              {checkingName ? "Checking name…" : "Continue to Face Capture"}
+            </button>
+          </>
+        )}
+
+        {/* Step 2 — three guided face captures (fully automatic) */}
+        {stage === "capture" && (
+          <>
+            <div className="mt-[16px] grid grid-cols-3 gap-[10px]">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className={`rounded-[16px] px-1 pb-[8px] pt-[10px] text-center transition ${
+                    step === i && shots[i] === null
+                      ? "bg-[#EFEAFB] ring-2 ring-accent/50"
+                      : "bg-[#F7F8FC]"
+                  }`}
+                >
+                  <span
+                    className={`mx-auto block h-[64px] w-[64px] overflow-hidden rounded-full bg-[#EDF1FB] ${
+                      shots[i] ? "grayscale-[0.4]" : ""
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/face-guide/step${i + 1}-${POSE_SLUGS[i]}.gif`}
+                      alt={`Pose ${i + 1}`}
+                      className="h-full w-full object-cover"
+                      draggable={false}
+                    />
+                  </span>
+                  <p className="mt-[4px] text-[13px] font-semibold leading-tight text-charcoal">
+                    {POSE_NAMES[i]}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="relative mt-[16px] aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-[#B9BCC2]">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className={`h-full w-full scale-x-[-1] object-cover transition-opacity duration-500 ${
+                  ready && posePhase === "live" ? "opacity-100" : "opacity-0"
+                }`}
+              />
+
+              {/* Instruction GIF — plays INSIDE the camera container, same
+                  size as the live preview, then hands over to the camera. */}
+              {posePhase === "instruction" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-end bg-[#0B1020] pb-[14px]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/face-guide/step${step + 1}-${POSE_SLUGS[step]}.gif`}
+                    alt={`Instruction: ${POSE_NAMES[step]}`}
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[8px] bg-black/45 py-[10px]">
+                    <Loader2 className="h-[16px] w-[16px] animate-spin text-white/85" />
+                    <p className="text-[14px] font-semibold text-white">
+                      {POSE_NAMES[step]} — watch, then the camera opens
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!ready && posePhase === "live" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-[10px] text-[15px] text-white/85">
+                  <p>
+                    {failed
+                      ? cameraError?.message ?? "Camera unavailable."
+                      : "Starting camera…"}
+                  </p>
+                  {failed && (
+                    <button
+                      type="button"
+                      onClick={retry}
+                      className="rounded-full bg-accent px-4 py-2 text-[14px] font-bold text-white"
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Vertical oval face guide (live phase only) */}
+              {posePhase === "live" && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-[3%] bottom-[30%] w-[47%] -translate-x-1/2 rounded-[50%] border-[3px] border-white/90 shadow-[0_0_0_100vmax_rgba(0,0,0,0.18)]"
+                />
+              )}
+
+              {/* Live status — no capture button; capture is automatic. */}
+              {posePhase === "live" && ready && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-black/45 py-[10px]">
+                  {liveStatus === "Hold still…" ? (
+                    <span className="flex items-center gap-[8px] text-[14px] font-semibold text-white">
+                      <Loader2 className="h-[16px] w-[16px] animate-spin" />
+                      {liveStatus}
+                    </span>
+                  ) : (
+                    <p className="text-[14px] font-semibold text-white">{liveStatus}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Captured images */}
+            <p className="mt-[14px] text-[15px] font-bold text-charcoal">
+              {`Captured images (${captured}/3)`}
+            </p>
+            <div className="mt-[8px] grid grid-cols-3 gap-[10px]">
+              {shots.map((shot, i) =>
+                shot ? (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Retake capture ${i + 1}`}
+                    onClick={() => retake(i)}
+                    disabled={stage !== "capture"}
+                    className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[#D8DCE8] transition active:scale-95"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={shot} alt={`Face ${i + 1}`} className="h-full w-full object-cover" />
+                    <span className="absolute right-[5px] top-[5px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#0E9F6E]">
+                      <Check className="h-[13px] w-[13px] text-white" strokeWidth={3.2} />
+                    </span>
+                  </button>
+                ) : (
+                  <div
+                    key={i}
+                    aria-hidden="true"
+                    className="flex aspect-[3/2] items-center justify-center rounded-[12px] border border-[#D8DCE8] bg-[#F3F4F9]"
+                  >
+                    <span className="text-[22px] text-charcoal/30">＋</span>
+                  </div>
+                ),
+              )}
+            </div>
+
+            {error && (
+              <>
+                <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">{error}</p>
+                {/* Manual retry only appears when a save failed — the
+                    automatic flow itself needs no buttons. */}
+                <button
+                  type="button"
+                  onClick={() => void register(embeddings, shots)}
+                  disabled={captured < 3}
+                  className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+                >
+                  <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
+                  Try saving again
+                </button>
+              </>
+            )}
+            {!error && captured === 3 && (
+              <button
+                type="button"
+                onClick={() => void register(embeddings, shots)}
+                className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full border border-[#E4E6F0] text-[15px] font-bold text-charcoal transition active:scale-[0.98]"
+              >
+                <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
+                {member ? "Save Face" : "Save Staff Member"}
+              </button>
+            )}
+          </>
+        )}
+
+        {/* Saving / done */}
+        {stage === "saving" && (
+          <div className="flex flex-col items-center gap-[12px] py-[48px]">
+            <Loader2 className="h-[36px] w-[36px] animate-spin text-accent" />
+            <p className="text-[15px] font-semibold text-charcoal/70">
+              Saving staff profile and face embeddings…
+            </p>
+          </div>
+        )}
+        {stage === "done" && (
+          <div className="flex flex-col items-center gap-[12px] py-[48px]">
+            <span className="flex h-[64px] w-[64px] items-center justify-center rounded-full bg-[#E9F9EE]">
+              <Check className="h-[32px] w-[32px] text-[#1A8F36]" strokeWidth={2.6} />
+            </span>
+            <p className="text-[20px] font-bold text-charcoal">
+              Thank you for registering
+            </p>
+            <p className="text-[14px] text-charcoal/60">
+              {name.trim()} can now start tasks with face verification.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
