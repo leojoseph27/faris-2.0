@@ -1,3 +1,7 @@
+// The guard reads the session cookie per request; never prerender this
+// subtree (a build-time attempt would fail before the dynamic API is hit).
+export const dynamic = "force-dynamic";
+
 import { guardAdminPage } from "@/lib/adminPageAuth";
 import AdminShell from "@/components/AdminShell";
 
