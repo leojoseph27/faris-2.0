@@ -12,6 +12,7 @@ import {
   FileBarChart2,
 } from "lucide-react";
 import type { AiSection } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 const SECTION_ICONS = {
   summary: FileText,
@@ -39,6 +40,7 @@ type Lang = "en" | "ar";
  * dynamic — whatever the backend generated for this report.
  */
 export default function AiReportCard({ sections }: { sections: AiSection[] }) {
+  const { t } = useAdminI18n();
   const [lang, setLang] = useState<Lang>("en");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const rtl = lang === "ar";
@@ -48,7 +50,7 @@ export default function AiReportCard({ sections }: { sections: AiSection[] }) {
       <div className="flex flex-wrap items-center justify-between gap-[10px]">
         <div className="flex items-center gap-[10px]">
           <Sparkles className="h-[24px] w-[24px] text-accent" strokeWidth={2} />
-          <h2 className="text-[21px] font-bold text-accent">AI Generated Report</h2>
+          <h2 className="text-[21px] font-bold text-accent">{t("aiReport.aiGeneratedReport")}</h2>
         </div>
         <div className="flex overflow-hidden rounded-full border border-[#E7E9F1] text-[14px] font-bold">
           <button
@@ -58,7 +60,7 @@ export default function AiReportCard({ sections }: { sections: AiSection[] }) {
               lang === "en" ? "bg-accent text-white" : "text-charcoal/60"
             }`}
           >
-            English (UK)
+            {t("aiReport.englishUk")}
           </button>
           <button
             type="button"
@@ -67,7 +69,7 @@ export default function AiReportCard({ sections }: { sections: AiSection[] }) {
               lang === "ar" ? "bg-accent text-white" : "text-charcoal/60"
             }`}
           >
-            العربية
+            {t("aiReport.arabicLanguage")}
           </button>
         </div>
       </div>

@@ -24,7 +24,6 @@ import { useAdminI18n } from "@/components/AdminI18nProvider";
 import AdminLanguageToggle from "@/components/AdminLanguageToggle";
 import DepartmentFilter from "@/components/DepartmentFilter";
 
-const SYSTEM_NAME = "Field Activity Reporting & Intelligence System";
 
 // /admin/reports is the same screen as /admin/dashboard (it re-renders the
 // dashboard page), so it is not listed separately — see DASHBOARD_ALIASES.
@@ -70,7 +69,7 @@ export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const { role, email, departmentFilter, departments, departmentsState, filterReady } = useAdminShell();
-  const { t, rtl } = useAdminI18n();
+  const { t } = useAdminI18n();
   const [navOpen, setNavOpen] = useState(false);
   const isSuper = role === "superadmin";
   const items = isSuper ? SUPER_NAV : ADMIN_NAV;
@@ -175,10 +174,10 @@ export default function Sidebar() {
 
           {/* System name — compact, wraps to two short lines on narrow screens */}
           <h1
-            className="anywhere min-w-0 flex-1 text-[14px] font-bold leading-tight tracking-[-0.01em] text-white sm:text-[16px]"
-            title={SYSTEM_NAME}
+            className="anywhere line-clamp-2 min-w-0 flex-1 text-[14px] font-bold leading-tight tracking-[-0.01em] text-white sm:text-[16px]"
+            title={t("navigation.systemFullName")}
           >
-            {SYSTEM_NAME}
+            {t("navigation.systemFullName")}
           </h1>
 
           {/* Department Admin: section links stay in the top row as before */}
@@ -191,7 +190,7 @@ export default function Sidebar() {
               className="hidden shrink-0 items-center gap-[6px] rounded-full border border-white/25 bg-white/10 px-[12px] py-[6px] text-[13px] font-bold text-white lg:flex"
             >
               <ShieldCheck className="h-[15px] w-[15px]" strokeWidth={2.2} />
-              Superadmin
+              {t("navigation.superadminBadge")}
             </span>
           )}
 
@@ -217,9 +216,9 @@ export default function Sidebar() {
             {desktopNav}
             <div className="flex min-w-0 items-center gap-[12px]">
               <DepartmentFilter />
-              <span className="hidden max-w-[220px] truncate text-[13px] text-white/60 xl:block" title={email}>
+              <bdi className="ltr-isolate hidden max-w-[220px] truncate text-[13px] text-white/60 xl:block" title={email}>
                 {email}
-              </span>
+              </bdi>
             </div>
           </div>
         )}
@@ -259,7 +258,7 @@ export default function Sidebar() {
             {isSuper && (
               <div className="mt-[8px] border-t border-[#EEF0F6] px-[4px] pb-[4px] pt-[12px] text-charcoal">
                 <span className="mb-[8px] block px-[10px] text-[13px] font-bold uppercase tracking-wide text-charcoal/55">
-                  Department
+                  {t("common.department")}
                 </span>
                 <div className="[&_label]:border-[#E4E6F0] [&_label]:bg-white [&_label]:focus-within:border-accent [&_label>svg]:text-charcoal/55 [&_select]:text-charcoal [&_select]:disabled:text-charcoal/50">
                   <DepartmentFilter />

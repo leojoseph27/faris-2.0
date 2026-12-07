@@ -18,6 +18,7 @@ import {
 } from "@/lib/data";
 import { ApiError, stopTask, type StoppedTask } from "@/lib/api";
 import { Btn, Modal, ModalHeader, Notice } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import LocationsCard from "./LocationsCard";
 import AttachmentsCard from "./AttachmentsCard";
 import TranscriptionsView from "./TranscriptionsView";
@@ -60,9 +61,10 @@ export default function ReportDetail({
   /** Shows the live offline badge. Off on the Superadmin Reports page. */
   showDeviceStatus?: boolean;
 }) {
+  const { t } = useAdminI18n();
   const taskId = Number(report.id.replace("task-", ""));
   const running = report.status === "active";
-  const taskLabel = report.taskNumber ? `Task #${report.taskNumber}` : `Task-${taskId}`;
+  const taskLabel = report.taskNumber ? t("reports.taskHashLabel", { seq: report.taskNumber }) : `Task-${taskId}`;
 
   const [confirmStop, setConfirmStop] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -99,7 +101,7 @@ export default function ReportDetail({
         onRefresh?.();
       } else {
         setStopError(
-          err instanceof ApiError ? err.message : "Could not reach the server. Try again.",
+          err instanceof ApiError ? err.message : t("reports.couldNotReachServerTryAgain"),
         );
       }
     } finally {
@@ -117,13 +119,13 @@ export default function ReportDetail({
         <div className="flex items-center gap-[16px]">
           <button
             type="button"
-            aria-label="Back"
+            aria-label={t("common.back")}
             onClick={onBack}
             className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
           >
-            <ArrowLeft className="h-[20px] w-[20px]" strokeWidth={2.2} />
+            <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
           </button>
-          <h2 className="text-[24px] font-bold text-charcoal">Report</h2>
+          <h2 className="text-[24px] font-bold text-charcoal">{t("reports.report")}</h2>
         </div>
       </div>
 
@@ -141,7 +143,7 @@ export default function ReportDetail({
             </p>
             {report.taskNumber && (
               <p className="mt-[2px] text-[15px] font-bold text-accent">
-                Task #{report.taskNumber}
+                {t("reports.ticketSeq", { seq: report.taskNumber })}
               </p>
             )}
             {departmentName && (
@@ -155,7 +157,7 @@ export default function ReportDetail({
             )}
             <p className="mt-[4px] flex items-center gap-[7px] text-[16px] text-charcoal/70">
               <CalendarDays className="h-[17px] w-[17px]" strokeWidth={2} />
-              {fmtDate(report.startedAt)}, {fmtClock(report.startedAt)} ·{" "}
+              {t("common.dateAtTime", { date: fmtDate(report.startedAt), time: fmtClock(report.startedAt) })} ·{" "}
               {fmtDurLong(report.durationSec)}
             </p>
           </div>
@@ -164,7 +166,8 @@ export default function ReportDetail({
           {showDeviceStatus && running && report.isOffline && (
             <span className="flex items-center gap-[8px] rounded-full bg-[#B42318] px-[16px] py-[9px] text-[15px] font-bold text-white">
               <WifiOff className="h-[18px] w-[18px]" strokeWidth={2.2} />
-              Offline{report.offlineForSecs ? ` · ${fmtDurLong(report.offlineForSecs)}` : ""}
+              {t("reports.offline")}
+              {report.offlineForSecs ? ` · ${fmtDurLong(report.offlineForSecs)}` : ""}
             </span>
           )}
           <span
@@ -177,12 +180,12 @@ export default function ReportDetail({
             {report.status === "completed" ? (
               <>
                 <CheckCircle2 className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                Report Completed
+                {t("reports.reportCompleted")}
               </>
             ) : (
               <>
                 <Loader2 className="h-[18px] w-[18px] animate-spin" />
-                Task Active
+                {t("reports.taskActive")}
               </>
             )}
           </span>
@@ -192,7 +195,7 @@ export default function ReportDetail({
               className="flex items-center gap-[8px] rounded-full bg-[#FDEBC8] px-[16px] py-[9px] text-[15px] font-bold text-[#B45309]"
             >
               <CircleStop className="h-[18px] w-[18px]" strokeWidth={2.2} />
-              Stopped by Superadmin
+              {t("reports.stoppedBySuperadmin")}
             </span>
           )}
           {/* Running task only: end it from here. The dialog names who and what. */}
@@ -207,7 +210,7 @@ export default function ReportDetail({
               }}
               data-testid="stop-task"
             >
-              Stop Task
+              {t("reports.stopTask")}
             </Btn>
           )}
         </div>
@@ -217,29 +220,33 @@ export default function ReportDetail({
         <div data-testid="stop-task-outcome">
           <Notice tone={"task" in lastOutcome ? "success" : "info"}>
             {"task" in lastOutcome
-              ? `${taskLabel} was stopped at ${fmtClock(lastOutcome.task.endedAt)} and is recorded as completed (${fmtDurLong(lastOutcome.task.durationSec)}).`
-              : "This task had already ended, so it was not stopped again. The report shows its recorded end."}
+              ? t("reports.taskStoppedSuccess", {
+                  label: taskLabel,
+                  time: fmtClock(lastOutcome.task.endedAt),
+                  duration: fmtDurLong(lastOutcome.task.durationSec),
+                })
+              : t("reports.taskAlreadyEnded")}
           </Notice>
         </div>
       )}
 
       {/* Two-column workspace */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-[16px] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
-        <div className="flex min-h-0 flex-col gap-[16px] overflow-y-auto pr-1">
+        <div className="flex min-h-0 flex-col gap-[16px] overflow-y-auto pe-1">
           <LocationsCard
             start={report.startLocation}
             end={report.endLocation}
             endTime={report.endedAt ? fmtClock(report.endedAt) : undefined}
             endNote={
               report.endedByAdmin
-                ? "Not recorded — the task was stopped from the dashboard"
+                ? t("reports.staffDetailNotRecorded")
                 : undefined
             }
           />
           {/* Connectivity card hidden per request — see note above. */}
           <AttachmentsCard media={report.media} audio={report.audio} />
         </div>
-        <div className="flex min-h-0 flex-col gap-[16px] overflow-y-auto pr-1">
+        <div className="flex min-h-0 flex-col gap-[16px] overflow-y-auto pe-1">
           {/* Recording details + per-recording AI summaries. */}
           <TranscriptionsView audio={report.audio} />
           {/* Combined summary across ALL recordings of this task. */}
@@ -253,39 +260,37 @@ export default function ReportDetail({
       </div>
 
       {confirmStop && running && (
-        <Modal label="Stop Task" onClose={() => setConfirmStop(false)} busy={stopping}>
-          <ModalHeader title="Stop this task?" onClose={() => setConfirmStop(false)} busy={stopping} />
+        <Modal label={t("reports.stopTask")} onClose={() => setConfirmStop(false)} busy={stopping}>
+          <ModalHeader title={t("reports.stopThisTaskTitle")} onClose={() => setConfirmStop(false)} busy={stopping} />
           <div className="mt-[18px] space-y-[16px]">
             <p className="text-[15px] leading-relaxed text-charcoal">
-              This ends the running task now. It is recorded as completed with the
-              current time as its end time.
+              {t("reports.stopTaskExplanation")}
             </p>
             <div className="space-y-[10px] rounded-[16px] border border-[#E7E9F1] bg-[#F7F8FC] p-[16px] text-[15px]">
               <div className="flex items-start justify-between gap-[16px]">
-                <span className="text-charcoal/55">Staff member</span>
+                <span className="text-charcoal/55">{t("common.staffMember")}</span>
                 <span data-testid="stop-task-staff" className="font-bold text-charcoal">
                   {report.staffName}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-[16px]">
-                <span className="text-charcoal/55">Task number</span>
+                <span className="text-charcoal/55">{t("reports.taskNumberHeading")}</span>
                 <span data-testid="stop-task-number" className="font-bold text-charcoal">
-                  {report.taskNumber ? `#${report.taskNumber}` : "—"}
+                  {report.taskNumber ? t("reports.ticketSeq", { seq: report.taskNumber }) : "—"}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-[16px]">
-                <span className="text-charcoal/55">Started</span>
-                <span className="text-right font-bold text-charcoal">
-                  {fmtDate(report.startedAt)}, {fmtClock(report.startedAt)}
+                <span className="text-charcoal/55">{t("reports.startedHeading")}</span>
+                <span className="text-end font-bold text-charcoal">
+                  {t("common.dateAtTime", { date: fmtDate(report.startedAt), time: fmtClock(report.startedAt) })}
                   <span className="block font-semibold text-charcoal/60">
-                    running for {fmtDurLong(report.durationSec)}
+                    {t("reports.runningFor", { duration: fmtDurLong(report.durationSec) })}
                   </span>
                 </span>
               </div>
             </div>
             <p className="text-[13px] leading-relaxed text-charcoal/55">
-              Everything already uploaded to this task — photos, videos, recordings and
-              transcriptions — is kept. The staff member can no longer record under it.
+              {t("reports.uploadsKeptNote")}
             </p>
             {stopError && <Notice tone="error">{stopError}</Notice>}
             <div className="flex gap-[10px] pt-[4px]">
@@ -296,7 +301,7 @@ export default function ReportDetail({
                 autoFocus
                 className="flex-1"
               >
-                Cancel
+                {t("common.cancel")}
               </Btn>
               <Btn
                 variant="danger"
@@ -305,7 +310,7 @@ export default function ReportDetail({
                 data-testid="confirm-stop-task"
                 className="flex-1"
               >
-                Stop Task
+                {t("reports.stopTask")}
               </Btn>
             </div>
           </div>

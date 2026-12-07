@@ -38,6 +38,7 @@ import {
   type StaffMember,
 } from "@/lib/api";
 import { fmtDate } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /**
  * Superadmin → Staff Management. Every staff member across every
@@ -55,6 +56,7 @@ type Registering = "new" | { id: number; name: string } | null;
 export default function SuperStaffPage() {
   const { departmentFilter, filterReady, departments, setDepartmentFilter, refreshDepartments } =
     useAdminShell();
+  const { t, tn } = useAdminI18n();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
   const [state, setState] = useState<"loading" | "error" | "ready">("loading");
@@ -78,7 +80,7 @@ export default function SuperStaffPage() {
       setState("ready");
     } catch (e) {
       setState("error");
-      setError(e instanceof ApiError ? e.message : "Could not reach the server.");
+      setError(e instanceof ApiError ? e.message : t("errors.couldNotReachServer"));
     }
   }, [departmentFilter]);
 
@@ -114,11 +116,11 @@ export default function SuperStaffPage() {
       setMoving(null);
       setMessage({
         tone: "success",
-        text: `${moving.member.name} was moved to ${moving.to.name}. Their earlier reports stay with their previous department.`,
+        text: t("staff.staffMoved", { name: moving.member.name, department: moving.to.name }),
       });
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not reach the server. Try again.");
+      setError(e instanceof ApiError ? e.message : t("reports.couldNotReachServerTryAgain"));
       setMoving(null);
     } finally {
       setBusy(false);
@@ -136,7 +138,7 @@ export default function SuperStaffPage() {
     }
     setMessage({
       tone: "info",
-      text: `${removing.name} was removed. They can no longer start tasks; their past reports are kept.`,
+      text: t("staff.removeConfirmBody", { name: removing.name }),
     });
     setRemoving(null);
     void load();
@@ -145,41 +147,43 @@ export default function SuperStaffPage() {
   const columns: Column<StaffMember>[] = [
     {
       key: "member",
-      header: "Staff member",
+      header: t("common.staffMember"),
       width: "minmax(0,1.4fr)",
       render: (m) => (
         <span className="flex min-w-0 items-center gap-[14px]">
           <Initials name={m.name} />
           <span className="block min-w-0">
             <span className="block truncate text-[19px] font-bold text-charcoal">{m.name}</span>
-            <span className="block text-[13px] text-charcoal/50">Since {fmtDate(m.createdAt)}</span>
+            <span className="block text-[13px] text-charcoal/50">{t("common.sinceDate", { date: fmtDate(m.createdAt) })}</span>
           </span>
         </span>
       ),
     },
     {
       key: "department",
-      header: "Department",
+      header: t("common.department"),
       width: "minmax(0,1.5fr)",
       render: (m) => (
         <span className="block min-w-0">
           {m.departmentStatus === "archived" ? (
-            <Badge tone="error">Department deleted — cannot start tasks</Badge>
+            <Badge tone="error">{t("statuses.departmentDeletedBadge")}</Badge>
           ) : (
             <Badge tone={m.departmentName ? "neutral" : "warning"}>
-              {m.departmentName ?? "No department"}
+              {m.departmentName ?? t("statuses.noDepartment")}
             </Badge>
           )}
           <span className="mt-[4px] block text-[13px] leading-snug text-charcoal/60">
             {adminsByDept.get(m.departmentId ?? -1)?.length
-              ? `Managed by ${adminsByDept
-                  .get(m.departmentId ?? -1)!
-                  .map((a) => a.email)
-                  .join(", ")}`
-              : "No Admin assigned to this department"}
+              ? t("staff.managedBy", {
+                  emails: adminsByDept
+                    .get(m.departmentId ?? -1)!
+                    .map((a) => a.email)
+                    .join(", "),
+                })
+              : t("statuses.noAdminAssigned")}
           </span>
           <select
-            aria-label={`Department for ${m.name}`}
+            aria-label={t("staff.departmentForStaff", { name: m.name })}
             data-testid={`staff-department-${m.id}`}
             value={activeDepartments.some((d) => d.id === m.departmentId) ? String(m.departmentId) : ""}
             onChange={(e) => {
@@ -191,7 +195,9 @@ export default function SuperStaffPage() {
             {/* The placeholder stays selectable so a member of a deleted
                 department is shown as such, not as being in the first one. */}
             <option value="">
-              {m.departmentStatus === "archived" ? `${m.departmentName} (deleted)` : "Select a department"}
+              {m.departmentStatus === "archived"
+                ? t("staff.deletedDepartmentOption", { name: m.departmentName ?? "" })
+                : t("staff.selectDepartment")}
             </option>
             {activeDepartments.map((d) => (
               <option key={d.id} value={String(d.id)}>
@@ -204,24 +210,24 @@ export default function SuperStaffPage() {
     },
     {
       key: "face",
-      header: "Face status",
+      header: t("staff.faceStatus"),
       width: "minmax(0,1fr)",
       render: (m) =>
         m.hasFace ? (
           <Badge tone="success">
             <CircleCheck className="h-[15px] w-[15px]" strokeWidth={2.2} />
-            Face registered
+            {t("statuses.faceRegisteredLower")}
           </Badge>
         ) : (
           <Badge tone="warning">
             <CircleAlert className="h-[15px] w-[15px]" strokeWidth={2.2} />
-            Not registered
+            {t("statuses.notRegisteredLower")}
           </Badge>
         ),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions"),
       width: "230px",
       render: (m) => (
         <span className="flex flex-wrap items-center gap-[8px] md:justify-end">
@@ -231,12 +237,12 @@ export default function SuperStaffPage() {
             className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-accent/50 bg-white px-[13px] text-[14px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
           >
             <UserRoundPlus className="h-[16px] w-[16px]" strokeWidth={2.2} />
-            Register Face
+            {t("staff.registerFace")}
           </button>
           <button
             type="button"
-            aria-label={`Remove ${m.name}`}
-            title="Remove staff member"
+            aria-label={t("staff.removeStaffAria")}
+            title={t("staff.removeStaffAria")}
             onClick={() => setRemoving(m)}
             className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95"
           >
@@ -251,7 +257,7 @@ export default function SuperStaffPage() {
     <div className="min-h-screen bg-[#F4F5FB]">
       <Sidebar />
       <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
-        <PageHeader crumb="Staff" title="Staff Management" />
+        <PageHeader crumb={t("navigation.staff")} title={t("dashboard.staffManagementTitle")} />
 
         {message && (
           <div className="mt-[18px]">
@@ -267,11 +273,11 @@ export default function SuperStaffPage() {
         <div className="mt-[18px]">
           <Card
             icon={<Users className="h-[24px] w-[24px]" strokeWidth={2.1} />}
-            title="Staff"
+            title={t("navigation.staff")}
             subtitle={
               filterReady && departmentFilter != null
-                ? "In the selected department"
-                : "All departments"
+                ? t("staff.inSelectedDepartment")
+                : t("staff.allDepartments")
             }
             action={
               <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
@@ -287,23 +293,25 @@ export default function SuperStaffPage() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search staff by name..."
-                  aria-label="Search staff by name"
+                  placeholder={t("staff.searchStaffByName")}
+                  aria-label={t("staff.searchStaffByNameAria")}
                   className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/45 focus:outline-none"
                 />
               </div>
               <div className="flex flex-col gap-[8px] sm:flex-row sm:items-end">
                 {!selectedIsActive && (
                   <label className="block text-[13px] font-bold text-charcoal/60">
-                    Register into
+                    {t("staff.registerInto")}
                     <select
-                      aria-label="Department for the new staff member"
+                      aria-label={t("staff.departmentForNewStaff")}
                       data-testid="register-department"
                       value={Number.isNaN(registrationDepartment) ? "" : String(registrationDepartment)}
                       onChange={(e) => setRegisterDept(e.target.value)}
                       className={`${selectClass} mt-[6px] h-[52px] w-full text-[15px] font-semibold text-charcoal sm:w-[240px]`}
                     >
-                      <option value="">{activeDepartments.length ? "Select a department" : "No active departments"}</option>
+                      <option value="">
+                        {activeDepartments.length ? t("staff.selectDepartment") : t("admins.noActiveDepartments")}
+                      </option>
                       {activeDepartments.map((d) => (
                         <option key={d.id} value={String(d.id)}>
                           {d.name}
@@ -318,19 +326,19 @@ export default function SuperStaffPage() {
                   onClick={() => setRegistering("new")}
                   data-testid="register-new-staff"
                 >
-                  Register New Staff
+                  {t("staff.registerNewStaff")}
                 </Btn>
               </div>
             </div>
 
             <div className="mt-[22px]">
               {state === "loading" ? (
-                <Spinner label="Loading staff…" />
+                <Spinner label={t("common.loadingStaff")} />
               ) : state === "error" ? (
                 <div className="flex flex-col items-center gap-[12px] py-10">
-                  <Notice tone="error">{error ?? "Could not load the staff list."}</Notice>
+                  <Notice tone="error">{error ?? t("staff.couldNotLoadStaffList")}</Notice>
                   <Btn size="md" variant="secondary" onClick={() => void load()}>
-                    Retry
+                    {t("common.retry")}
                   </Btn>
                 </div>
               ) : (
@@ -340,10 +348,10 @@ export default function SuperStaffPage() {
                   rowKey={(m) => m.id}
                   empty={
                     staff.length
-                      ? `No staff match “${query.trim()}”.`
+                      ? t("staff.noStaffMatch", { query: query.trim() })
                       : departmentFilter != null
-                        ? "No staff members in the selected department."
-                        : "No staff members yet — use “Register New Staff” to add the first one."
+                        ? t("staff.noStaffInDepartment")
+                        : t("staff.noStaffYet")
                   }
                 />
               )}
@@ -351,11 +359,7 @@ export default function SuperStaffPage() {
 
             <p className="mt-[20px] flex items-start gap-[10px] text-[15px] leading-relaxed text-charcoal/70">
               <UserRound className="mt-[3px] h-[18px] w-[18px] shrink-0 text-charcoal/55" strokeWidth={2} />
-              <span>
-                Two staff members can never share a name, even across departments or with different
-                capitalisation. Moving a member keeps their face registration; reports already
-                completed stay with the department they were done in.
-              </span>
+              <span>{t("staff.uniqueNameNote")}</span>
             </p>
           </Card>
         </div>
@@ -363,17 +367,17 @@ export default function SuperStaffPage() {
 
       {/* Move staff to another department — confirmation */}
       {moving && (
-        <Modal label="Move staff member" onClose={() => setMoving(null)} busy={busy}>
-          <ModalHeader title="Move staff member?" onClose={() => setMoving(null)} busy={busy} />
+        <Modal label={t("staff.moveStaffLabel")} onClose={() => setMoving(null)} busy={busy}>
+          <ModalHeader title={t("staff.moveStaffTitle")} onClose={() => setMoving(null)} busy={busy} />
           <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
-            Move <span className="font-bold">{moving.member.name}</span> from{" "}
-            <span className="font-bold">{moving.member.departmentName ?? "no department"}</span> to{" "}
-            <span className="font-bold">{moving.to.name}</span>?
+            {tn("staff.moveQuestion", {
+              name: <span className="font-bold">{moving.member.name}</span>,
+              from: <span className="font-bold">{moving.member.departmentName ?? t("common.noDepartmentLower")}</span>,
+              to: <span className="font-bold">{moving.to.name}</span>,
+            })}
           </p>
           <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
-            Their face registration is kept and no second record is created. Reports and tasks
-            already completed stay with the previous department; new tasks will be recorded under{" "}
-            {moving.to.name}. This change is written to the audit log.
+            {t("staff.moveConsequence", { department: moving.to.name })}
           </p>
           {error && (
             <div className="mt-[12px]">
@@ -382,10 +386,10 @@ export default function SuperStaffPage() {
           )}
           <div className="mt-[20px] flex gap-[10px]">
             <Btn variant="secondary" onClick={() => setMoving(null)} disabled={busy} className="flex-1">
-              Cancel
+              {t("common.cancel")}
             </Btn>
             <Btn busy={busy} onClick={() => void confirmMove()} data-testid="confirm-move" className="flex-1">
-              Move to {moving.to.name}
+              {t("staff.moveTo", { department: moving.to.name })}
             </Btn>
           </div>
         </Modal>
@@ -393,22 +397,23 @@ export default function SuperStaffPage() {
 
       {/* Remove staff — confirmation */}
       {removing && (
-        <Modal label="Remove staff member" onClose={() => setRemoving(null)} busy={busy}>
-          <ModalHeader title="Remove staff member?" onClose={() => setRemoving(null)} busy={busy} />
+        <Modal label={t("staff.removeStaffAria")} onClose={() => setRemoving(null)} busy={busy}>
+          <ModalHeader title={t("staff.removeStaffTitle")} onClose={() => setRemoving(null)} busy={busy} />
           <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
-            Remove <span className="font-bold">{removing.name}</span> (
-            {removing.departmentName ?? "no department"})?
+            {tn("staff.removeNameDeptQuestion", {
+              name: <span className="font-bold">{removing.name}</span>,
+              department: removing.departmentName ?? t("common.noDepartmentLower"),
+            })}
           </p>
           <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
-            They are taken off the staff list and their registered face is deleted, so they can no
-            longer start tasks. Reports from their earlier tasks are kept and remain available.
+            {t("staff.removeConsequenceAvailable")}
           </p>
           <div className="mt-[20px] flex gap-[10px]">
             <Btn variant="secondary" onClick={() => setRemoving(null)} disabled={busy} className="flex-1">
-              Cancel
+              {t("common.cancel")}
             </Btn>
             <Btn variant="danger" busy={busy} onClick={() => void confirmRemove()} className="flex-1">
-              Remove
+              {t("common.remove")}
             </Btn>
           </div>
         </Modal>
@@ -420,7 +425,7 @@ export default function SuperStaffPage() {
           departmentId={registering === "new" ? registrationDepartment : null}
           onClose={() => setRegistering(null)}
           onRegistered={(_userId, name) => {
-            setMessage({ tone: "success", text: `${name} was registered successfully.` });
+            setMessage({ tone: "success", text: t("staff.staffRegisteredSuccess", { name }) });
             void load();
           }}
         />

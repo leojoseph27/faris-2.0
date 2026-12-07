@@ -1,4 +1,7 @@
+"use client";
+
 import type { Report } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /**
  * Task status for the reports workspace, in the order the admin thinks
@@ -28,13 +31,13 @@ export function taskStatusOf(r: Report): TaskStatus {
   return "in_progress";
 }
 
-const LABELS: Record<TaskStatus, string> = {
-  scheduled: "Scheduled",
-  in_progress: "In Progress",
-  completed: "Completed",
-  delayed: "Delayed",
-  overdue: "Overdue",
-  cancelled: "Cancelled",
+const LABEL_KEYS: Record<TaskStatus, string> = {
+  scheduled: "statuses.scheduledStatus",
+  in_progress: "statuses.inProgressStatus",
+  completed: "statuses.completedStatus",
+  delayed: "statuses.delayedStatus",
+  overdue: "statuses.overdueStatus",
+  cancelled: "statuses.cancelledStatus",
 };
 
 /** Muted chips in the app's palette — soft backgrounds, dark readable text. */
@@ -48,12 +51,13 @@ const STYLES: Record<TaskStatus, string> = {
 };
 
 export default function TaskStatusBadge({ status }: { status: TaskStatus }) {
+  const { t } = useAdminI18n();
   return (
     <span
       data-testid={`task-status-${status}`}
       className={`inline-flex shrink-0 items-center gap-[5px] rounded-full px-[10px] py-[2px] text-[12px] font-bold ${STYLES[status]}`}
     >
-      {LABELS[status]}
+      {t(LABEL_KEYS[status])}
     </span>
   );
 }

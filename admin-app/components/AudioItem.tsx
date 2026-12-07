@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { fmtDur, type AudioRecording } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { audioName } from "@/lib/i18n";
 
 /** Deterministic decorative waveform bars (one per recording id). */
 function waveform(seed: number, bars = 42): number[] {
@@ -26,6 +28,7 @@ function hashId(id: string): number {
  * Uses the recording's own source (mock silent WAV / server audio).
  */
 export default function AudioItem({ rec }: { rec: AudioRecording }) {
+  const { t } = useAdminI18n();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0); // 0..1
@@ -65,7 +68,7 @@ export default function AudioItem({ rec }: { rec: AudioRecording }) {
     <div className="flex items-center gap-[14px] rounded-[16px] border border-[#E7E9F1] bg-[#FBFBFE] px-[14px] py-[10px]">
       <button
         type="button"
-        aria-label={playing ? "Pause" : "Play"}
+        aria-label={playing ? t("media.pause") : t("media.play")}
         onClick={toggle}
         className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white text-accent shadow-[0_2px_8px_rgba(30,41,82,0.12)] transition active:scale-95"
       >
@@ -76,7 +79,7 @@ export default function AudioItem({ rec }: { rec: AudioRecording }) {
         )}
       </button>
 
-      <span className="shrink-0 text-[16px] font-bold text-charcoal">{rec.name}</span>
+      <span className="shrink-0 text-[16px] font-bold text-charcoal">{audioName(rec.name, t)}</span>
 
       {/* Waveform with playback progress */}
       <div className="relative flex h-[30px] flex-1 items-center gap-[3px] overflow-hidden">

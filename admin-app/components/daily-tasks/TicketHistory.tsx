@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Modal, ModalHeader, Notice, Spinner } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import type { AdminT } from "@/lib/i18n";
 import {
-  STATUS_LABEL,
+  STATUS_KEY,
   dayLabel,
   fetchTicket,
   kuwaitClock,
@@ -20,15 +22,17 @@ import {
  * reconstructed here.
  */
 
-const EVENT_LABEL: Record<string, string> = {
-  created: "Created",
-  rescheduled: "Rescheduled",
-  reassigned: "Reassigned",
-  edited_time: "Time edited",
-  edited_description: "Description edited",
-  started: "Started",
-  completed: "Completed",
-  cancelled: "Cancelled",
+const EVENT_KEY: Record<string, string> = {
+  created: "ticketHistory.eventCreated",
+  rescheduled: "ticketHistory.eventRescheduled",
+  reassigned: "ticketHistory.eventReassigned",
+  edited_time: "ticketHistory.eventTimeEdited",
+  edited_description: "ticketHistory.eventDescriptionEdited",
+  started: "ticketHistory.eventStarted",
+  completed: "ticketHistory.eventCompleted",
+  cancelled: "ticketHistory.eventCancelled",
+  delayed: "ticketHistory.eventDelayed",
+  overdue: "ticketHistory.eventOverdue",
 };
 
 const text = (value: unknown): string => (value == null ? "" : String(value));
@@ -40,45 +44,53 @@ function when(r: Record<string, unknown>): string {
 }
 
 /** The sentence that says what the event changed. */
-export function describeEvent(e: TicketEvent): string {
+export function describeEvent(e: TicketEvent, t: AdminT): string {
   const prev = e.previous ?? {};
   const next = e.next ?? {};
   switch (e.eventType) {
     case "created":
-      return [next.staffName ? `For ${text(next.staffName)}` : "", when(next)].filter(Boolean).join(" · ");
+      return [next.staffName ? t("ticketHistory.reassignedTo", { name: text(next.staffName) }) : "", when(next)].filter(Boolean).join(" · ");
     case "rescheduled": {
       // Another day: the day and, since numbers belong to a day, the number.
-      const number = prev.seq !== next.seq ? `Task #${text(prev.seq)} → #${text(next.seq)}` : "";
-      return [`${dayLabel(text(prev.scheduledDate))} → ${dayLabel(text(next.scheduledDate))}`, number].filter(Boolean).join(" · ");
+      const number = prev.seq !== next.seq ? t("ticketHistory.rescheduledSeq", { from: text(prev.seq), to: text(next.seq) }) : "";
+      return [t("ticketHistory.rescheduledDate", { from: dayLabel(text(prev.scheduledDate)), to: dayLabel(text(next.scheduledDate)) }), number].filter(Boolean).join(" · ");
     }
     case "edited_time":
-      return `${rangeLabel(text(prev.scheduledStart), text(prev.scheduledEnd))} → ${rangeLabel(text(next.scheduledStart), text(next.scheduledEnd))}`;
+      return t("ticketHistory.rescheduledDate", {
+        from: rangeLabel(text(prev.scheduledStart), text(prev.scheduledEnd)),
+        to: rangeLabel(text(next.scheduledStart), text(next.scheduledEnd)),
+      });
     case "reassigned": {
-      const who = `${text(prev.staffName)} → ${text(next.staffName)}`;
-      const day = prev.scheduledDate !== next.scheduledDate ? `${dayLabel(text(prev.scheduledDate))} → ${dayLabel(text(next.scheduledDate))}` : "";
-      const number = prev.seq !== next.seq ? `task #${text(prev.seq)} → #${text(next.seq)}` : "";
+      const who = t("ticketHistory.rescheduledDate", { from: text(prev.staffName), to: text(next.staffName) });
+      const day = prev.scheduledDate !== next.scheduledDate ? t("ticketHistory.rescheduledDate", { from: dayLabel(text(prev.scheduledDate)), to: dayLabel(text(next.scheduledDate)) }) : "";
+      const number = prev.seq !== next.seq ? t("ticketHistory.rescheduledSeq", { from: text(prev.seq), to: text(next.seq) }) : "";
       return [who, day, number].filter(Boolean).join(" · ");
     }
     case "edited_description":
-      return `“${text(prev.description)}” → “${text(next.description)}”`;
+      return t("ticketHistory.rescheduledDate", {
+        from: `“${text(prev.description)}”`,
+        to: `“${text(next.description)}”`,
+      });
     case "started": {
-      const number = next.taskNumber ? `task ${text(next.taskNumber)}` : "";
-      return number ? `From the staff app · ${number}` : "From the staff app";
+      const number = next.taskNumber ? text(next.taskNumber) : "";
+      return number ? t("ticketHistory.fromStaffAppNumber", { number }) : t("ticketHistory.fromStaffApp");
     }
     case "completed":
-      return next.endedByAdminId ? "Ended by a Superadmin" : "Ended by the staff member";
+      return next.endedByAdminId ? t("ticketHistory.endedBySuperadmin") : t("ticketHistory.endedByStaffMember");
     case "cancelled":
-      return next.reason ? `Reason: ${text(next.reason)}` : "No reason given";
+      return next.reason ? t("ticketHistory.reasonLabel", { reason: text(next.reason) }) : t("ticketHistory.noReasonGiven");
     default:
       return "";
   }
 }
 
-function who(e: TicketEvent): string {
+function who(e: TicketEvent, t: AdminT): string {
   if (e.actorName) return e.actorName;
-  if (e.actorRole === "superadmin") return "a Superadmin";
-  if (e.actorRole === "admin") return "an Admin";
-  return "staff";
+  if (e.actorRole === "superadmin") return t("ticketHistory.aSuperadmin");
+  if (e.actorRole === "admin") return t("ticketHistory.anAdmin");
+  // Delayed/overdue are marked automatically by the server's clock.
+  if (e.actorRole === "system" || e.eventType === "delayed" || e.eventType === "overdue") return t("ticketHistory.theSystem");
+  return t("ticketHistory.aStaffMember");
 }
 
 export default function TicketHistory({
@@ -88,6 +100,7 @@ export default function TicketHistory({
   ticket: Ticket;
   onClose: () => void;
 }) {
+  const { t } = useAdminI18n();
   const [history, setHistory] = useState<TicketEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,18 +111,18 @@ export default function TicketHistory({
         if (!cancelled) setHistory(res.history);
       })
       .catch(() => {
-        if (!cancelled) setError("The history could not be loaded.");
+        if (!cancelled) setError(t("ticketHistory.historyCouldNotLoad"));
       });
     return () => {
       cancelled = true;
     };
-  }, [ticket.id]);
+  }, [ticket.id, t]);
 
   return (
-    <Modal label={`History of task #${ticket.seq}`} onClose={onClose} wide>
-      <ModalHeader title={`History · Task #${ticket.seq}`} onClose={onClose} />
+    <Modal label={t("ticketHistory.historyOfTask", { seq: ticket.seq })} onClose={onClose} wide>
+      <ModalHeader title={t("ticketHistory.historyTaskN", { seq: ticket.seq })} onClose={onClose} />
       <p className="mt-[4px] text-[14px] leading-relaxed text-charcoal/60">
-        {ticket.description} · {ticket.staffName} · {STATUS_LABEL[ticket.status]}
+        {ticket.description} · {ticket.staffName} · {t(STATUS_KEY[ticket.status])}
       </p>
 
       {error ? (
@@ -117,15 +130,15 @@ export default function TicketHistory({
           <Notice tone="error">{error}</Notice>
         </div>
       ) : history === null ? (
-        <Spinner label="Loading the history…" />
+        <Spinner label={t("common.loadingHistory")} />
       ) : history.length === 0 ? (
-        <p className="py-10 text-center text-[15px] text-charcoal/55">Nothing has been recorded for this task.</p>
+        <p className="py-10 text-center text-[15px] text-charcoal/55">{t("ticketHistory.nothingRecorded")}</p>
       ) : (
         <ol className="mt-[16px] flex flex-col" data-testid="ticket-history">
           {history.map((e, i) => (
             <li key={e.id} className="relative flex gap-[16px] pb-[18px] last:pb-0" data-testid="history-event" data-event-type={e.eventType}>
               {/* the line joins the events */}
-              <span aria-hidden="true" className="absolute bottom-0 left-[7px] top-[18px] border-l-2 border-[#E4E6F0] last:hidden" />
+              <span aria-hidden="true" className="absolute bottom-0 start-[7px] top-[18px] border-s-2 border-[#E4E6F0] last:hidden" />
               <span
                 aria-hidden="true"
                 className={`relative mt-[5px] h-[16px] w-[16px] shrink-0 rounded-full border-[3px] border-white ${
@@ -134,11 +147,11 @@ export default function TicketHistory({
               />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-[8px] text-[15px] font-bold text-charcoal">
-                  {EVENT_LABEL[e.eventType] ?? e.eventType}
-                  <span className="text-[13px] font-semibold text-charcoal/50">by {who(e)}</span>
+                  {EVENT_KEY[e.eventType] ? t(EVENT_KEY[e.eventType]) : e.eventType}
+                  <span className="text-[13px] font-semibold text-charcoal/50">{t("common.byWho", { who: who(e, t) })}</span>
                 </p>
-                {describeEvent(e) && (
-                  <p className="mt-[2px] break-words text-[14px] leading-relaxed text-charcoal/75">{describeEvent(e)}</p>
+                {describeEvent(e, t) && (
+                  <p className="mt-[2px] break-words text-[14px] leading-relaxed text-charcoal/75">{describeEvent(e, t)}</p>
                 )}
                 <p className="mt-[2px] text-[13px] text-charcoal/50">
                   {dayLabel(kuwaitDay(e.createdAt))}, {kuwaitClock(e.createdAt)}
@@ -155,7 +168,7 @@ export default function TicketHistory({
           onClick={onClose}
           className="h-[42px] rounded-[12px] border border-[#D8DCE8] bg-white px-[16px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
         >
-          Close
+          {t("common.close")}
         </button>
       </div>
     </Modal>

@@ -21,6 +21,7 @@ import {
 import Sidebar from "@/components/Sidebar";
 import AdminStaffRegistration from "@/components/AdminStaffRegistration";
 import { fetchStaff, removeStaff, type StaffMember } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type Registering = "new" | { id: number; name: string } | null;
 
@@ -42,6 +43,7 @@ export default function SettingsPage() {
 }
 
 function SettingsContent() {
+  const { t, tn } = useAdminI18n();
   const params = useSearchParams();
   const action = params.get("register");
   const [registering, setRegistering] = useState<Registering>(
@@ -87,17 +89,17 @@ function SettingsContent() {
       <Sidebar />
       <div className="mx-auto max-w-[1560px] px-[16px] pb-[28px] pt-[22px] md:px-[34px]">
         {/* Breadcrumb + page title */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-[8px] text-[15px] text-charcoal">
+        <nav aria-label={t("navigation.breadcrumb")} className="flex items-center gap-[8px] text-[15px] text-charcoal">
           <Home className="h-[17px] w-[17px]" strokeWidth={2.2} />
-          <span>Admin</span>
+          <span>{t("navigation.adminBreadcrumb")}</span>
           <span className="text-charcoal/40">/</span>
-          <span>Settings</span>
+          <span>{t("navigation.settings")}</span>
         </nav>
         <h1 className="mt-[8px] text-[28px] font-bold tracking-[-0.01em] text-charcoal md:text-[34px]">
-          Settings
+          {t("navigation.settings")}
         </h1>
         <p className="mt-[4px] text-[16px] text-charcoal/75">
-          Manage staff access, face registration and account security.
+          {t("dashboard.adminDashboardSubtitle")}
         </p>
 
         {/* Staff management */}
@@ -110,16 +112,16 @@ function SettingsContent() {
               </span>
               <div>
                 <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">
-                  Staff Management
+                  {t("dashboard.staffManagementTitle")}
                 </h2>
                 <p className="mt-[2px] text-[16px] text-charcoal/70">
-                  Manage staff profiles and face verification.
+                  {t("dashboard.manageStaffProfiles")}
                 </p>
               </div>
             </div>
             <span className="flex w-fit items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
               <Users className="h-[17px] w-[17px]" strokeWidth={2.2} />
-              {staff.length} Staff
+              {t("reports.staffCountHeader", { count: staff.length })}
             </span>
           </div>
 
@@ -131,8 +133,8 @@ function SettingsContent() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search staff by name..."
-                  aria-label="Search staff by name"
+                  placeholder={t("staff.searchStaffByName")}
+                  aria-label={t("staff.searchStaffByNameAria")}
                   className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/45 focus:outline-none"
                 />
               </div>
@@ -142,23 +144,23 @@ function SettingsContent() {
                 className="flex h-[52px] shrink-0 items-center justify-center gap-[10px] rounded-[12px] bg-accent px-[26px] text-[16px] font-bold text-white transition hover:bg-[#6b4be6] active:scale-[0.98]"
               >
                 <UserRoundPlus className="h-[20px] w-[20px]" strokeWidth={2.2} />
-                Register New Staff
+                {t("staff.registerNewStaff")}
               </button>
             </div>
 
             {lastRegistered && (
               <p className="mt-[12px] text-[14px] font-semibold text-[#1A8F36]">
-                ✓ {lastRegistered} was registered successfully.
+                ✓ {t("staff.staffRegisteredSuccess", { name: lastRegistered })}
               </p>
             )}
             {lastRemoved && (
               <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">
-                {lastRemoved} was removed. They can no longer start tasks; their past reports are kept.
+                {t("staff.removeConfirmBody", { name: lastRemoved })}
               </p>
             )}
             {pickFace && (
               <p className="mt-[12px] text-[14px] font-semibold text-accent">
-                Select a staff member to register their face
+                {t("staff.selectStaffToRegisterFace")}
               </p>
             )}
 
@@ -166,39 +168,39 @@ function SettingsContent() {
             <div ref={listRef} className="mt-[22px]">
               {staffState === "loading" && (
                 <p className="flex items-center justify-center gap-2 py-10 text-[15px] text-charcoal/60">
-                  <Loader2 className="h-5 w-5 animate-spin" /> Loading staff…
+                  <Loader2 className="h-5 w-5 animate-spin" /> {t("common.loadingStaff")}
                 </p>
               )}
               {staffState === "error" && (
                 <div className="flex flex-wrap items-center justify-center gap-3 py-10 text-[15px] text-charcoal/70">
-                  <p>Could not load the staff list.</p>
+                  <p>{t("staff.couldNotLoadStaffList")}</p>
                   <button
                     type="button"
                     onClick={() => void loadStaff()}
                     className="rounded-[10px] bg-accent px-4 py-[6px] text-[14px] font-bold text-white"
                   >
-                    Retry
+                    {t("common.retry")}
                   </button>
                 </div>
               )}
               {staffState === "ready" &&
                 (staff.length === 0 ? (
                   <p className="py-10 text-center text-[15px] text-charcoal/55">
-                    No staff members yet — use “Register New Staff” to add the first one.
+                    {t("staff.noStaffYet")}
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <div className={`min-w-0 overflow-hidden rounded-[12px] transition md:min-w-[720px] ${pickFace ? "ring-2 ring-accent/50" : ""}`}>
                     {/* head */}
                     <div className="staff-table-grid hidden bg-[#ECE9F9] px-[20px] py-[13px] text-[14px] font-bold uppercase tracking-[0.02em] text-charcoal md:grid">
-                      <span>Staff Member</span>
-                      <span>Face Status</span>
-                      <span className="text-right">Actions</span>
+                      <span>{t("staff.staffMemberHeader")}</span>
+                      <span>{t("staff.faceStatusLabel")}</span>
+                      <span className="text-end">{t("common.actions")}</span>
                     </div>
                     <ul>
                       {shown.length === 0 && (
                         <li className="px-[20px] py-10 text-center text-[15px] text-charcoal/55">
-                          No staff match “{query.trim()}”.
+                          {t("staff.noStaffMatch", { query: query.trim() })}
                         </li>
                       )}
                       {shown.map((m) => (
@@ -216,24 +218,24 @@ function SettingsContent() {
                           {/* status */}
                           <span>
                             <span className="mb-[4px] block text-[13px] font-bold uppercase tracking-[0.02em] text-charcoal/60 md:hidden">
-                              Face Status
+                              {t("staff.faceStatusLabel")}
                             </span>
                             {m.hasFace ? (
                               <span className="inline-flex items-center gap-[8px] rounded-full bg-[#DDF5E5] px-[14px] py-[7px] text-[15px] font-semibold text-[#15803D]">
                                 <CircleCheck className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                                Face Registered
+                                {t("statuses.faceRegistered")}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-[8px] rounded-full bg-[#FDEBC8] px-[14px] py-[7px] text-[15px] font-semibold text-[#B45309]">
                                 <CircleAlert className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                                Not Registered
+                                {t("statuses.notRegistered")}
                               </span>
                             )}
                           </span>
                           {/* actions */}
                           <span>
                             <span className="mb-[4px] block text-[13px] font-bold uppercase tracking-[0.02em] text-charcoal/60 md:hidden">
-                              Actions
+                              {t("common.actions")}
                             </span>
                             <span className="flex items-center gap-[12px] md:justify-end">
                               <button
@@ -242,12 +244,12 @@ function SettingsContent() {
                                 className="flex h-[46px] items-center gap-[9px] rounded-[12px] border border-accent/50 bg-white px-[18px] text-[16px] font-bold text-accent transition hover:bg-accent-soft active:scale-[0.98]"
                               >
                                 <UserRoundPlus className="h-[19px] w-[19px]" strokeWidth={2.2} />
-                                Register Face
+                                {t("staff.registerFace")}
                               </button>
                               <button
                                 type="button"
-                                aria-label={`Remove ${m.name}`}
-                                title="Remove staff member"
+                                aria-label={t("staff.removeStaffAria")}
+                                title={t("staff.removeStaffAria")}
                                 onClick={() => {
                                   setRemoveError(null);
                                   setRemoving(m);
@@ -269,11 +271,7 @@ function SettingsContent() {
             {/* Info */}
             <p className="mt-[20px] flex items-start gap-[10px] text-[16px] leading-relaxed text-charcoal">
               <Info className="mt-[4px] h-[19px] w-[19px] shrink-0 text-charcoal/70" strokeWidth={2} />
-              <span>
-                Face registration is available to administrators only. Removing a staff
-                member disables their access and face verification, but their past reports
-                are retained.
-              </span>
+              <span>{t("dashboard.faceRegistrationInfo")}</span>
             </p>
           </div>
         </section>
@@ -285,9 +283,9 @@ function SettingsContent() {
               <ShieldCheck className="h-[30px] w-[30px]" strokeWidth={2.1} />
             </span>
             <div>
-              <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">Security</h2>
+              <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">{t("dashboard.security")}</h2>
               <p className="mt-[2px] text-[16px] text-charcoal/70">
-                Update your admin account password.
+                {t("dashboard.updatePasswordHelp")}
               </p>
             </div>
           </div>
@@ -296,7 +294,7 @@ function SettingsContent() {
             className="flex h-[52px] shrink-0 items-center justify-center gap-[10px] rounded-[12px] border border-accent/50 bg-white px-[24px] text-[16px] font-bold text-accent transition hover:bg-accent-soft active:scale-[0.98]"
           >
             <KeyRound className="h-[19px] w-[19px]" strokeWidth={2.2} />
-            Change Password
+            {t("dashboard.changePasswordAction")}
           </Link>
         </section>
       </div>
@@ -306,15 +304,15 @@ function SettingsContent() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Remove staff member"
+          aria-label={t("staff.removeStaffAria")}
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-[24px] backdrop-blur-sm"
         >
           <div className="w-full max-w-[420px] rounded-[24px] bg-white p-[24px] shadow-[0_16px_50px_rgba(20,26,46,0.30)]">
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] font-bold text-charcoal">Remove staff member</h2>
+              <h2 className="text-[20px] font-bold text-charcoal">{t("staff.removeStaffTitle")}</h2>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("common.close")}
                 disabled={removeBusy}
                 onClick={() => setRemoving(null)}
                 className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
@@ -323,12 +321,10 @@ function SettingsContent() {
               </button>
             </div>
             <p className="mt-[14px] text-[16px] leading-relaxed text-charcoal">
-              Remove <span className="font-bold">{removing.name}</span>?
+              {tn("staff.removeNameQuestion", { name: <span className="font-bold">{removing.name}</span> })}
             </p>
             <p className="mt-[8px] text-[14px] leading-relaxed text-charcoal/60">
-              They are taken off the staff list and their registered face is
-              deleted, so they can no longer start tasks. Reports from their
-              earlier tasks are kept.
+              {t("staff.removeConsequence")}
             </p>
             {removeError && (
               <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">{removeError}</p>
@@ -340,7 +336,7 @@ function SettingsContent() {
                 onClick={() => setRemoving(null)}
                 className="h-[48px] flex-1 rounded-full border border-[#D8DCE8] bg-white text-[15px] font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -352,7 +348,7 @@ function SettingsContent() {
                   const res = await removeStaff(removing.id);
                   setRemoveBusy(false);
                   if (!res.ok) {
-                    setRemoveError(res.error);
+                    setRemoveError(res.errorKey ? t(res.errorKey) : res.error);
                     return;
                   }
                   setLastRemoved(removing.name);
@@ -367,7 +363,7 @@ function SettingsContent() {
                 ) : (
                   <Trash2 className="h-[18px] w-[18px]" strokeWidth={2.2} />
                 )}
-                Remove
+                {t("common.remove")}
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CircleAlert, Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { useAdminShell } from "@/components/AdminShell";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import {
   Btn,
   Field,
@@ -34,6 +35,7 @@ export function DepartmentFormDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { t, tn } = useAdminI18n();
   const [name, setName] = useState(department?.name ?? "");
   const [description, setDescription] = useState(department?.description ?? "");
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function DepartmentFormDialog({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Department name is required.");
+      setError(t("departments.departmentNameRequired"));
       return;
     }
     setBusy(true);
@@ -51,44 +53,44 @@ export function DepartmentFormDialog({
     try {
       if (department) {
         await updateDepartment(department.id, { name: trimmed, description: description.trim() });
-        onSaved(`"${trimmed}" was updated.`);
+        onSaved(t("departments.departmentUpdated", { name: trimmed }));
       } else {
         await createDepartment({ name: trimmed, description: description.trim() });
-        onSaved(`"${trimmed.replace(/\s+/g, " ")}" was created.`);
+        onSaved(t("departments.departmentCreated", { name: trimmed.replace(/\s+/g, " ") }));
       }
     } catch (err) {
       // "Department already exists." comes straight from the backend.
-      setError(err instanceof ApiError ? err.message : "Could not reach the server. Try again.");
+      setError(err instanceof ApiError ? err.message : t("reports.couldNotReachServerTryAgain"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal label={department ? "Edit department" : "New department"} onClose={onClose} busy={busy}>
+    <Modal label={department ? t("departments.editDepartment") : t("departments.newDepartmentDialog")} onClose={onClose} busy={busy}>
       <ModalHeader
-        title={department ? "Edit department" : "New department"}
+        title={department ? t("departments.editDepartment") : t("departments.newDepartmentDialog")}
         onClose={onClose}
         busy={busy}
       />
       <form onSubmit={submit} className="mt-[20px] space-y-[16px]">
-        <Field label="Department name" htmlFor="department-name" error={error}>
+        <Field label={t("departments.departmentNameLabel")} htmlFor="department-name" error={error}>
           <input
             id="department-name"
             data-testid="department-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Sales"
+            placeholder={t("departments.namePlaceholderEgSales")}
             maxLength={120}
             autoFocus
             className={inputClass}
           />
         </Field>
         <Field
-          label="Description"
+          label={t("common.description")}
           htmlFor="department-description"
           optional
-          hint="What this department does — shown only here."
+          hint={t("departments.whatDepartmentDoes")}
         >
           <textarea
             id="department-description"
@@ -101,17 +103,14 @@ export function DepartmentFormDialog({
           />
         </Field>
         {department && (
-          <p className="text-[13px] leading-relaxed text-charcoal/55">
-            Renaming updates the department everywhere. Existing staff accounts, face
-            registrations and historical reports are not affected.
-          </p>
+          <p className="text-[13px] leading-relaxed text-charcoal/55">{t("departments.renamingNote")}</p>
         )}
         <div className="flex gap-[10px] pt-[4px]">
           <Btn variant="secondary" onClick={onClose} disabled={busy} className="flex-1">
-            Cancel
+            {t("common.cancel")}
           </Btn>
           <Btn type="submit" busy={busy} className="flex-1">
-            {department ? "Save changes" : "Create department"}
+            {department ? t("common.saveChanges") : t("departments.createDepartment")}
           </Btn>
         </div>
       </form>
@@ -144,6 +143,7 @@ export function DeleteDepartmentDialog({
   onDone: (summary: ArchiveSummary) => void;
 }) {
   const { departments, refreshDepartments } = useAdminShell();
+  const { t, tn } = useAdminI18n();
   const [step, setStep] = useState<1 | 2>(1);
   const [preview, setPreview] = useState<ArchivePreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -160,13 +160,15 @@ export function DeleteDepartmentDialog({
         if (!cancelled) setPreview(p);
       })
       .catch(() => {
-        if (!cancelled) setPreviewError("Could not load the department's details. Close and try again.");
+        if (!cancelled) setPreviewError(t("departments.couldNotLoadDetails"));
       });
     return () => {
       cancelled = true;
     };
   }, [department.id]);
 
+  // The phrase is checked by the server exactly as written, so it stays in
+  // English in both languages (shown and typed left-to-right).
   const expected = `I want to delete ${department.name}`;
   // Only leading/trailing spaces are ignored; everything else must be exact.
   const matches = phrase.trim() === expected;
@@ -188,44 +190,45 @@ export function DeleteDepartmentDialog({
       await refreshDepartments();
       onDone(summary);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not reach the server. Try again.");
+      setError(err instanceof ApiError ? err.message : t("reports.couldNotReachServerTryAgain"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal label="Delete department" onClose={onClose} busy={busy} wide>
+    <Modal label={t("departments.deleteDepartmentLabel")} onClose={onClose} busy={busy} wide>
       {step === 1 ? (
         <>
-          <ModalHeader title="Delete department?" onClose={onClose} />
+          <ModalHeader title={t("departments.deleteDepartmentTitle")} onClose={onClose} />
           <div className="mt-[18px] rounded-[16px] border border-[#F3C2C2] bg-[#FDEEEE] p-[16px]">
             <p className="flex items-start gap-[10px] text-[15px] font-semibold leading-relaxed text-[#B42318]">
               <TriangleAlert className="mt-[2px] h-[19px] w-[19px] shrink-0" strokeWidth={2.2} />
               <span>
-                You are about to delete{" "}
-                <span data-testid="delete-target-name" className="font-bold">
-                  {department.name}
-                </span>
-                . This cannot be undone from this screen.
+                {tn("departments.aboutToDelete", {
+                  name: (
+                    <span data-testid="delete-target-name" className="font-bold">
+                      {department.name}
+                    </span>
+                  ),
+                })}
               </span>
             </p>
           </div>
 
           <div className="mt-[16px] space-y-[12px] text-[15px] leading-relaxed text-charcoal">
             <div>
-              <p className="font-bold">Who is affected</p>
+              <p className="font-bold">{t("departments.whoIsAffected")}</p>
               {previewError ? (
                 <Notice tone="error">{previewError}</Notice>
               ) : !preview ? (
                 <p className="mt-[4px] flex items-center gap-2 text-[14px] text-charcoal/55">
-                  <Loader2 className="h-[16px] w-[16px] animate-spin" /> Checking the department…
+                  <Loader2 className="h-[16px] w-[16px] animate-spin" /> {t("departments.checkingDepartment")}
                 </p>
               ) : (
                 <ul className="mt-[6px] space-y-[6px] text-[14px]">
                   <li>
-                    <span className="font-semibold text-charcoal">{admins.length}</span>{" "}
-                    {admins.length === 1 ? "Admin" : "Admins"}
+                    {tn("departments.adminsCount", { count: <span className="font-semibold text-charcoal">{admins.length}</span> })}
                     {admins.length > 0 && (
                       <span className="text-charcoal/65">
                         {" "}
@@ -234,40 +237,36 @@ export function DeleteDepartmentDialog({
                     )}
                   </li>
                   <li>
-                    <span className="font-semibold text-charcoal">{staff.length}</span>{" "}
-                    {staff.length === 1 ? "Staff member" : "Staff members"}
+                    {tn("departments.staffCount", { count: <span className="font-semibold text-charcoal">{staff.length}</span> })}
                     {staff.length > 0 && (
                       <span className="text-charcoal/65">
                         {" "}
                         — {staff.slice(0, 4).map((s) => s.name).join(", ")}
-                        {staff.length > 4 ? ` +${staff.length - 4} more` : ""}
+                        {staff.length > 4 ? ` ${t("departments.moreCount", { count: staff.length - 4 })}` : ""}
                       </span>
                     )}
                   </li>
                   <li>
-                    <span className="font-semibold text-charcoal">{preview.tasksActive}</span>{" "}
-                    {preview.tasksActive === 1 ? "task" : "tasks"} in progress
+                    {tn("departments.tasksInProgressCount", {
+                      count: <span className="font-semibold text-charcoal">{preview.tasksActive}</span>,
+                    })}
                   </li>
                 </ul>
               )}
             </div>
 
             <div>
-              <p className="font-bold">What happens next</p>
-              <ul className="mt-[6px] list-disc space-y-[6px] pl-[20px] text-[14px] text-charcoal/80">
+              <p className="font-bold">{t("departments.whatHappensNext")}</p>
+              <ul className="mt-[6px] list-disc space-y-[6px] ps-[20px] text-[14px] text-charcoal/80">
                 <li>
-                  <span className="font-semibold">{department.name}</span> will no longer be
-                  available for normal assignment — no Admin or Staff member can be added to it.
+                  {tn("departments.noLongerAvailable", { name: <span className="font-semibold">{department.name}</span> })}
                 </li>
                 <li>
-                  Its Admins will no longer be able to access this department. Its Staff members
-                  will not be able to start new tasks. A task already in progress can still be
-                  finished.
+                  {t("departments.adminsLoseAccess")}
                 </li>
                 <li>
-                  <span className="font-semibold">Historical data is kept.</span> Existing reports,
-                  task records, audio recordings, videos, images, transcriptions and translations
-                  stay attached to this department and remain available to you under Reports.
+                  <span className="font-semibold">{t("departments.historicalDataKept")}</span>{" "}
+                  {t("departments.historicalDataDetail")}
                 </li>
               </ul>
             </div>
@@ -275,7 +274,7 @@ export function DeleteDepartmentDialog({
 
           <div className="mt-[20px] flex gap-[10px]">
             <Btn variant="secondary" onClick={onClose} className="flex-1">
-              Cancel
+              {t("common.cancel")}
             </Btn>
             <Btn
               variant="dangerOutline"
@@ -285,28 +284,28 @@ export function DeleteDepartmentDialog({
               className="flex-1"
               data-testid="delete-continue"
             >
-              Continue
+              {t("common.continue")}
             </Btn>
           </div>
         </>
       ) : (
         <>
-          <ModalHeader title="Confirm deletion" onClose={onClose} busy={busy} />
+          <ModalHeader title={t("departments.confirmDeletionTitle")} onClose={onClose} busy={busy} />
           <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
-            To confirm, type exactly:
+            {t("departments.toConfirmTypeExactly")}
           </p>
-          <p className="mt-[8px] select-all rounded-[12px] border border-[#E4E6F0] bg-[#F7F8FC] px-[14px] py-[11px] text-[15px] font-bold break-words text-charcoal">
+          <p className="mt-[8px] select-all rounded-[12px] border border-[#E4E6F0] bg-[#F7F8FC] px-[14px] py-[11px] text-[15px] font-bold break-words text-charcoal" dir="ltr">
             {expected}
           </p>
           <div className="mt-[14px]">
             <Field
-              label="Confirmation phrase"
+              label={t("departments.confirmationPhrase")}
               htmlFor="delete-phrase"
               error={error}
               hint={
                 matches
-                  ? "The phrase matches — the department can now be deleted."
-                  : "Only spaces at the start or end are ignored. Case must match."
+                  ? t("departments.phraseMatches")
+                  : t("departments.phraseSpacingNote")
               }
             >
               <input
@@ -316,6 +315,7 @@ export function DeleteDepartmentDialog({
                 onChange={(e) => setPhrase(e.target.value)}
                 autoFocus
                 autoComplete="off"
+                dir="ltr"
                 className={`${inputClass} font-mono text-[14px]`}
               />
             </Field>
@@ -324,11 +324,13 @@ export function DeleteDepartmentDialog({
           {hasMembers && (
             <div className="mt-[16px] rounded-[16px] border border-[#E7E9F1] bg-[#F7F8FC] p-[16px]">
               <p className="text-[15px] font-bold text-charcoal">
-                {admins.length + staff.length} {admins.length + staff.length === 1 ? "member remains" : "members remain"} in this department
+                {admins.length + staff.length === 1
+                  ? t("departments.membersRemain", { count: admins.length + staff.length })
+                  : t("departments.membersRemainPlural", { count: admins.length + staff.length })}{" "}
+                {t("departments.inThisDepartmentSuffix")}
               </p>
               <p className="mt-[4px] text-[13px] leading-relaxed text-charcoal/60">
-                They are never moved or deleted without your say-so. Choose what should happen to
-                them, or leave them and reassign them later from Admins and Staff.
+                {t("departments.neverMovedWithoutSay")}
               </p>
               <div className="mt-[12px] space-y-[8px] text-[14px] font-semibold text-charcoal">
                 <label className="flex cursor-pointer items-center gap-[10px]">
@@ -339,7 +341,7 @@ export function DeleteDepartmentDialog({
                     onChange={() => setMoveTo("keep")}
                     className="h-[16px] w-[16px] accent-[#7C5CFF]"
                   />
-                  Leave them in the deleted department{hasMembers ? " (they lose access until reassigned)" : ""}
+                  {t("departments.leaveInDeleted")}{hasMembers ? ` ${t("departments.theyLoseAccessUntilReassigned")}` : ""}
                 </label>
                 <label className={`flex items-center gap-[10px] ${targets.length ? "cursor-pointer" : "cursor-not-allowed opacity-55"}`}>
                   <input
@@ -351,16 +353,16 @@ export function DeleteDepartmentDialog({
                     className="h-[16px] w-[16px] accent-[#7C5CFF]"
                   />
                   <span className="flex min-w-0 flex-wrap items-center gap-[8px]">
-                    Move all of them to
+                    {t("departments.moveAllTo")}
                     <select
-                      aria-label="Move members to department"
+                      aria-label={t("departments.moveMembersToDepartment")}
                       data-testid="move-members-to"
                       disabled={!targets.length}
                       value={moveTo === "keep" ? "" : moveTo}
                       onChange={(e) => setMoveTo(e.target.value)}
                       className="h-[38px] min-w-0 rounded-[10px] border border-[#D8DCE8] bg-white px-[10px] text-[14px] font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40"
                     >
-                      <option value="">{targets.length ? "choose a department" : "no other active department"}</option>
+                      <option value="">{targets.length ? t("staff.selectDepartment") : t("departments.noOtherActiveDepartment")}</option>
                       {targets.map((d) => (
                         <option key={d.id} value={String(d.id)}>
                           {d.name}
@@ -383,7 +385,7 @@ export function DeleteDepartmentDialog({
               disabled={busy}
               icon={<ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2.2} />}
             >
-              Back
+              {t("common.back")}
             </Btn>
             <Btn
               variant="danger"
@@ -394,13 +396,13 @@ export function DeleteDepartmentDialog({
               className="flex-1"
               data-testid="confirm-delete-department"
             >
-              Delete {department.name}
+              {t("common.delete")} {department.name}
             </Btn>
           </div>
           {!matches && (
             <p className="mt-[8px] flex items-center gap-[6px] text-[13px] font-semibold text-charcoal/50">
               <CircleAlert className="h-[14px] w-[14px]" strokeWidth={2.2} />
-              Delete is unavailable until the phrase matches exactly.
+              {t("departments.deleteUnavailableUntilPhrase")}
             </p>
           )}
         </>
@@ -420,6 +422,7 @@ export function RestoreDepartmentDialog({
   onSaved: (message: string) => void;
 }) {
   const { refreshDepartments } = useAdminShell();
+  const { t, tn } = useAdminI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -429,20 +432,19 @@ export function RestoreDepartmentDialog({
     try {
       await restoreDepartment(department.id);
       await refreshDepartments();
-      onSaved(`"${department.name}" was restored and is available for assignment again.`);
+      onSaved(t("departments.departmentRestored", { name: department.name }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not reach the server. Try again.");
+      setError(err instanceof ApiError ? err.message : t("reports.couldNotReachServerTryAgain"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal label="Restore department" onClose={onClose} busy={busy}>
-      <ModalHeader title={`Restore ${department.name}?`} onClose={onClose} busy={busy} />
+    <Modal label={t("departments.restoreDepartmentLabel")} onClose={onClose} busy={busy}>
+      <ModalHeader title={t("departments.restoreDepartmentTitle", { name: department.name })} onClose={onClose} busy={busy} />
       <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
-        The department becomes active again and can be assigned to Admins and Staff. Members who
-        were never reassigned get their access back automatically. Nothing is moved or duplicated.
+        {t("departments.restoreExplanation")}
       </p>
       {error && (
         <div className="mt-[12px]">
@@ -451,10 +453,10 @@ export function RestoreDepartmentDialog({
       )}
       <div className="mt-[20px] flex gap-[10px]">
         <Btn variant="secondary" onClick={onClose} disabled={busy} className="flex-1">
-          Cancel
+          {t("common.cancel")}
         </Btn>
         <Btn busy={busy} onClick={() => void submit()} className="flex-1">
-          Restore department
+          {t("departments.restoreDepartmentLabel")}
         </Btn>
       </div>
     </Modal>

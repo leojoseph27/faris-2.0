@@ -535,8 +535,14 @@ function buildReports(): Report[] {
   return reports.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
+/** Display locale for human-readable dates/times (switched with the app language). */
+let displayLocale = "en-GB";
+export function setDisplayLocale(locale: string): void {
+  displayLocale = locale;
+}
+
 function fmtTime(d: Date): string {
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  return d.toLocaleTimeString(displayLocale, { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 const REPORTS = buildReports();
@@ -553,7 +559,7 @@ export function getReport(id: string): Report | undefined {
 
 /** Human date, e.g. "19 Nov 2026". */
 export function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(displayLocale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -562,7 +568,7 @@ export function fmtDate(iso: string): string {
 
 /** Human time, e.g. "10:24 AM". */
 export function fmtClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-US", {
+  return new Date(iso).toLocaleTimeString(displayLocale, {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,

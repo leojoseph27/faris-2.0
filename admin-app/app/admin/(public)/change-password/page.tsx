@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 import { useAdminShell } from "@/components/AdminShell";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
 /**
@@ -15,6 +16,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 export default function AdminChangePasswordPage() {
   const router = useRouter();
   const { role } = useAdminShell();
+  const { t } = useAdminI18n();
   // Each role returns to its own dashboard afterwards.
   const home = role === "superadmin" ? "/admin/super/dashboard" : "/admin/dashboard";
   const [currentPassword, setCurrentPassword] = useState("");
@@ -29,11 +31,11 @@ export default function AdminChangePasswordPage() {
     e.preventDefault();
     setError(null);
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.");
+      setError(t("authentication.newPasswordMinError"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("New password and confirmation do not match.");
+      setError(t("authentication.passwordsDoNotMatch"));
       return;
     }
     setBusy(true);
@@ -45,14 +47,14 @@ export default function AdminChangePasswordPage() {
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Change failed.");
+        setError(data.error ?? t("authentication.changeFailed"));
         return;
       }
       setDone(true);
       // Back to the dashboard once the confirmation has been seen.
       window.setTimeout(() => router.replace(home), 1200);
     } catch {
-      setError("Could not reach the server. Try again.");
+      setError(t("reports.couldNotReachServerTryAgain"));
     } finally {
       setBusy(false);
     }
@@ -66,17 +68,16 @@ export default function AdminChangePasswordPage() {
       <div className="w-full max-w-[420px]">
       <div className="rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(20,26,46,0.15)]">
         <h1 className="text-center text-[22px] font-bold text-charcoal">
-          Change Your Password
+          {t("authentication.changeYourPassword")}
         </h1>
         <p className="mt-2 text-center text-[13px] leading-snug text-charcoal/60">
-          For security, the initial password must be changed before the
-          dashboard can be used.
+          {t("authentication.initialPasswordMustChange")}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label htmlFor="cur" className="mb-1 block text-[14px] font-semibold text-charcoal">
-              Current password
+              {t("authentication.currentPassword")}
             </label>
             <input
               id="cur"
@@ -90,7 +91,7 @@ export default function AdminChangePasswordPage() {
           </div>
           <div>
             <label htmlFor="new" className="mb-1 block text-[14px] font-semibold text-charcoal">
-              New password
+              {t("authentication.newPassword")}
             </label>
             <input
               id="new"
@@ -105,7 +106,7 @@ export default function AdminChangePasswordPage() {
           </div>
           <div>
             <label htmlFor="confirm" className="mb-1 block text-[14px] font-semibold text-charcoal">
-              Confirm new password
+              {t("authentication.confirmNewPassword")}
             </label>
             <input
               id="confirm"
@@ -124,7 +125,7 @@ export default function AdminChangePasswordPage() {
                 onChange={(e) => setShowPasswords(e.target.checked)}
                 className="accent-[#7C5CFF]"
               />
-              Show passwords
+              {t("authentication.showPasswords")}
             </label>
           </div>
 
@@ -140,13 +141,13 @@ export default function AdminChangePasswordPage() {
             className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-bold text-white shadow-[0_10px_26px_rgba(124,92,255,0.35)] transition active:scale-[0.98] disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-            Save new password
+            {t("common.saveChanges")}
           </button>
         </form>
 
         {done && (
           <p className="mt-4 flex items-center justify-center gap-2 text-[15px] font-bold text-[#1A8F36]">
-            <CheckCircle2 className="h-5 w-5" /> Password changed — opening dashboard…
+            <CheckCircle2 className="h-5 w-5" /> {t("authentication.passwordChangedOpening")}
           </p>
         )}
       </div>
@@ -156,7 +157,7 @@ export default function AdminChangePasswordPage() {
             href={home}
             className="text-[14px] font-semibold text-accent hover:underline"
           >
-            ← Back to dashboard
+            <span aria-hidden="true" className="rtl-flip inline-block">←</span> {t("authentication.backToDashboard")}
           </a>
         </p>
       )}

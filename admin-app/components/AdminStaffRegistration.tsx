@@ -5,6 +5,7 @@ import { ArrowLeft, Camera, Check, Loader2, UserRound, X } from "lucide-react";
 import { useCamera } from "@/lib/useCamera";
 import { embedFace, grabSquareFrame } from "@/lib/face";
 import { API_BASE } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type Stage = "name" | "capture" | "saving" | "done" | "error";
 type PosePhase = "instruction" | "live";
@@ -19,7 +20,11 @@ const DETECT_INTERVAL_MS = 1200;
 /** Consecutive positive detections required before a pose is captured. */
 const STABLE_HITS_REQUIRED = 2;
 
-const POSE_NAMES = ["Straight", "Slightly left", "Slightly right"] as const;
+const POSE_KEYS = [
+  "faceCapture.poseStraight",
+  "faceCapture.poseSlightlyLeft",
+  "faceCapture.poseSlightlyRight",
+] as const;
 const POSE_SLUGS = ["straight", "left", "right"] as const;
 
 /**
@@ -43,6 +48,17 @@ const POSE_SLUGS = ["straight", "left", "right"] as const;
  * existing registration API — nothing is marked registered until it
  * completes successfully.
  */
+/** Camera failure kind (lib/useCamera) → dictionary key. */
+const CAMERA_ERROR_KEY: Record<string, string> = {
+  denied: "faceCapture.cameraDenied",
+  notfound: "faceCapture.noCameraDetected",
+  inuse: "faceCapture.cameraInUse",
+  insecure: "faceCapture.cameraInsecure",
+  unsupported: "faceCapture.cameraUnsupported",
+  timeout: "faceCapture.cameraTimeout",
+  unknown: "faceCapture.cameraFailedStart",
+};
+
 export default function AdminStaffRegistration({
   onClose,
   onRegistered,
@@ -67,7 +83,8 @@ export default function AdminStaffRegistration({
   const [embeddings, setEmbeddings] = useState<(number[] | null)[]>([null, null, null]);
   const [step, setStep] = useState(0);
   const [posePhase, setPosePhase] = useState<PosePhase>("instruction");
-  const [liveStatus, setLiveStatus] = useState("Look at the camera…");
+  const { t } = useAdminI18n();
+  const [liveStatusKey, setLiveStatusKey] = useState<string>("lookAtCamera");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Duplicate-name pre-check in flight (name step Continue button). */
@@ -137,12 +154,12 @@ export default function AdminStaffRegistration({
         if (!embedding) {
           // Face lost or outside the guide — restart the stability count.
           stableHitsRef.current = 0;
-          setLiveStatus("Centre your face in the oval…");
+          setLiveStatusKey("centreFaceOval");
           return;
         }
         stableHitsRef.current += 1;
         if (stableHitsRef.current < STABLE_HITS_REQUIRED) {
-          setLiveStatus("Hold still…");
+          setLiveStatusKey("holdStill");
           return;
         }
         // Stable — capture this pose once, then advance to the next GIF.
@@ -162,7 +179,7 @@ export default function AdminStaffRegistration({
         if (i < 2) {
           setStep(i + 1); // pose change effect plays the next GIF
         } else {
-          setLiveStatus("All captures done!");
+          setLiveStatusKey("allCapturesDone");
           // All three poses captured — submit via the existing API.
           void registerRef.current(embeddingsRef.current, shotsRef.current);
         }
@@ -186,12 +203,12 @@ export default function AdminStaffRegistration({
   const register = useCallback(
     async (finalEmbeddings: (number[] | null)[], finalShots: (string | null)[]) => {
       if (!name.trim()) {
-        setError("Name is required.");
+        setError(t("faceCapture.nameRequired"));
         return;
       }
       if (finalEmbeddings.some((e) => !e) || finalShots.some((s) => !s)) {
         setStage("capture");
-        setError("All three face captures are required.");
+        setError(t("faceCapture.threeCapturesRequired"));
         return;
       }
       setStage("saving");
@@ -218,15 +235,15 @@ export default function AdminStaffRegistration({
           // it — no face was registered, nothing was created.
           if (res.status === 409) {
             setStage("name");
-            setError(data.error ?? "Staff already exists.");
+            setError(data.error ?? t("faceCapture.staffAlreadyExists"));
             return;
           }
           setStage("capture");
           setError(
             data.error ??
               (res.status === 401 || res.status === 403
-                ? "Only an authenticated Admin can register staff."
-                : "Registration failed on the server."),
+                ? t("faceCapture.onlyAuthenticatedAdmin")
+                : t("faceCapture.registrationFailedServer")),
           );
           return;
         }
@@ -235,7 +252,7 @@ export default function AdminStaffRegistration({
         window.setTimeout(onClose, 2200);
       } catch {
         setStage("capture");
-        setError("Could not reach the server. Check the connection and try again.");
+        setError(t("faceCapture.couldNotReachServerConnection"));
       }
     },
     [name, member, departmentId, onClose, onRegistered],
@@ -275,20 +292,20 @@ export default function AdminStaffRegistration({
             {stage === "capture" && !member && (
               <button
                 type="button"
-                aria-label="Back to details"
+                aria-label={t("faceCapture.backToDetails")}
                 onClick={() => setStage("name")}
                 className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal transition hover:border-[#c9cdda]"
               >
-                <ArrowLeft className="h-[20px] w-[20px]" strokeWidth={2.2} />
+                <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
               </button>
             )}
             <h2 className="text-[22px] font-bold text-charcoal">
-              {member ? "Register Face" : "Register Staff"}
+              {member ? t("staff.registerFace") : t("staff.registerStaff")}
             </h2>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("common.close")}
             onClick={onClose}
             disabled={stage === "saving"}
             className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
@@ -304,8 +321,7 @@ export default function AdminStaffRegistration({
             <div className="min-w-0 flex-1">
               <p className="text-[16px] font-bold text-charcoal">{member.name}</p>
               <p className="mt-[2px] text-[13px] leading-snug text-charcoal/55">
-                Capture three face images (straight, slightly left, slightly right).
-                Any face registered earlier for this member is replaced.
+                {t("faceCapture.existingMemberCaptureNote")}
               </p>
             </div>
           </div>
@@ -318,19 +334,17 @@ export default function AdminStaffRegistration({
               <UserRound className="h-[30px] w-[30px] shrink-0 text-charcoal" strokeWidth={1.8} />
               <div className="min-w-0 flex-1">
                 <label htmlFor="admin-staff-name" className="text-[16px] font-bold text-charcoal">
-                  Staff name <span className="text-[#B42318]">*</span>
+                  {t("faceCapture.staffNameLabel")} <span className="text-[#B42318]">*</span>
                 </label>
                 <input
                   id="admin-staff-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ahmed Ali"
+                  placeholder={t("faceCapture.namePlaceholder")}
                   className="mt-[6px] w-full rounded-[12px] border border-[#D8DCE8] px-4 py-2 text-[16px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
                 <p className="mt-[8px] text-[13px] leading-snug text-charcoal/55">
-                  After saving the name you will capture three face images
-                  (straight, slightly left, slightly right) with the device
-                  camera — automatically, no button presses needed.
+                  {t("faceCapture.afterSavingNameNote")}
                 </p>
               </div>
             </div>
@@ -342,7 +356,7 @@ export default function AdminStaffRegistration({
               disabled={checkingName}
               onClick={async () => {
                 if (!name.trim()) {
-                  setError("Name is required.");
+                  setError(t("faceCapture.nameRequired"));
                   return;
                 }
                 // Pre-check the name BEFORE any face capture: a duplicate
@@ -360,16 +374,16 @@ export default function AdminStaffRegistration({
                     error?: string;
                   };
                   if (res.ok && data.exists) {
-                    setError("Staff already exists.");
+                    setError(t("faceCapture.staffAlreadyExists"));
                     return;
                   }
                   if (!res.ok) {
-                    setError(data.error ?? "Could not check the name.");
+                    setError(data.error ?? t("faceCapture.couldNotCheckName"));
                     return;
                   }
                   setStage("capture");
                 } catch {
-                  setError("Could not reach the server. Check the connection and try again.");
+                  setError(t("faceCapture.couldNotReachServerConnection"));
                 } finally {
                   setCheckingName(false);
                 }
@@ -377,7 +391,7 @@ export default function AdminStaffRegistration({
               className="mt-[20px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
             >
               <Camera className="h-[20px] w-[20px]" strokeWidth={2.2} />
-              {checkingName ? "Checking name…" : "Continue to Face Capture"}
+              {checkingName ? t("common.checkingName") : t("faceCapture.continueToFaceCapture")}
             </button>
           </>
         )}
@@ -403,13 +417,13 @@ export default function AdminStaffRegistration({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`/face-guide/step${i + 1}-${POSE_SLUGS[i]}.gif`}
-                      alt={`Pose ${i + 1}`}
+                      alt={t("faceCapture.poseN", { n: i + 1 })}
                       className="h-full w-full object-cover"
                       draggable={false}
                     />
                   </span>
                   <p className="mt-[4px] text-[13px] font-semibold leading-tight text-charcoal">
-                    {POSE_NAMES[i]}
+                    {t(POSE_KEYS[i])}
                   </p>
                 </div>
               ))}
@@ -433,14 +447,14 @@ export default function AdminStaffRegistration({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={`/face-guide/step${step + 1}-${POSE_SLUGS[step]}.gif`}
-                    alt={`Instruction: ${POSE_NAMES[step]}`}
+                    alt={t("faceCapture.instructionAria", { pose: t(POSE_KEYS[step]) })}
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[8px] bg-black/45 py-[10px]">
                     <Loader2 className="h-[16px] w-[16px] animate-spin text-white/85" />
                     <p className="text-[14px] font-semibold text-white">
-                      {POSE_NAMES[step]} — watch, then the camera opens
+                      {t("faceCapture.watchThenCamera", { pose: t(POSE_KEYS[step]) })}
                     </p>
                   </div>
                 </div>
@@ -450,8 +464,10 @@ export default function AdminStaffRegistration({
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-[10px] text-[15px] text-white/85">
                   <p>
                     {failed
-                      ? cameraError?.message ?? "Camera unavailable."
-                      : "Starting camera…"}
+                      ? cameraError
+                        ? t(CAMERA_ERROR_KEY[cameraError.kind] ?? "faceCapture.cameraUnavailable")
+                        : t("faceCapture.cameraUnavailable")
+                      : t("faceCapture.startingCamera")}
                   </p>
                   {failed && (
                     <button
@@ -459,7 +475,7 @@ export default function AdminStaffRegistration({
                       onClick={retry}
                       className="rounded-full bg-accent px-4 py-2 text-[14px] font-bold text-white"
                     >
-                      Try again
+                      {t("common.tryAgain")}
                     </button>
                   )}
                 </div>
@@ -476,13 +492,13 @@ export default function AdminStaffRegistration({
               {/* Live status — no capture button; capture is automatic. */}
               {posePhase === "live" && ready && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center bg-black/45 py-[10px]">
-                  {liveStatus === "Hold still…" ? (
+                  {liveStatusKey === "holdStill" ? (
                     <span className="flex items-center gap-[8px] text-[14px] font-semibold text-white">
                       <Loader2 className="h-[16px] w-[16px] animate-spin" />
-                      {liveStatus}
+                      {t(`faceCapture.${liveStatusKey}`)}
                     </span>
                   ) : (
-                    <p className="text-[14px] font-semibold text-white">{liveStatus}</p>
+                    <p className="text-[14px] font-semibold text-white">{t(`faceCapture.${liveStatusKey}`)}</p>
                   )}
                 </div>
               )}
@@ -490,7 +506,7 @@ export default function AdminStaffRegistration({
 
             {/* Captured images */}
             <p className="mt-[14px] text-[15px] font-bold text-charcoal">
-              {`Captured images (${captured}/3)`}
+              {t("faceCapture.capturedImages", { count: captured })}
             </p>
             <div className="mt-[8px] grid grid-cols-3 gap-[10px]">
               {shots.map((shot, i) =>
@@ -498,14 +514,14 @@ export default function AdminStaffRegistration({
                   <button
                     key={i}
                     type="button"
-                    aria-label={`Retake capture ${i + 1}`}
+                    aria-label={t("faceCapture.retakeCapture", { n: i + 1 })}
                     onClick={() => retake(i)}
                     disabled={stage !== "capture"}
                     className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[#D8DCE8] transition active:scale-95"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={shot} alt={`Face ${i + 1}`} className="h-full w-full object-cover" />
-                    <span className="absolute right-[5px] top-[5px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#0E9F6E]">
+                    <img src={shot} alt={t("faceCapture.faceN", { n: i + 1 })} className="h-full w-full object-cover" />
+                    <span className="absolute end-[5px] top-[5px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#0E9F6E]">
                       <Check className="h-[13px] w-[13px] text-white" strokeWidth={3.2} />
                     </span>
                   </button>
@@ -533,7 +549,7 @@ export default function AdminStaffRegistration({
                   className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
                 >
                   <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
-                  Try saving again
+                  {t("common.trySavingAgain")}
                 </button>
               </>
             )}
@@ -544,7 +560,7 @@ export default function AdminStaffRegistration({
                 className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full border border-[#E4E6F0] text-[15px] font-bold text-charcoal transition active:scale-[0.98]"
               >
                 <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
-                {member ? "Save Face" : "Save Staff Member"}
+                {member ? t("common.saveFace") : t("common.saveStaffMember")}
               </button>
             )}
           </>
@@ -555,7 +571,7 @@ export default function AdminStaffRegistration({
           <div className="flex flex-col items-center gap-[12px] py-[48px]">
             <Loader2 className="h-[36px] w-[36px] animate-spin text-accent" />
             <p className="text-[15px] font-semibold text-charcoal/70">
-              Saving staff profile and face embeddings…
+              {t("faceCapture.savingProfile")}
             </p>
           </div>
         )}
@@ -565,10 +581,10 @@ export default function AdminStaffRegistration({
               <Check className="h-[32px] w-[32px] text-[#1A8F36]" strokeWidth={2.6} />
             </span>
             <p className="text-[20px] font-bold text-charcoal">
-              Thank you for registering
+              {t("faceCapture.thankYouRegistering")}
             </p>
             <p className="text-[14px] text-charcoal/60">
-              {name.trim()} can now start tasks with face verification.
+              {t("faceCapture.canNowStartTasks", { name: name.trim() })}
             </p>
           </div>
         )}

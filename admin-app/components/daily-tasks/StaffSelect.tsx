@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import type { Department } from "@/lib/api";
 import type { StaffCheckin } from "@/lib/tickets";
 import { inputClass, selectClass } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /**
  * Chooses the staff member a task is assigned to. The search box sits on
@@ -38,6 +39,7 @@ export default function StaffSelect({
   /** The member is still missing after a refused save. */
   invalid?: boolean;
 }) {
+  const { t } = useAdminI18n();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -73,25 +75,24 @@ export default function StaffSelect({
     <div ref={ref} className="relative">
       {departments.length > 0 && onDepartmentFilter && (
         <select
-          aria-label="Department of the staff member"
+          aria-label={t("checkins.departmentOfStaffAria")}
           data-testid="ticket-staff-department"
           value={filter == null ? "all" : String(filter)}
           disabled={disabled}
           onChange={(e) => onDepartmentFilter(e.target.value === "all" ? null : Number(e.target.value))}
           className={`${selectClass} mb-[8px] h-[42px] text-[14px] font-semibold`}
         >
-          <option value="all">All departments</option>
+          <option value="all">{t("staff.allDepartments")}</option>
           {departments.map((d) => (
             <option key={d.id} value={String(d.id)}>
-              {d.name}
-              {d.status === "archived" ? " (deleted)" : ""}
+              {d.status === "archived" ? t("staff.deletedDepartmentOption", { name: d.name }) : d.name}
             </option>
           ))}
         </select>
       )}
 
       <div className="relative">
-        <Search className="pointer-events-none absolute left-[14px] top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
+        <Search className="pointer-events-none absolute start-[14px] top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
         <input
           id={id}
           type="text"
@@ -102,7 +103,7 @@ export default function StaffSelect({
           aria-invalid={Boolean(invalid)}
           autoComplete="off"
           data-testid="ticket-staff-search"
-          placeholder="Search staff by name"
+          placeholder={t("checkins.searchStaffPlaceholder")}
           disabled={disabled}
           value={open ? query : (selected?.name ?? "")}
           onFocus={() => {
@@ -133,7 +134,7 @@ export default function StaffSelect({
               setOpen(false);
             }
           }}
-          className={`${inputClass} pl-[42px] font-semibold ${invalid ? "border-[#B42318]" : ""}`}
+          className={`${inputClass} ps-[42px] font-semibold ${invalid ? "border-[#B42318]" : ""}`}
         />
       </div>
 
@@ -141,13 +142,13 @@ export default function StaffSelect({
         <ul
           id={`${id}-list`}
           role="listbox"
-          aria-label="Staff members"
+          aria-label={t("checkins.staffMembersAria")}
           data-testid="ticket-staff-list"
           className="absolute inset-x-0 z-[65] mt-[6px] max-h-[260px] overflow-y-auto rounded-[14px] border border-[#E4E6F0] bg-white py-[6px] shadow-[0_18px_50px_rgba(20,26,46,0.18)]"
         >
           {shown.length === 0 ? (
             <li className="px-[16px] py-[12px] text-[14px] text-charcoal/55">
-              {staff.length === 0 ? "No staff member can be assigned yet." : "No staff member of that name."}
+              {staff.length === 0 ? t("checkins.noStaffAssignable") : t("checkins.noStaffOfThatName")}
             </li>
           ) : (
             shown.map((member, i) => (

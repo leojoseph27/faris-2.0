@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import ReportsWorkspace from "@/components/ReportsWorkspace";
+import LoadingScreen from "@/components/LoadingScreen";
 import { useAdminShell } from "@/components/AdminShell";
 
 /**
@@ -45,11 +45,7 @@ function SuperReports() {
 export default function SuperReportsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F5FB] text-[15px] text-charcoal/60">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading reports…
-        </div>
-      }
+      fallback={<LoadingScreen />}
     >
       <SuperReports />
     </Suspense>

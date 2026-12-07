@@ -86,6 +86,7 @@ export default function AdminLoginPage() {
             <input
               id="admin-email"
               type="email"
+              dir="ltr"
               autoComplete="username"
               required
               value={email}
@@ -109,13 +110,13 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t("authentication.enterPassword")}
-                className="h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 pr-12 text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
+                className="h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 pe-12 text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <button
                 type="button"
                 aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
                 onClick={() => setShowPassword((s) => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
               >
                 {showPassword ? (
                   <EyeOff className="h-5 w-5" strokeWidth={2} />

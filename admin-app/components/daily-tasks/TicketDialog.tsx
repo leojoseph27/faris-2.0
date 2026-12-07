@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, type Department } from "@/lib/api";
 import {
-  STATUS_LABEL,
+  STATUS_KEY,
   TicketApiError,
   createTicket,
   dayLabel,
@@ -22,6 +22,7 @@ import {
   type TicketInput,
 } from "@/lib/tickets";
 import { Btn, Field, Modal, ModalHeader, Notice, selectClass } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import DatePicker from "./DatePicker";
 import ScheduleTimeline, { type Draft } from "./ScheduleTimeline";
 import StaffSelect from "./StaffSelect";
@@ -62,6 +63,7 @@ export default function TicketDialog({
   onClose: () => void;
   onSaved: (ticket: Ticket, message: string) => void;
 }) {
+  const { t } = useAdminI18n();
   const [staffId, setStaffId] = useState<number | null>(ticket?.staffId ?? null);
   const [day, setDay] = useState(ticket?.scheduledDate ?? date);
   const [start, setStart] = useState<ClockValue>(() =>
@@ -130,15 +132,15 @@ export default function TicketDialog({
   }, [staffId, day]);
 
   const submit = async () => {
-    if (staffId == null) return setError({ text: "Choose the staff member.", field: "staff" });
-    if (!description.trim()) return setError({ text: "Describe the task." });
-    if (!startHm || !endHm) return setError({ text: "Choose the start time and the end." });
-    if (mode === "duration" && durationMinutes < 5) return setError({ text: "The duration must be at least 5 minutes." });
+    if (staffId == null) return setError({ text: t("tasks.chooseStaffMember"), field: "staff" });
+    if (!description.trim()) return setError({ text: t("tasks.describeTask") });
+    if (!startHm || !endHm) return setError({ text: t("tasks.chooseStartAndEndTime") });
+    if (mode === "duration" && durationMinutes < 5) return setError({ text: t("tasks.minDuration") });
     if (mode === "end" && hmToMinutes(endHm) <= hmToMinutes(startHm)) {
-      return setError({ text: "The end time must be after the start time, on the same day." });
+      return setError({ text: t("tasks.endAfterStart") });
     }
     if (mode === "duration" && hmToMinutes(startHm) + durationMinutes > 24 * 60) {
-      return setError({ text: "The task would end after midnight. Shorten it or start earlier." });
+      return setError({ text: t("tasks.endAfterMidnight") });
     }
 
     setSaving(true);
@@ -158,7 +160,7 @@ export default function TicketDialog({
           else change.durationMinutes = durationMinutes;
         }
         const { ticket: saved } = await updateTicket(ticket.id, change);
-        onSaved(saved, `Task #${saved.seq} saved.`);
+        onSaved(saved, t("tasks.taskSaved", { seq: saved.seq }));
       } else {
         const input: TicketInput = {
           staffId,
@@ -171,18 +173,18 @@ export default function TicketDialog({
         else input.durationMinutes = durationMinutes;
         const { ticket: saved } = await createTicket(input);
         requestId.current = crypto.randomUUID();
-        onSaved(saved, `Task #${saved.seq} assigned to ${saved.staffName}.`);
+        onSaved(saved, t("tasks.taskAssigned", { seq: saved.seq, name: saved.staffName }));
       }
     } catch (e) {
       if (e instanceof TicketApiError && e.code === "overlap" && e.conflict) {
         setConflict(e.conflict);
         setError({ text: e.message });
       } else if (e instanceof TicketApiError && e.code === "stale_revision") {
-        setError({ text: "This task was changed by someone else in the meantime. Close this dialog and open it again to see the latest version." });
+        setError({ text: t("tasks.overlapChangedByOther") });
       } else if (e instanceof ApiError) {
         setError({ text: e.message });
       } else {
-        setError({ text: "Could not reach the server. Nothing was saved — try again." });
+        setError({ text: t("tasks.nothingSavedTryAgain") });
       }
     } finally {
       setSaving(false);
@@ -205,16 +207,16 @@ export default function TicketDialog({
   );
 
   return (
-    <Modal label={ticket ? `Edit task #${ticket.seq}` : "New task"} onClose={onClose} busy={saving} wide>
+    <Modal label={ticket ? t("tasks.editTask", { seq: ticket.seq }) : t("tasks.newTask")} onClose={onClose} busy={saving} wide>
       <ModalHeader
-        title={ticket ? `Task #${ticket.seq}` : "New task"}
+        title={ticket ? t("tasks.taskNumberLabel", { seq: ticket.seq }) : t("tasks.newTask")}
         onClose={onClose}
         busy={saving}
       />
       <p className="mt-[4px] text-[14px] text-charcoal/60">
         {ticket
-          ? `${STATUS_LABEL[ticket.status]} · ${ticket.staffName} · ${rangeLabel(ticket.scheduledStart, ticket.scheduledEnd)}`
-          : `For ${dayLabel(day)} (Kuwait time)`}
+          ? `${t(STATUS_KEY[ticket.status])} · ${ticket.staffName} · ${rangeLabel(ticket.scheduledStart, ticket.scheduledEnd)}`
+          : t("tasks.forDayKuwaitTime", { date: dayLabel(day) })}
       </p>
 
       <form
@@ -224,7 +226,7 @@ export default function TicketDialog({
           void submit();
         }}
       >
-        <Field label="Staff member" htmlFor="ticket-staff" error={error?.field === "staff" ? error.text : null}>
+        <Field label={t("common.staffMember")} htmlFor="ticket-staff" error={error?.field === "staff" ? error.text : null}>
           <StaffSelect
             id="ticket-staff"
             staff={staff}
@@ -238,11 +240,11 @@ export default function TicketDialog({
         </Field>
 
         <div className="grid gap-[16px] md:grid-cols-2">
-          <Field label="Date" htmlFor="ticket-date">
+          <Field label={t("common.date")} htmlFor="ticket-date">
             <DatePicker id="ticket-date" value={day} today={today} onChange={setDay} />
           </Field>
-          <Field label="Start time">
-            <TimePicker id="ticket-start" label="Start time" value={start} onChange={setStart} />
+          <Field label={t("tasks.startTime")}>
+            <TimePicker id="ticket-start" label={t("tasks.startTime")} value={start} onChange={setStart} />
           </Field>
         </div>
 
@@ -250,50 +252,50 @@ export default function TicketDialog({
           <div className="flex items-end">
             <div
               role="tablist"
-              aria-label="Length of the task"
+              aria-label={t("tasks.lengthOfTaskAria")}
               className="flex w-full rounded-[12px] bg-[#EEF0F6] p-[4px]"
             >
-              {tab("duration", "Duration")}
-              {tab("end", "End time")}
+              {tab("duration", t("tasks.duration"))}
+              {tab("end", t("tasks.endTime"))}
             </div>
           </div>
           {mode === "duration" ? (
-            <Field label="Duration">
+            <Field label={t("tasks.duration")}>
               <div className="grid grid-cols-[1fr_1fr] gap-[8px]" data-testid="ticket-duration">
                 <select
-                  aria-label="Duration hours"
+                  aria-label={t("tasks.durationHoursAria")}
                   value={duration.hours}
                   onChange={(e) => setDuration({ ...duration, hours: e.target.value })}
                   className={selectClass}
                 >
                   {DURATION_HOURS.map((h) => (
                     <option key={h} value={h}>
-                      {h} {h === "1" ? "hour" : "hours"}
+                      {h === "1" ? t("common.hourOne") : t("common.hoursMany", { count: h })}
                     </option>
                   ))}
                 </select>
                 <select
-                  aria-label="Duration minutes"
+                  aria-label={t("tasks.durationMinutesAria")}
                   value={duration.minutes}
                   onChange={(e) => setDuration({ ...duration, minutes: e.target.value })}
                   className={selectClass}
                 >
                   {minuteOptions.map((m) => (
                     <option key={m} value={m}>
-                      {m} min
+                      {t("common.minutesShort", { count: m })}
                     </option>
                   ))}
                 </select>
               </div>
             </Field>
           ) : (
-            <Field label="End time">
-              <TimePicker id="ticket-end" label="End time" value={end} onChange={setEnd} />
+            <Field label={t("tasks.endTime")}>
+              <TimePicker id="ticket-end" label={t("tasks.endTime")} value={end} onChange={setEnd} />
             </Field>
           )}
         </div>
 
-        <Field label="Description" htmlFor="ticket-description">
+        <Field label={t("tasks.descriptionLabel")} htmlFor="ticket-description">
           <textarea
             id="ticket-description"
             data-testid="ticket-description"
@@ -301,7 +303,7 @@ export default function TicketDialog({
             maxLength={2000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="What has to be done?"
+            placeholder={t("tasks.whatHasToBeDone")}
             className="min-h-[92px] w-full resize-y rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] py-[12px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </Field>
@@ -322,10 +324,10 @@ export default function TicketDialog({
 
         <div className="flex justify-end gap-[10px]">
           <Btn variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
+            {t("common.cancel")}
           </Btn>
           <Btn type="submit" busy={saving} data-testid="ticket-save">
-            {ticket ? "Save changes" : "Assign task"}
+            {ticket ? t("common.saveChanges") : t("tasks.assignTask")}
           </Btn>
         </div>
       </form>

@@ -235,6 +235,70 @@
     "showOpenTasks": {
       "en": "Show the open tasks",
       "ar": "عرض المهام المفتوحة"
+    },
+    "loadingReports": {
+      "en": "Loading reports…",
+      "ar": "جارٍ تحميل التقارير…"
+    },
+    "addedOn": {
+      "en": "Added {date}",
+      "ar": "أُضيف في {date}"
+    },
+    "sinceDate": {
+      "en": "Since {date}",
+      "ar": "منذ {date}"
+    },
+    "deletedOn": {
+      "en": "Deleted {date}",
+      "ar": "حُذف في {date}"
+    },
+    "noDepartmentLower": {
+      "en": "no department",
+      "ar": "بدون قسم"
+    },
+    "am": {
+      "en": "AM",
+      "ar": "ص"
+    },
+    "pm": {
+      "en": "PM",
+      "ar": "م"
+    },
+    "minutesShort": {
+      "en": "{count} min",
+      "ar": "{count} د"
+    },
+    "dateAtTime": {
+      "en": "{date}, {time}",
+      "ar": "{date}، {time}"
+    },
+    "reschedule": {
+      "en": "Reschedule",
+      "ar": "إعادة الجدولة"
+    },
+    "reassign": {
+      "en": "Reassign",
+      "ar": "إعادة التعيين"
+    },
+    "start": {
+      "en": "Start",
+      "ar": "البداية"
+    },
+    "end": {
+      "en": "End",
+      "ar": "النهاية"
+    },
+    "byWho": {
+      "en": "by {who}",
+      "ar": "بواسطة {who}"
+    },
+    "hourOne": {
+      "en": "1 hour",
+      "ar": "1 س"
+    },
+    "hoursMany": {
+      "en": "{count} hours",
+      "ar": "{count} س"
     }
   },
   "navigation": {
@@ -252,7 +316,7 @@
     },
     "systemFullName": {
       "en": "Field Activity Reporting & Intelligence System",
-      "ar": "نظام الإبلاغ عن الأنشطة الميدانية والاستخبارات"
+      "ar": "نظام تقارير الأنشطة الميدانية والتحليل الذكي"
     },
     "dashboard": {
       "en": "Dashboard",
@@ -313,6 +377,22 @@
     "breadcrumb": {
       "en": "Breadcrumb",
       "ar": "مسار التنقل"
+    },
+    "superadminBadge": {
+      "en": "Superadmin",
+      "ar": "المسؤول الأعلى"
+    },
+    "switchToArabic": {
+      "en": "Switch to Arabic",
+      "ar": "التبديل إلى العربية"
+    },
+    "switchToEnglish": {
+      "en": "Switch to English",
+      "ar": "التبديل إلى الإنجليزية"
+    },
+    "languageLabel": {
+      "en": "Language",
+      "ar": "اللغة"
     }
   },
   "authentication": {
@@ -407,6 +487,18 @@
     "doneSavedPassword": {
       "en": "Done — I have saved the password",
       "ar": "تم — لقد حفظت كلمة المرور"
+    },
+    "initialPasswordMustChange": {
+      "en": "For security, the initial password must be changed before the dashboard can be used.",
+      "ar": "لدواعٍ أمنية، يجب تغيير كلمة المرور الأولية قبل استخدام لوحة التحكم."
+    },
+    "passwordChangedOpening": {
+      "en": "Password changed — opening dashboard…",
+      "ar": "تم تغيير كلمة المرور — جارٍ فتح لوحة التحكم…"
+    },
+    "backToDashboard": {
+      "en": "Back to dashboard",
+      "ar": "العودة إلى لوحة التحكم"
     }
   },
   "statuses": {
@@ -647,6 +739,14 @@
     "activeCount": {
       "en": "{count} active",
       "ar": "{count} نشط"
+    },
+    "faceRegistrationInfo": {
+      "en": "Face registration is available to administrators only. Removing a staff member disables their access and face verification, but their past reports are retained.",
+      "ar": "تسجيل الوجه متاح للمسؤولين فقط. تؤدي إزالة الموظف إلى تعطيل وصوله والتحقق من وجهه، مع الاحتفاظ بتقاريره السابقة."
+    },
+    "chartBarTooltip": {
+      "en": "{date}: {count} task(s) ({completed} completed)",
+      "ar": "{date}: {count} مهمة ({completed} مكتملة)"
     }
   },
   "staff": {
@@ -769,6 +869,42 @@
     "noStaffInScope": {
       "en": "There is no active staff member in this scope.",
       "ar": "لا يوجد موظف نشط في هذا النطاق."
+    },
+    "removeNameQuestion": {
+      "en": "Remove {name}?",
+      "ar": "إزالة {name}؟"
+    },
+    "removeNameDeptQuestion": {
+      "en": "Remove {name} ({department})?",
+      "ar": "إزالة {name} ({department})؟"
+    },
+    "removeConsequence": {
+      "en": "They are taken off the staff list and their registered face is deleted, so they can no longer start tasks. Reports from their earlier tasks are kept.",
+      "ar": "سيُحذف من قائمة الموظفين ويُحذف وجهه المسجّل، فلن يتمكن من بدء المهام بعد الآن. تُحفظ تقارير مهامه السابقة."
+    },
+    "removeConsequenceAvailable": {
+      "en": "They are taken off the staff list and their registered face is deleted, so they can no longer start tasks. Reports from their earlier tasks are kept and remain available.",
+      "ar": "سيُحذف من قائمة الموظفين ويُحذف وجهه المسجّل، فلن يتمكن من بدء المهام بعد الآن. تُحفظ تقارير مهامه السابقة وتبقى متاحة."
+    },
+    "managedBy": {
+      "en": "Managed by {emails}",
+      "ar": "يديره {emails}"
+    },
+    "uniqueNameNote": {
+      "en": "Two staff members can never share a name, even across departments or with different capitalisation. Moving a member keeps their face registration; reports already completed stay with the department they were done in.",
+      "ar": "لا يمكن أن يحمل موظفان الاسم نفسه، حتى في أقسام مختلفة أو مع اختلاف حالة الأحرف. يحتفظ الموظف المنقول بتسجيل وجهه، وتبقى التقارير المكتملة مع القسم الذي أُنجزت فيه."
+    },
+    "moveQuestion": {
+      "en": "Move {name} from {from} to {to}?",
+      "ar": "نقل {name} من {from} إلى {to}؟"
+    },
+    "moveConsequence": {
+      "en": "Their face registration is kept and no second record is created. Reports and tasks already completed stay with the previous department; new tasks will be recorded under {department}. This change is written to the audit log.",
+      "ar": "يُحتفظ بتسجيل وجهه ولا يُنشأ سجل ثانٍ. تبقى التقارير والمهام المكتملة مع القسم السابق، وستُسجَّل المهام الجديدة ضمن {department}. يُدوَّن هذا التغيير في سجل التدقيق."
+    },
+    "moveTo": {
+      "en": "Move to {department}",
+      "ar": "نقل إلى {department}"
     }
   },
   "faceCapture": {
@@ -919,6 +1055,22 @@
     "noLiveVideoTrack": {
       "en": "No live video track",
       "ar": "لا يوجد بث فيديو مباشر"
+    },
+    "existingMemberCaptureNote": {
+      "en": "Capture three face images (straight, slightly left, slightly right). Any face registered earlier for this member is replaced.",
+      "ar": "التقط ثلاث صور للوجه (مستقيم، مائل قليلًا لليسار، مائل قليلًا لليمين). يُستبدل أي وجه سُجّل سابقًا لهذا الموظف."
+    },
+    "afterSavingNameNote": {
+      "en": "After saving the name you will capture three face images (straight, slightly left, slightly right) with the device camera — automatically, no button presses needed.",
+      "ar": "بعد حفظ الاسم ستلتقط ثلاث صور للوجه (مستقيم، مائل قليلًا لليسار، مائل قليلًا لليمين) بكاميرا الجهاز — تلقائيًا ودون الضغط على أي زر."
+    },
+    "watchThenCamera": {
+      "en": "{pose} — watch, then the camera opens",
+      "ar": "{pose} — شاهد، ثم تُفتح الكاميرا"
+    },
+    "canNowStartTasks": {
+      "en": "{name} can now start tasks with face verification.",
+      "ar": "يمكن لـ {name} الآن بدء المهام مع التحقق من الوجه."
     }
   },
   "departments": {
@@ -1089,6 +1241,90 @@
     "membersWereMoved": {
       "en": "{count} members moved to {department}",
       "ar": "تم نقل {count} عضوًا إلى {department}"
+    },
+    "liveCount": {
+      "en": "{count} live",
+      "ar": "{count} جارية"
+    },
+    "deleteNameAria": {
+      "en": "Delete {name}",
+      "ar": "حذف {name}"
+    },
+    "tasksKeptOne": {
+      "en": "1 task kept",
+      "ar": "مهمة واحدة محفوظة"
+    },
+    "tasksKept": {
+      "en": "{count} tasks kept",
+      "ar": "{count} مهام محفوظة"
+    },
+    "wasDeletedHistoryKept": {
+      "en": "{name} was deleted. Its historical reports, recordings and transcriptions are kept and listed below under Deleted departments.",
+      "ar": "تم حذف {name}. تُحفظ تقاريره وتسجيلاته ونصوصه التاريخية وتظهر أدناه ضمن الأقسام المحذوفة."
+    },
+    "remainingAssigned": {
+      "en": "{admins} Admin(s) and {staff} staff member(s) remain assigned to the deleted department. They have no access until you reassign them in {adminsLink} and {staffLink}.",
+      "ar": "لا يزال {admins} مسؤول و{staff} موظف معيّنين في القسم المحذوف. لن يكون لديهم وصول حتى تعيد تعيينهم من {adminsLink} و{staffLink}."
+    },
+    "noDepartmentsCreateFirst": {
+      "en": "No departments yet. Create the first one with “New Department”.",
+      "ar": "لا توجد أقسام بعد. أنشئ القسم الأول باستخدام «قسم جديد»."
+    },
+    "deletedCannotAssignNote": {
+      "en": "A deleted department cannot be assigned to anyone. Members still shown as assigned have no access until you move them to an active department.",
+      "ar": "لا يمكن تعيين أي شخص في قسم محذوف. لن يكون للأعضاء الذين لا يزالون معيّنين فيه أي وصول حتى تنقلهم إلى قسم نشط."
+    },
+    "renamingNote": {
+      "en": "Renaming updates the department everywhere. Existing staff accounts, face registrations and historical reports are not affected.",
+      "ar": "تُحدّث إعادة التسمية القسم في كل مكان. لا تتأثر حسابات الموظفين الحالية وتسجيلات الوجه والتقارير التاريخية."
+    },
+    "aboutToDelete": {
+      "en": "You are about to delete {name}. This cannot be undone from this screen.",
+      "ar": "أنت على وشك حذف {name}. لا يمكن التراجع عن ذلك من هذه الشاشة."
+    },
+    "checkingDepartment": {
+      "en": "Checking the department…",
+      "ar": "جارٍ التحقق من القسم…"
+    },
+    "adminsCount": {
+      "en": "{count} Admin(s)",
+      "ar": "{count} مسؤول"
+    },
+    "staffCount": {
+      "en": "{count} Staff member(s)",
+      "ar": "{count} موظف"
+    },
+    "tasksInProgressCount": {
+      "en": "{count} task(s) in progress",
+      "ar": "{count} مهمة قيد التنفيذ"
+    },
+    "noLongerAvailable": {
+      "en": "{name} will no longer be available for normal assignment — no Admin or Staff member can be added to it.",
+      "ar": "لن يكون {name} متاحًا للتعيين العادي — لا يمكن إضافة أي مسؤول أو موظف إليه."
+    },
+    "adminsLoseAccess": {
+      "en": "Its Admins will no longer be able to access this department. Its Staff members will not be able to start new tasks. A task already in progress can still be finished.",
+      "ar": "لن يتمكن مسؤولوه من الوصول إلى هذا القسم بعد الآن، ولن يتمكن موظفوه من بدء مهام جديدة. يمكن إكمال المهمة الجارية بالفعل."
+    },
+    "historicalDataDetail": {
+      "en": "Existing reports, task records, audio recordings, videos, images, transcriptions and translations stay attached to this department and remain available to you under Reports.",
+      "ar": "تبقى التقارير وسجلات المهام والتسجيلات الصوتية ومقاطع الفيديو والصور والنصوص والترجمات مرتبطة بهذا القسم ومتاحة لك ضمن التقارير."
+    },
+    "neverMovedWithoutSay": {
+      "en": "They are never moved or deleted without your say-so. Choose what should happen to them, or leave them and reassign them later from Admins and Staff.",
+      "ar": "لا يُنقلون ولا يُحذفون أبدًا دون موافقتك. اختر ما يجب أن يحدث لهم، أو اتركهم وأعد تعيينهم لاحقًا من المسؤولين والموظفين."
+    },
+    "leaveInDeleted": {
+      "en": "Leave them in the deleted department",
+      "ar": "إبقاؤهم في القسم المحذوف"
+    },
+    "restoreExplanation": {
+      "en": "The department becomes active again and can be assigned to Admins and Staff. Members who were never reassigned get their access back automatically. Nothing is moved or duplicated.",
+      "ar": "يصبح القسم نشطًا مرة أخرى ويمكن تعيين المسؤولين والموظفين فيه. يستعيد الأعضاء الذين لم يُعَد تعيينهم وصولهم تلقائيًا. لا يُنقل أو يُكرَّر أي شيء."
+    },
+    "inThisDepartmentSuffix": {
+      "en": "in this department",
+      "ar": "في هذا القسم"
     }
   },
   "admins": {
@@ -1199,6 +1435,30 @@
     "passwordGeneratedOrSet": {
       "en": "temporary password {state} · all sessions ended",
       "ar": "كلمة المرور المؤقتة {state} · انتهت جميع الجلسات"
+    },
+    "deactivateExplanation": {
+      "en": "{name} ({email}) will be signed out immediately and cannot sign in again until reactivated. Their department, staff and reports are untouched — nothing is deleted.",
+      "ar": "سيُسجَّل خروج {name} ({email}) فورًا ولن يتمكن من تسجيل الدخول حتى يُعاد تنشيطه. لا يتأثر قسمه وموظفوه وتقاريره — لا يُحذف أي شيء."
+    },
+    "showOncePassOn": {
+      "en": "Show it once and pass it on. It cannot be displayed again, and the Admin must choose a new password the first time they sign in.",
+      "ar": "اعرضها مرة واحدة ثم سلّمها. لا يمكن عرضها مرة أخرى، ويجب على المسؤول اختيار كلمة مرور جديدة عند أول تسجيل دخول."
+    },
+    "seesOnlyDepartment": {
+      "en": "The Admin sees only this department: its Staff, reports, recordings and statistics. They never see other departments or any Superadmin options.",
+      "ar": "لا يرى المسؤول إلا هذا القسم: موظفيه وتقاريره وتسجيلاته وإحصاءاته. ولا يرى أبدًا الأقسام الأخرى أو أي خيارات للمسؤول الأعلى."
+    },
+    "signedOutEverywhere": {
+      "en": "{email} was signed out of every device and must change this password at the next login.",
+      "ar": "تم تسجيل خروج {email} من جميع الأجهزة ويجب عليه تغيير كلمة المرور هذه عند تسجيل الدخول التالي."
+    },
+    "setNewTemporaryFor": {
+      "en": "Set a new temporary password for {who}. The current password is never shown or needed.",
+      "ar": "عيّن كلمة مرور مؤقتة جديدة لـ {who}. لا تُعرض كلمة المرور الحالية ولا تلزم أبدًا."
+    },
+    "resetNote": {
+      "en": "The Admin must change this password the next time they sign in, and any session they currently have open ends immediately. This reset is written to the audit log — without the password.",
+      "ar": "يجب على المسؤول تغيير كلمة المرور هذه عند تسجيل الدخول التالي، وتنتهي أي جلسة مفتوحة لديه فورًا. يُدوَّن إعادة التعيين هذا في سجل التدقيق — دون كلمة المرور."
     }
   },
   "tasks": {
@@ -1453,6 +1713,34 @@
     "amPmLabel": {
       "en": "{label} AM or PM",
       "ar": "{label} — صباحًا أو مساءً"
+    },
+    "attentionOne": {
+      "en": "1 task needs attention:",
+      "ar": "مهمة واحدة تحتاج إلى انتباه:"
+    },
+    "attentionMany": {
+      "en": "{count} tasks need attention:",
+      "ar": "{count} مهام تحتاج إلى انتباه:"
+    },
+    "delayedOverdueCounts": {
+      "en": "{delayed} delayed, {overdue} overdue.",
+      "ar": "{delayed} متأخرة، {overdue} تجاوزت الموعد."
+    },
+    "originally": {
+      "en": "originally {range}",
+      "ar": "في الأصل {range}"
+    },
+    "cancelConsequence": {
+      "en": "Its time is released and it keeps its number and history. A cancelled task cannot be brought back.",
+      "ar": "يُحرَّر وقتها وتحتفظ برقمها وسجلها. لا يمكن استعادة المهمة الملغاة."
+    },
+    "overlapsThisTime": {
+      "en": "Overlaps this time",
+      "ar": "يتداخل مع هذا الوقت"
+    },
+    "completedOfTotal": {
+      "en": "{completed} of {total} done",
+      "ar": "أُنجز {completed} من {total}"
     }
   },
   "ticketHistory": {
@@ -1547,6 +1835,22 @@
     "nothingRecorded": {
       "en": "Nothing has been recorded for this task.",
       "ar": "لم يُسجل أي شيء لهذه المهمة."
+    },
+    "aStaffMember": {
+      "en": "the staff member",
+      "ar": "الموظف"
+    },
+    "eventDelayed": {
+      "en": "Marked delayed",
+      "ar": "تم وضع علامة متأخرة"
+    },
+    "eventOverdue": {
+      "en": "Marked overdue",
+      "ar": "تم وضع علامة تجاوز الموعد"
+    },
+    "theSystem": {
+      "en": "the system",
+      "ar": "النظام"
     }
   },
   "checkins": {
@@ -1783,6 +2087,30 @@
     "offlineForDuration": {
       "en": "· {duration}",
       "ar": "· {duration}"
+    },
+    "offline": {
+      "en": "Offline",
+      "ar": "غير متصل"
+    },
+    "stopTaskExplanation": {
+      "en": "This ends the running task now. It is recorded as completed with the current time as its end time.",
+      "ar": "يُنهي هذا المهمة الجارية الآن، وتُسجَّل مكتملةً بالوقت الحالي وقتًا لانتهائها."
+    },
+    "runningFor": {
+      "en": "running for {duration}",
+      "ar": "قيد التنفيذ منذ {duration}"
+    },
+    "uploadsKeptNote": {
+      "en": "Everything already uploaded to this task — photos, videos, recordings and transcriptions — is kept. The staff member can no longer record under it.",
+      "ar": "يُحتفظ بكل ما رُفع إلى هذه المهمة — الصور ومقاطع الفيديو والتسجيلات والنصوص. ولن يتمكن الموظف من التسجيل ضمنها بعد الآن."
+    },
+    "matchingTasks": {
+      "en": "Matching tasks ({count})",
+      "ar": "المهام المطابقة ({count})"
+    },
+    "taskHashLabel": {
+      "en": "Task #{seq}",
+      "ar": "المهمة #{seq}"
     }
   },
   "aiReport": {
@@ -1821,6 +2149,14 @@
     "arabicLanguage": {
       "en": "Arabic (العربية)",
       "ar": "العربية (العربية)"
+    },
+    "generatingCombined": {
+      "en": "Generating the combined summary from all {count} recording(s)…",
+      "ar": "جارٍ إنشاء الملخص المجمّع من جميع التسجيلات ({count})…"
+    },
+    "combinedCouldNotGenerate": {
+      "en": "The combined summary could not be generated: {error}",
+      "ar": "تعذّر إنشاء الملخص المجمّع: {error}"
     }
   },
   "transcriptions": {
@@ -1919,6 +2255,22 @@
     "notRecordedStoppedBySuperadmin": {
       "en": "Not recorded (task stopped by the Superadmin)",
       "ar": "غير مسجل (أُوقفت المهمة بواسطة المسؤول الأعلى)"
+    },
+    "aiProcessed": {
+      "en": "AI processed",
+      "ar": "تمت المعالجة بالذكاء الاصطناعي"
+    },
+    "sttLabel": {
+      "en": "Speech-to-text:",
+      "ar": "تحويل الكلام إلى نص:"
+    },
+    "detectedLanguage": {
+      "en": "Detected language: {language}",
+      "ar": "اللغة المكتشفة: {language}"
+    },
+    "arabicNotAvailable": {
+      "en": "Arabic translation not yet available.",
+      "ar": "الترجمة العربية غير متوفرة بعد."
     }
   },
   "media": {
@@ -2161,6 +2513,94 @@
     "targetIdLabel": {
       "en": "#{id}",
       "ar": "#{id}"
+    },
+    "couldNotReachServer": {
+      "en": "Could not reach the server.",
+      "ar": "تعذر الاتصال بالخادم."
+    },
+    "membersMovedTo": {
+      "en": "{count} member(s) moved to {department}",
+      "ar": "نُقل {count} عضو إلى {department}"
+    },
+    "noDepartmentLower": {
+      "en": "no department",
+      "ar": "بدون قسم"
+    },
+    "temporaryPasswordGenerated": {
+      "en": "temporary password generated · all sessions ended",
+      "ar": "تم إنشاء كلمة مرور مؤقتة · انتهت جميع الجلسات"
+    },
+    "temporaryPasswordSet": {
+      "en": "temporary password set · all sessions ended",
+      "ar": "تم تعيين كلمة مرور مؤقتة · انتهت جميع الجلسات"
+    },
+    "targetAdmin": {
+      "en": "Admin",
+      "ar": "مسؤول"
+    },
+    "targetDepartment": {
+      "en": "Department",
+      "ar": "قسم"
+    },
+    "targetStaff": {
+      "en": "Staff",
+      "ar": "موظف"
+    },
+    "targetTask": {
+      "en": "Task",
+      "ar": "مهمة"
+    },
+    "actionDepartmentCreate": {
+      "en": "Department created",
+      "ar": "إنشاء قسم"
+    },
+    "actionDepartmentUpdate": {
+      "en": "Department updated",
+      "ar": "تحديث قسم"
+    },
+    "actionDepartmentArchive": {
+      "en": "Department deleted",
+      "ar": "حذف قسم"
+    },
+    "actionDepartmentRestore": {
+      "en": "Department restored",
+      "ar": "استعادة قسم"
+    },
+    "actionAdminCreate": {
+      "en": "Admin created",
+      "ar": "إنشاء مسؤول"
+    },
+    "actionAdminReassign": {
+      "en": "Admin department changed",
+      "ar": "تغيير قسم المسؤول"
+    },
+    "actionAdminActivate": {
+      "en": "Admin activated",
+      "ar": "تنشيط مسؤول"
+    },
+    "actionAdminDeactivate": {
+      "en": "Admin deactivated",
+      "ar": "تعطيل مسؤول"
+    },
+    "actionAdminResetPassword": {
+      "en": "Admin password reset",
+      "ar": "إعادة تعيين كلمة مرور المسؤول"
+    },
+    "actionStaffReassign": {
+      "en": "Staff moved",
+      "ar": "نقل موظف"
+    },
+    "actionTaskStop": {
+      "en": "Task stopped",
+      "ar": "إيقاف مهمة"
+    },
+    "listSeparator": {
+      "en": ", ",
+      "ar": "، "
+    },
+    "fromTo": {
+      "en": "{from} → {to}",
+      "ar": "{from} ← {to}"
     }
   },
   "errors": {

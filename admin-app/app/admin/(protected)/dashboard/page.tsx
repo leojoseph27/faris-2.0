@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import { Loader2 } from "lucide-react";
 import ReportsWorkspace from "@/components/ReportsWorkspace";
+import LoadingScreen from "@/components/LoadingScreen";
 
 /**
  * /admin/dashboard — the department admin's Reports screen (the sidebar
@@ -18,11 +18,7 @@ import ReportsWorkspace from "@/components/ReportsWorkspace";
 export default function ReportsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F4F5FB] text-[15px] text-charcoal/60">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading reports…
-        </div>
-      }
+      fallback={<LoadingScreen />}
     >
       <ReportsWorkspace basePath="/admin/dashboard" />
     </Suspense>

@@ -2,6 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { Spinner } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import {
   clockLabel,
   dayLabel,
@@ -11,7 +12,7 @@ import {
   kuwaitHm,
   minutesToHm,
   ordinal,
-  STATUS_LABEL,
+  STATUS_KEY,
   type StaffSchedule,
   type TicketConflict,
   type TicketStatus,
@@ -60,27 +61,28 @@ export default function ScheduleTimeline({
   /** The ticket being edited: it is not one of "the other tasks". */
   excludeId?: number | null;
 }) {
+  const { t } = useAdminI18n();
   if (state === "idle") {
-    return <p className="text-[14px] text-charcoal/55">Choose a staff member and a day to see their schedule.</p>;
+    return <p className="text-[14px] text-charcoal/55">{t("tasks.chooseStaffAndDay")}</p>;
   }
   if (state === "loading") {
-    return <Spinner label="Loading the day…" />;
+    return <Spinner label={t("common.loadingDay")} />;
   }
   if (state === "error" || !schedule) {
-    return <p className="text-[14px] font-semibold text-[#B42318]">The schedule could not be loaded. You can still save; the server checks the time.</p>;
+    return <p className="text-[14px] font-semibold text-[#B42318]">{t("tasks.scheduleCouldNotLoad")}</p>;
   }
 
   const others = schedule.tickets.filter((t) => t.status !== "cancelled" && t.id !== excludeId);
   const draftHere = draft && draft.date === schedule.date ? draft : null;
   const rows: Row[] = schedule.tickets
     .filter((t) => t.id !== excludeId)
-    .map((t) => ({
-      key: String(t.id),
-      start: hmToMinutes(kuwaitHm(t.scheduledStart)),
-      end: hmToMinutes(kuwaitHm(t.scheduledEnd)),
-      title: `Task #${t.seq}`,
-      status: t.status,
-      conflict: conflict?.id === t.id,
+    .map((tk) => ({
+      key: String(tk.id),
+      start: hmToMinutes(kuwaitHm(tk.scheduledStart)),
+      end: hmToMinutes(kuwaitHm(tk.scheduledEnd)),
+      title: t("tasks.taskNumberLabel", { seq: tk.seq }),
+      status: tk.status,
+      conflict: conflict?.id === tk.id,
     }));
   const draftRow: Row | null =
     draftHere && Number.isFinite(hmToMinutes(draftHere.start))
@@ -88,7 +90,7 @@ export default function ScheduleTimeline({
           key: "draft",
           start: hmToMinutes(draftHere.start),
           end: Math.max(hmToMinutes(draftHere.end), hmToMinutes(draftHere.start)),
-          title: excludeId ? "This task" : "New task",
+          title: excludeId ? t("tasks.thisTask") : t("tasks.newTask"),
           status: "draft",
           conflict: false,
         }
@@ -99,17 +101,17 @@ export default function ScheduleTimeline({
   const first = others.length === 0;
   const hint = draftRow
     ? first
-      ? "First task of the day."
-      : `This will be the ${ordinal(schedule.nextSeq)} task of the day.`
+      ? t("tasks.thisIsFirstTask")
+      : t("tasks.nthTaskOfDay", { ordinal: ordinal(schedule.nextSeq) })
     : others.length === 0
-      ? "No tasks on this day yet."
-      : `${others.length} task${others.length === 1 ? "" : "s"} on this day.`;
+      ? t("tasks.noTasksOnThisDay")
+      : t("tasks.tasksOnThisDay", { count: others.length });
   const draftEnd = draftRow ? draftRow.end : -1;
   const next = others.find((t) => hmToMinutes(kuwaitHm(t.scheduledStart)) >= draftEnd);
   const after = draftRow
     ? next
-      ? `Next: Task #${next.seq} at ${kuwaitClock(next.scheduledStart)}.`
-      : "No upcoming task."
+      ? t("tasks.nextTaskAt", { seq: next.seq, time: kuwaitClock(next.scheduledStart) })
+      : t("tasks.noUpcomingTask")
     : "";
 
   const tone = (row: Row) =>
@@ -140,10 +142,10 @@ export default function ScheduleTimeline({
         {[6, 12, 18].map((h) => (
           <span
             key={h}
-            className="absolute top-[32px] -translate-x-1/2 text-[11px] font-semibold text-charcoal/40"
-            style={{ left: pct(h * 60) }}
+            className="absolute top-[32px] -translate-x-1/2 text-[11px] rtl:translate-x-1/2 font-semibold text-charcoal/40"
+            style={{ insetInlineStart: pct(h * 60) }}
           >
-            {h === 12 ? "12 PM" : h < 12 ? `${h} AM` : `${h - 12} PM`}
+            {h === 12 ? t("tasks.twelvePM") : h < 12 ? t("tasks.amSuffix", { hour: h }) : t("tasks.pmSuffix", { hour: h - 12 })}
           </span>
         ))}
         {sorted.map((row) => (
@@ -152,22 +154,22 @@ export default function ScheduleTimeline({
             data-testid={row.key === "draft" ? "timeline-draft" : undefined}
             title={`${row.title} ${minutesText(row)}`}
             className={`absolute top-[14px] h-[16px] min-w-[6px] rounded-full ${tone(row)} ${row.status === "cancelled" ? "opacity-70" : ""}`}
-            style={{ left: pct(row.start), width: width(row.start, row.end) }}
+            style={{ insetInlineStart: pct(row.start), width: width(row.start, row.end) }}
           />
         ))}
       </div>
 
       {/* The day in order, with the time between tasks */}
       <ol className="mt-[10px] flex flex-col gap-[6px]">
-        {sorted.length === 0 && <li className="text-[14px] text-charcoal/55">No task on this day.</li>}
+        {sorted.length === 0 && <li className="text-[14px] text-charcoal/55">{t("tasks.noTaskOnThisDay")}</li>}
         {sorted.map((row, i) => {
           const previous = sorted[i - 1];
           const gap = previous && previous.status !== "cancelled" ? row.start - previous.end : null;
           return (
             <li key={row.key} className="flex flex-col gap-[2px]">
               {gap != null && (
-                <p className="pl-[12px] text-[12px] font-semibold text-charcoal/45" data-testid="timeline-gap">
-                  {gap > 0 ? `${durationLabel(gap)} free` : gap === 0 ? "Back to back" : "Overlapping"}
+                <p className="ps-[12px] text-[12px] font-semibold text-charcoal/45" data-testid="timeline-gap">
+                  {gap > 0 ? t("tasks.freeGap", { duration: durationLabel(gap) }) : gap === 0 ? t("tasks.backToBack") : t("tasks.overlapping")}
                 </p>
               )}
               <div
@@ -188,11 +190,11 @@ export default function ScheduleTimeline({
                 <span className="flex flex-wrap items-center gap-[8px] text-[13px] font-semibold text-charcoal/70">
                   {row.conflict && (
                     <span className="inline-flex items-center gap-[4px] text-[#C21C12]">
-                      <CircleAlert className="h-[14px] w-[14px]" strokeWidth={2.2} /> Overlaps this time
+                      <CircleAlert className="h-[14px] w-[14px]" strokeWidth={2.2} /> {t("tasks.overlapsThisTime")}
                     </span>
                   )}
                   {row.status !== "draft" && row.status !== "cancelled" && (
-                    <span className="rounded-full bg-[#EEF0F6] px-[9px] py-[3px] text-[12px]">{STATUS_LABEL[row.status]}</span>
+                    <span className="rounded-full bg-[#EEF0F6] px-[9px] py-[3px] text-[12px]">{t(STATUS_KEY[row.status])}</span>
                   )}
                   <span>{minutesText(row)}</span>
                 </span>

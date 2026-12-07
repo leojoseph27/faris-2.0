@@ -2,8 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, X } from "lucide-react";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Weekday initials for the grid header, in the active language. */
+function weekdayHeads(locale: string): string[] {
+  // 2023-01-01 was a Sunday — a stable anchor week.
+  // Arabic short names (e.g. "الأربعاء") do not fit a calendar column; use
+  // the one-letter form there.
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: locale.startsWith("ar") ? "narrow" : "short" });
+  return [1, 2, 3, 4, 5, 6, 7].map((d) =>
+    fmt.format(new Date(2023, 0, d)).replace(".", ""),
+  );
+}
 
 type Preset =
   | "today"
@@ -14,14 +24,14 @@ type Preset =
   | "lastMonth"
   | "custom";
 
-const PRESET_LABELS: Array<{ id: Preset; label: string }> = [
-  { id: "today", label: "Today" },
-  { id: "yesterday", label: "Yesterday" },
-  { id: "last7", label: "Last 7 Days" },
-  { id: "last30", label: "Last 30 Days" },
-  { id: "thisMonth", label: "This Month" },
-  { id: "lastMonth", label: "Last Month" },
-  { id: "custom", label: "Custom Range" },
+const PRESET_KEYS: Array<{ id: Preset; key: string }> = [
+  { id: "today", key: "dateTime.today" },
+  { id: "yesterday", key: "dateTime.yesterday" },
+  { id: "last7", key: "dateTime.last7Days" },
+  { id: "last30", key: "dateTime.last30Days" },
+  { id: "thisMonth", key: "dateTime.thisMonth" },
+  { id: "lastMonth", key: "dateTime.lastMonth" },
+  { id: "custom", key: "dateTime.customRange" },
 ];
 
 function startOfDay(d: Date): Date {
@@ -47,8 +57,8 @@ function fromIsoDate(s: string): Date {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-function label(d: Date): string {
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+function label(d: Date, locale: string): string {
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function presetRange(id: Preset, today: Date): { from: Date; to: Date } | null {
@@ -80,15 +90,18 @@ function MonthGrid({
   draftFrom,
   draftTo,
   onPick,
+  locale,
   mobileHidden = false,
 }: {
   month: Date;
   draftFrom: Date;
   draftTo: Date;
   onPick: (d: Date) => void;
+  locale: string;
   /** The right-hand calendar is desktop-only — one month fits mobile. */
   mobileHidden?: boolean;
 }) {
+  const weekdays = useMemo(() => weekdayHeads(locale), [locale]);
   const cells: Date[] = [];
   const first = startOfMonth(month);
   const lead = first.getDay();
@@ -101,10 +114,10 @@ function MonthGrid({
   return (
     <div className={`min-w-[248px] ${mobileHidden ? "hidden md:block" : ""}`}>
       <p className="text-center text-[16px] font-bold text-charcoal">
-        {month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+        {month.toLocaleDateString(locale, { month: "long", year: "numeric" })}
       </p>
       <div className="mt-3 grid grid-cols-7 text-center text-[12px] font-semibold text-charcoal/50">
-        {WEEKDAYS.map((d) => (
+        {weekdays.map((d) => (
           <span key={d}>{d}</span>
         ))}
       </div>
@@ -166,6 +179,7 @@ export default function DateRangePicker({
   /** Clears the time window (and resets the range) — "Clear Filters". */
   onClearTimes?: () => void;
 }) {
+  const { t, intlLocale } = useAdminI18n();
   const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>("custom");
   const [draftFrom, setDraftFrom] = useState<Date>(from);
@@ -238,7 +252,7 @@ export default function DateRangePicker({
 
   const detectedPreset = useMemo<Preset>(() => {
     const today = startOfDay(new Date());
-    for (const { id } of PRESET_LABELS) {
+    for (const { id } of PRESET_KEYS) {
       if (id === "custom") continue;
       const r = presetRange(id, today);
       if (r && sameDay(r.from, draftFrom) && sameDay(r.to, draftTo)) return id;
@@ -258,7 +272,7 @@ export default function DateRangePicker({
         }`}
       >
         <CalendarDays className="h-[22px] w-[22px]" strokeWidth={1.9} />
-        {label(from)} – {label(to)}
+        {label(from, intlLocale)} – {label(to, intlLocale)}
         {showTimes && (timeFrom || timeTo) && (
           <span data-testid="reports-time-chip" className="flex items-center gap-[4px] rounded-full bg-accent-soft px-[10px] py-[2px] text-[13px] font-bold text-accent">
             <Clock className="h-[13px] w-[13px]" strokeWidth={2.2} />
@@ -274,15 +288,15 @@ export default function DateRangePicker({
 
       {open && (
         <div
-          className="flex max-h-[74dvh] flex-col overflow-y-auto rounded-[20px] border border-[#E4E6F0] bg-white p-[18px] shadow-[0_18px_50px_rgba(20,26,46,0.18)] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px] max-md:z-40 md:absolute md:right-0 md:top-[60px] md:z-40 md:max-h-none md:flex-row md:gap-[18px] md:overflow-visible"
+          className="flex max-h-[74dvh] flex-col overflow-y-auto rounded-[20px] border border-[#E4E6F0] bg-white p-[18px] shadow-[0_18px_50px_rgba(20,26,46,0.18)] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px] max-md:z-40 md:absolute md:end-0 md:top-[60px] md:z-40 md:max-h-none md:flex-row md:gap-[18px] md:overflow-visible"
         >
           {/* Presets */}
           <div className="shrink-0 md:w-[168px]">
             <p className="mb-[10px] text-[16px] font-bold text-charcoal">
-              Select Date Range
+              {t("filters.selectDateRange")}
             </p>
             <div className="flex flex-col gap-[7px]">
-              {PRESET_LABELS.map((p) => {
+              {PRESET_KEYS.map((p) => {
                 const active = detectedPreset === p.id || preset === p.id;
                 return (
                   <button
@@ -295,7 +309,7 @@ export default function DateRangePicker({
                         : "border-[#E4E6F0] bg-white text-charcoal hover:bg-[#F7F8FC]"
                     }`}
                   >
-                    {p.label}
+                    {t(p.key)}
                   </button>
                 );
               })}
@@ -307,27 +321,28 @@ export default function DateRangePicker({
             <div className="flex items-start justify-center gap-[10px]">
               <button
                 type="button"
-                aria-label="Previous month"
+                aria-label={t("filters.previousMonth")}
                 onClick={() => shiftMonths(-1)}
                 className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="rtl-flip h-5 w-5" />
               </button>
-              <MonthGrid month={leftMonth} draftFrom={draftFrom} draftTo={draftTo} onPick={pick} />
+              <MonthGrid month={leftMonth} draftFrom={draftFrom} draftTo={draftTo} onPick={pick} locale={intlLocale} />
               <MonthGrid
                 month={rightMonth}
                 draftFrom={draftFrom}
                 draftTo={draftTo}
                 onPick={pick}
+                locale={intlLocale}
                 mobileHidden
               />
               <button
                 type="button"
-                aria-label="Next month"
+                aria-label={t("filters.nextMonth")}
                 onClick={() => shiftMonths(1)}
                 className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="rtl-flip h-5 w-5" />
               </button>
             </div>
 
@@ -335,7 +350,7 @@ export default function DateRangePicker({
             <div className="mt-[12px] flex flex-wrap items-center justify-between gap-[10px] border-t border-[#EEF0F6] pt-[14px]">
               <div className="flex flex-wrap items-center gap-[10px]">
                 <label className="flex items-center gap-[6px] rounded-full border border-[#E4E6F0] px-[12px] py-[7px] text-[14px] font-semibold text-charcoal">
-                  From
+                  {t("filters.from")}
                   <input
                     type="date"
                     value={toIsoDate(draftFrom)}
@@ -351,7 +366,7 @@ export default function DateRangePicker({
                   />
                 </label>
                 <label className="flex items-center gap-[6px] rounded-full border border-[#E4E6F0] px-[12px] py-[7px] text-[14px] font-semibold text-charcoal">
-                  To
+                  {t("filters.to")}
                   <input
                     type="date"
                     value={toIsoDate(draftTo)}
@@ -373,7 +388,7 @@ export default function DateRangePicker({
                   onClick={() => setOpen(false)}
                   className="rounded-full border border-[#E4E6F0] px-[18px] py-[9px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -387,7 +402,7 @@ export default function DateRangePicker({
                   }}
                   className="rounded-full bg-accent px-[22px] py-[9px] text-[14px] font-bold text-white transition active:scale-95"
                 >
-                  Apply
+                  {t("common.apply")}
                 </button>
               </div>
             </div>
@@ -398,25 +413,25 @@ export default function DateRangePicker({
               <div className="mt-[12px] flex flex-wrap items-center gap-[10px] border-t border-[#EEF0F6] pt-[14px]">
                 <span className="flex items-center gap-[6px] text-[14px] font-bold text-charcoal">
                   <Clock className="h-[16px] w-[16px] text-charcoal/55" strokeWidth={2} />
-                  Time window
+                  {t("filters.timeWindow")}
                 </span>
                 <label className="flex items-center gap-[6px] rounded-full border border-[#E4E6F0] px-[12px] py-[7px] text-[14px] font-semibold text-charcoal">
-                  From Time
+                  {t("filters.fromTime")}
                   <input
                     type="time"
                     data-testid="reports-time-from"
-                    aria-label="From time"
+                    aria-label={t("filters.fromTimeAria")}
                     value={draftTimeFrom}
                     onChange={(e) => setDraftTimeFrom(e.target.value)}
                     className="w-[96px] bg-transparent text-[14px] font-semibold text-charcoal focus:outline-none"
                   />
                 </label>
                 <label className="flex items-center gap-[6px] rounded-full border border-[#E4E6F0] px-[12px] py-[7px] text-[14px] font-semibold text-charcoal">
-                  To Time
+                  {t("filters.toTime")}
                   <input
                     type="time"
                     data-testid="reports-time-to"
-                    aria-label="To time"
+                    aria-label={t("filters.toTimeAria")}
                     value={draftTimeTo}
                     onChange={(e) => setDraftTimeTo(e.target.value)}
                     className="w-[96px] bg-transparent text-[14px] font-semibold text-charcoal focus:outline-none"
@@ -432,7 +447,7 @@ export default function DateRangePicker({
                     className="flex items-center gap-[4px] rounded-full px-[10px] py-[6px] text-[13px] font-bold text-charcoal/55 transition hover:bg-[#F1F2F6] hover:text-charcoal"
                   >
                     <X className="h-[13px] w-[13px]" strokeWidth={2.2} />
-                    Clear time
+                    {t("filters.clearTime")}
                   </button>
                 )}
                 {onClearTimes && (timeFrom || timeTo) && (
@@ -447,10 +462,10 @@ export default function DateRangePicker({
                       onClearTimes?.();
                       setOpen(false);
                     }}
-                    className="ml-auto flex items-center gap-[4px] rounded-full px-[10px] py-[6px] text-[13px] font-bold text-accent transition hover:bg-accent-soft"
+                    className="ms-auto flex items-center gap-[4px] rounded-full px-[10px] py-[6px] text-[13px] font-bold text-accent transition hover:bg-accent-soft"
                   >
                     <X className="h-[13px] w-[13px]" strokeWidth={2.2} />
-                    Clear Filters
+                    {t("common.clearFilters")}
                   </button>
                 )}
               </div>

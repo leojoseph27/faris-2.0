@@ -3,6 +3,7 @@
 import { Clock, MapPin } from "lucide-react";
 import MapView from "./MapView";
 import { fmtCoord, type GeoPoint } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /**
  * One start/end entry. `point` is null when the task ended without a
@@ -22,6 +23,7 @@ function LocationRow({
   time?: string;
   note?: string;
 }) {
+  const { t } = useAdminI18n();
   return (
     <div className="flex gap-[12px]">
       {/* Vertical connector */}
@@ -35,11 +37,11 @@ function LocationRow({
           <>
             <p className="mt-[4px] flex items-center gap-[6px] text-[15px] text-charcoal/75">
               <MapPin className="h-[15px] w-[15px] text-charcoal/55" strokeWidth={2} />
-              {fmtCoord(point)}
+              <bdi className="ltr-isolate">{fmtCoord(point)}</bdi>
             </p>
             <p className="mt-[2px] flex items-center gap-[6px] text-[15px] text-charcoal/75">
               <Clock className="h-[15px] w-[15px] text-charcoal/55" strokeWidth={2} />
-              {point.time}
+              <bdi className="ltr-isolate">{point.time}</bdi>
             </p>
           </>
         ) : (
@@ -50,7 +52,7 @@ function LocationRow({
                 {time}
               </p>
             )}
-            <p className="mt-[2px] text-[15px] text-charcoal/55">{note ?? "Not recorded"}</p>
+            <p className="mt-[2px] text-[15px] text-charcoal/55">{note ?? t("common.notRecorded")}</p>
           </>
         )}
       </div>
@@ -73,19 +75,20 @@ export default function LocationsCard({
   /** Why there is no end location. */
   endNote?: string;
 }) {
+  const { t } = useAdminI18n();
   return (
     <div className="rounded-[20px] border border-[#E7E9F1] bg-white p-[18px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
       <div className="flex items-center gap-[10px]">
         <MapPin className="h-[22px] w-[22px] text-charcoal" strokeWidth={2} />
-        <h2 className="text-[20px] font-bold text-charcoal">Locations</h2>
+        <h2 className="text-[20px] font-bold text-charcoal">{t("checkins.locations")}</h2>
       </div>
 
       <div className="mt-[12px] flex flex-col gap-[14px] xl:flex-row">
         <div className="min-w-[220px] flex-1">
-          <LocationRow color="border-[#1FA33A] bg-white" title="Start Location" point={start} />
+          <LocationRow color="border-[#1FA33A] bg-white" title={t("checkins.startLocation")} point={start} />
           <LocationRow
             color="border-[#E5231B] bg-white"
-            title="End Location"
+            title={t("checkins.endLocation")}
             point={end}
             time={endTime}
             note={endNote}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, Loader2, X } from "lucide-react";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { durationLabel, elapsedLabel } from "@/lib/tickets";
 
 /**
  * Small building blocks for the Superadmin console. Everything here is
@@ -28,13 +30,14 @@ export function PageHeader({
   subtitle?: ReactNode;
   action?: ReactNode;
 }) {
+  const { t } = useAdminI18n();
   return (
     <>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t("navigation.breadcrumb")}
         className="flex flex-wrap items-center gap-[8px] text-[15px] text-charcoal"
       >
-        <span>Superadmin</span>
+        <span>{t("navigation.superadminBreadcrumb")}</span>
         <span className="text-charcoal/40">/</span>
         <span className="text-charcoal/60">{crumb}</span>
       </nav>
@@ -158,15 +161,16 @@ export function Field({
   optional?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useAdminI18n();
   return (
     <div>
       <label htmlFor={htmlFor} className="mb-[6px] block text-[15px] font-bold text-charcoal">
         {label}
         {/* The space keeps "optional" a separate word for assistive tech. */}
         {optional && (
-          <span className="ml-[6px] text-[13px] font-semibold text-charcoal/50">
+          <span className="ms-[6px] text-[13px] font-semibold text-charcoal/50">
             {" "}
-            optional
+            {t("common.optional")}
           </span>
         )}
       </label>
@@ -274,12 +278,13 @@ export function ModalHeader({
   onClose: () => void;
   busy?: boolean;
 }) {
+  const { t } = useAdminI18n();
   return (
     <div className="flex items-center justify-between gap-[12px]">
       <h2 className="text-[22px] font-bold leading-snug text-charcoal">{title}</h2>
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("common.close")}
         onClick={onClose}
         disabled={busy}
         className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
@@ -291,7 +296,8 @@ export function ModalHeader({
 }
 
 /** Copy-to-clipboard with confirmation state. */
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label }: { text: string; label?: string }) {
+  const { t } = useAdminI18n();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -307,7 +313,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       }}
       className="h-[36px] shrink-0 rounded-[10px] border border-accent/50 bg-white px-[12px] text-[13px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
     >
-      {copied ? "Copied" : label}
+      {copied ? t("common.copied") : (label ?? t("common.copy"))}
     </button>
   );
 }
@@ -351,7 +357,7 @@ export function DataTable<T>({
         style={{ gridTemplateColumns: template }}
       >
         {columns.map((c) => (
-          <span key={c.key} role="columnheader" className={c.numeric ? "text-right" : undefined}>
+          <span key={c.key} role="columnheader" className={c.numeric ? "text-end" : undefined}>
             {c.header}
           </span>
         ))}
@@ -370,7 +376,7 @@ export function DataTable<T>({
                 <span className="mb-[2px] block text-[12px] font-bold uppercase tracking-[0.02em] text-charcoal/45 md:hidden">
                   {c.header}
                 </span>
-                <span className={`block ${c.numeric ? "md:text-right" : ""}`}>{c.render(row)}</span>
+                <span className={`block ${c.numeric ? "md:text-end" : ""}`}>{c.render(row)}</span>
               </div>
             ))}
           </li>
@@ -392,9 +398,8 @@ export function Spinner({ label }: { label: string }) {
 export function fmtMinutes(totalSec: number): string {
   if (!totalSec) return "—";
   const mins = Math.round(totalSec / 60);
-  if (mins < 1) return "<1m";
-  if (mins < 60) return `${mins}m`;
-  return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
+  // Same clock face as the task screens, in the active language.
+  return mins < 1 ? elapsedLabel(0) : durationLabel(mins);
 }
 
 /** Initial-letter tile, as used for staff in the existing dashboard. */

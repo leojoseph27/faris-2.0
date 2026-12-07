@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { UserCheck } from "lucide-react";
 import { Card, DataTable, Initials, Notice, Spinner, type Column } from "@/components/super/SuperUI";
-import { CHECKIN_LABEL, fetchAddress, kuwaitClock, type CheckinStatus, type StaffCheckin } from "@/lib/tickets";
+import { CHECKIN_KEY, fetchAddress, kuwaitClock, type CheckinStatus, type StaffCheckin } from "@/lib/tickets";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type BadgeTone = "neutral" | "success" | "error" | "info" | "warning";
 const TONE: Record<CheckinStatus, BadgeTone> = {
@@ -15,12 +16,12 @@ const TONE: Record<CheckinStatus, BadgeTone> = {
 type Address = { pending: boolean; text: string | null };
 
 /** Why a session that was not signed out by the member itself ended. */
-const REASON_LABEL: Record<string, string> = {
-  account_switch: "another account on the device",
-  reauthenticated: "checked in again",
-  session_expired: "session expired",
-  account_removed: "account removed",
-  department_archived: "department deleted",
+const REASON_KEY: Record<string, string> = {
+  account_switch: "checkins.reasonAnotherAccount",
+  reauthenticated: "checkins.reasonCheckedInAgain",
+  session_expired: "checkins.reasonSessionExpired",
+  account_removed: "checkins.reasonAccountRemoved",
+  department_archived: "checkins.reasonDepartmentDeleted",
 };
 
 /**
@@ -51,6 +52,7 @@ export default function StaffCheckinsCard({
   /** More than one department in the list: show each member's. */
   showDepartment: boolean;
 }) {
+  const { t } = useAdminI18n();
   const [addresses, setAddresses] = useState<Record<number, Address>>({});
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function StaffCheckinsCard({
   const columns: Column<StaffCheckin>[] = [
     {
       key: "name",
-      header: "Staff member",
+      header: t("common.staffMember"),
       width: "1.5fr",
       render: (s) => (
         <span className="flex items-center gap-[12px]">
@@ -99,7 +101,7 @@ export default function StaffCheckinsCard({
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status"),
       width: "150px",
       render: (s) => (
         <span
@@ -113,26 +115,26 @@ export default function StaffCheckinsCard({
                 : "bg-[#FDEBC8] text-[#B45309]"
           }`}
         >
-          {CHECKIN_LABEL[s.status]}
+          {t(CHECKIN_KEY[s.status])}
         </span>
       ),
     },
     {
       key: "in",
-      header: "Checked in",
+      header: t("statuses.checkedIn"),
       width: "150px",
       render: (s) => (s.checkin ? kuwaitClock(s.checkin.checkedInAt) : "—"),
     },
     {
       key: "out",
-      header: "Signed out",
+      header: t("statuses.signedOut"),
       width: "170px",
       render: (s) =>
         s.checkin?.signedOutAt ? (
           <>
             {kuwaitClock(s.checkin.signedOutAt)}
-            {REASON_LABEL[s.checkin.signoutReason ?? ""] && (
-              <span className="block text-[12px] text-charcoal/50">{REASON_LABEL[s.checkin.signoutReason ?? ""]}</span>
+            {REASON_KEY[s.checkin.signoutReason ?? ""] && (
+              <span className="block text-[12px] text-charcoal/50">{t(REASON_KEY[s.checkin.signoutReason ?? ""])}</span>
             )}
           </>
         ) : (
@@ -141,7 +143,7 @@ export default function StaffCheckinsCard({
     },
     {
       key: "location",
-      header: "Location",
+      header: t("checkins.location"),
       width: "1.6fr",
       render: (s) => {
         const location = s.checkin?.location;
@@ -164,7 +166,7 @@ export default function StaffCheckinsCard({
             ) : (
               <span className={address?.pending ? "text-charcoal/45" : "text-charcoal/70"}>
                 {coordinates}
-                {address?.pending ? " — looking up the address…" : ""}
+                {address?.pending ? t("checkins.lookingUpAddress") : ""}
               </span>
             )}
           </span>
@@ -173,21 +175,21 @@ export default function StaffCheckinsCard({
     },
     {
       key: "tasks",
-      header: "Assigned tasks",
+      header: t("checkins.assignedTasks"),
       width: "1.4fr",
       render: (s) => {
         const { total, completed, inProgress, seqs } = s.tasks;
-        if (total === 0) return <span className="text-charcoal/45">No tasks assigned</span>;
+        if (total === 0) return <span className="text-charcoal/45">{t("checkins.noTasksAssigned")}</span>;
         return (
           <span className="flex flex-wrap items-center gap-[6px]" data-testid={`checkin-tasks-${s.userId}`}>
             <span className="font-bold text-charcoal">
-              {completed} of {total} done
+              {t("tasks.completedOfTotal", { completed, total })}
             </span>
-            {inProgress > 0 && <span className="text-[13px] font-semibold text-accent">1 running</span>}
+            {inProgress > 0 && <span className="text-[13px] font-semibold text-accent">{t("checkins.oneRunning")}</span>}
             {seqs.map((seq) => (
               <span
                 key={seq}
-                title={`Task #${seq}`}
+                title={t("tasks.taskNumberLabel", { seq })}
                 className="rounded-full bg-[#EEF0F6] px-[8px] py-[2px] text-[12px] font-bold text-charcoal/70"
               >
                 #{seq}
@@ -202,26 +204,26 @@ export default function StaffCheckinsCard({
   return (
     <Card
       icon={<UserCheck className="h-[24px] w-[24px]" strokeWidth={2.1} />}
-      title="Staff check-ins"
-      subtitle={`${dayText} · ${checkedIn} of ${staff.length} checked in`}
+      title={t("checkins.staffCheckinsTitle")}
+      subtitle={t("checkins.checkedInCount", { day: dayText, checked: checkedIn, total: staff.length })}
       className="mt-[18px]"
     >
       {state === "loading" ? (
-        <Spinner label="Loading check-ins…" />
+        <Spinner label={t("common.loadingCheckins")} />
       ) : state === "error" ? (
         <div className="flex flex-col items-center gap-[12px] py-8" data-testid="checkins-error">
-          <Notice tone="error">{error ?? "Could not load the check-ins."}</Notice>
+          <Notice tone="error">{error ?? t("checkins.couldNotLoadCheckins")}</Notice>
           <button
             type="button"
             onClick={onRetry}
             className="h-[42px] rounded-[12px] border border-[#D8DCE8] bg-white px-[16px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       ) : (
         <div data-testid="checkins-card">
-          <DataTable columns={columns} rows={staff} rowKey={(s) => s.userId} empty="There is no active staff member in this scope." />
+          <DataTable columns={columns} rows={staff} rowKey={(s) => s.userId} empty={t("staff.noStaffInScope")} />
         </div>
       )}
     </Card>

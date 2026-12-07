@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Home } from "lucide-react";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /**
  * Page heading of the Daily Tasks pages. It follows the console's header —
@@ -19,22 +20,23 @@ export default function TasksHeader({
   subtitle?: ReactNode;
   action?: ReactNode;
 }) {
+  const { t } = useAdminI18n();
   return (
     <>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t("navigation.breadcrumb")}
         className="flex flex-wrap items-center gap-[8px] text-[15px] text-charcoal"
       >
         {superadmin ? (
-          <span>Superadmin</span>
+          <span>{t("navigation.superadminBreadcrumb")}</span>
         ) : (
           <>
             <Home className="h-[17px] w-[17px]" strokeWidth={2.2} />
-            <span>Dashboard</span>
+            <span>{t("navigation.dashboard")}</span>
           </>
         )}
         <span className="text-charcoal/40">/</span>
-        <span className="text-charcoal/60">Daily Tasks</span>
+        <span className="text-charcoal/60">{t("navigation.dailyTasks")}</span>
       </nav>
       <div className="mt-[8px] flex flex-col gap-[14px] md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">

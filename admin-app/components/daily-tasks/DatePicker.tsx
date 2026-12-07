@@ -3,8 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { dayLabel, dayLabelLong, dayOffset, monthGrid, monthLabel } from "@/lib/tickets";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const WEEKDAYS_EN = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+/** Monday-first weekday heads in the active language (2 Jan 2023 was a Monday). */
+function weekdayHeads(locale: string): string[] {
+  if (locale.startsWith("en")) return WEEKDAYS_EN;
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" });
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2023, 0, 2 + i))));
+}
 
 /**
  * Chooses one calendar day for a Kuwait date (YYYY-MM-DD in, YYYY-MM-DD out).
@@ -26,6 +34,8 @@ export default function DatePicker({
   onChange: (day: string) => void;
   disabled?: boolean;
 }) {
+  const { t, intlLocale } = useAdminI18n();
+  const WEEKDAYS = weekdayHeads(intlLocale);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => {
     const [year, month] = value.split("-").map(Number);
@@ -74,34 +84,34 @@ export default function DatePicker({
       {open && (
         <div
           role="dialog"
-          aria-label="Choose a day"
+          aria-label={t("filters.chooseDay")}
           data-testid="tasks-calendar"
-          className="absolute right-0 z-[60] mt-[8px] w-[292px] rounded-[20px] border border-[#E4E6F0] bg-white p-[16px] shadow-[0_18px_50px_rgba(20,26,46,0.18)] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px]"
+          className="absolute end-0 z-[60] mt-[8px] w-[292px] rounded-[20px] border border-[#E4E6F0] bg-white p-[16px] shadow-[0_18px_50px_rgba(20,26,46,0.18)] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px]"
         >
           <div className="flex items-center justify-between">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={t("filters.previousMonth")}
               data-testid="calendar-prev"
               onClick={() => (view.month === 0 ? show(view.year - 1, 11) : show(view.year, view.month - 1))}
               className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="rtl-flip h-5 w-5" />
             </button>
             <p className="text-[16px] font-bold text-charcoal">{monthLabel(view.year, view.month)}</p>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={t("filters.nextMonth")}
               data-testid="calendar-next"
               onClick={() => (view.month === 11 ? show(view.year + 1, 0) : show(view.year, view.month + 1))}
               className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="rtl-flip h-5 w-5" />
             </button>
           </div>
           <div className="mt-[12px] grid grid-cols-7 text-center text-[12px] font-semibold text-charcoal/50">
-            {WEEKDAYS.map((d) => (
-              <span key={d}>{d}</span>
+            {WEEKDAYS.map((d, i) => (
+              <span key={i}>{d}</span>
             ))}
           </div>
           <div className="mt-[4px] grid grid-cols-7">
@@ -144,7 +154,7 @@ export default function DatePicker({
               }}
               className="rounded-full border border-[#E4E6F0] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
             >
-              Today
+              {t("dateTime.today")}
             </button>
             <button
               type="button"
@@ -158,7 +168,7 @@ export default function DatePicker({
               }}
               className="rounded-full border border-[#E4E6F0] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
             >
-              Tomorrow
+              {t("dateTime.tomorrow")}
             </button>
           </div>
         </div>

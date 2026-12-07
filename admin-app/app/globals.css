@@ -28,6 +28,48 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ------------------------------------------------------------------ */
+/* Arabic (العربية) — typography and RTL refinements                   */
+/* `html[lang]`/`dir` are driven by AdminI18nProvider. English keeps    */
+/* the existing UI font and metrics untouched.                          */
+/* ------------------------------------------------------------------ */
+html[lang="ar"] body {
+  font-family: var(--font-ar), -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+}
+/* Arabic glyphs carry tall ascenders and dots/diacritics below the
+   baseline: give tight line boxes room so nothing is clipped. */
+html[lang="ar"] .leading-none {
+  line-height: 1.35;
+}
+html[lang="ar"] .leading-tight {
+  line-height: 1.4;
+}
+html[lang="ar"] .leading-snug {
+  line-height: 1.55;
+}
+/* Letter-spacing breaks Arabic joining; uppercase is meaningless. */
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: 0;
+}
+html[lang="ar"] .uppercase {
+  text-transform: none;
+}
+/* Truncated single lines: keep descenders visible. */
+html[lang="ar"] .truncate {
+  padding-block: 0.06em;
+}
+/* Mixed content: e-mails, task numbers, coordinates, URLs and codes keep
+   their own left-to-right order inside RTL sentences. */
+.ltr-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Directional icons (back arrows, "next" chevrons) point the reading
+   way in RTL. Non-directional icons are never mirrored. */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
 /* Leaflet map container needs an explicit height. */
 .leaflet-container {
   height: 100%;

@@ -280,14 +280,18 @@ export async function fetchStaff(departmentId?: number | null): Promise<StaffMem
 /** Removes a staff member (admin-guarded endpoint). Their face is cleared; reports are kept. */
 export async function removeStaff(
   id: number,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; error: string; errorKey?: string }> {
   try {
     await apiFetch(`/api/admin/staff?id=${id}`, { method: "DELETE" });
     return { ok: true };
   } catch (e) {
-    if (!(e instanceof ApiError)) return { ok: false, error: "Could not reach the server. Try again." };
+    // `errorKey` lets the UI show its own translation of the fixed messages.
+    if (!(e instanceof ApiError))
+      return { ok: false, error: "Could not reach the server. Try again.", errorKey: "reports.couldNotReachServerTryAgain" };
     const signedOut = e.status === 401 || (e.status === 403 && e.message === "Forbidden.");
-    return { ok: false, error: signedOut ? "Only an authenticated Admin can remove staff." : e.message };
+    return signedOut
+      ? { ok: false, error: "Only an authenticated Admin can remove staff.", errorKey: "permissions.onlyAdminCanRemoveStaff" }
+      : { ok: false, error: e.message };
   }
 }
 

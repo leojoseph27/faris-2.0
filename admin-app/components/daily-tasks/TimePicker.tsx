@@ -1,6 +1,7 @@
 "use client";
 
 import { selectClass } from "@/components/super/SuperUI";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /** A wall-clock time in the 12-hour form the dialog works with. */
 export interface ClockValue {
@@ -52,11 +53,12 @@ export default function TimePicker({
   onChange: (value: ClockValue) => void;
   disabled?: boolean;
 }) {
+  const { t } = useAdminI18n();
   const set = (patch: Partial<ClockValue>) => onChange({ ...value, ...patch });
   return (
     <div className="grid grid-cols-[1fr_1fr_96px] gap-[8px]" data-testid={`${id}-picker`}>
       <select
-        aria-label={`${label} hour`}
+        aria-label={t("tasks.hourLabel", { label })}
         value={value.hour}
         disabled={disabled}
         onChange={(e) => set({ hour: e.target.value })}
@@ -69,7 +71,7 @@ export default function TimePicker({
         ))}
       </select>
       <select
-        aria-label={`${label} minutes`}
+        aria-label={t("tasks.minutesLabel", { label })}
         value={value.minute}
         disabled={disabled}
         onChange={(e) => set({ minute: e.target.value })}
@@ -82,14 +84,14 @@ export default function TimePicker({
         ))}
       </select>
       <select
-        aria-label={`${label} AM or PM`}
+        aria-label={t("tasks.amPmLabel", { label })}
         value={value.period}
         disabled={disabled}
         onChange={(e) => set({ period: e.target.value as "AM" | "PM" })}
         className={selectClass}
       >
-        <option value="AM">AM</option>
-        <option value="PM">PM</option>
+        <option value="AM">{t("common.am")}</option>
+        <option value="PM">{t("common.pm")}</option>
       </select>
     </div>
   );

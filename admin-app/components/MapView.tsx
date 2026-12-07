@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoPoint } from "@/lib/data";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import type { Feature, Polygon } from "geojson";
 import type * as MaplibreNS from "maplibre-gl";
 
@@ -166,6 +167,9 @@ function RouteMap({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MaplibreNS.Map | null>(null);
+  const { t } = useAdminI18n();
+  // Pin popup captions, read when the map is built.
+  const labels = { start: t("common.start"), end: t("common.end") };
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
@@ -216,14 +220,14 @@ function RouteMap({
         );
 
       const pinsOverlap = end !== null && distanceM(start, end) < OVERLAP_DISTANCE_M;
-      pin("#1FA33A", `Start — ${start.lat.toFixed(4)}, ${start.lng.toFixed(4)} (${start.time})`, [
+      pin("#1FA33A", `${labels.start} — ${start.lat.toFixed(4)}, ${start.lng.toFixed(4)} (${start.time})`, [
         -SIDE_BY_SIDE_OFFSET_PX,
         0,
       ])
         .setLngLat([start.lng, start.lat])
         .addTo(m);
       if (end) {
-        pin("#E5231B", `End — ${end.lat.toFixed(4)}, ${end.lng.toFixed(4)} (${end.time})`)
+        pin("#E5231B", `${labels.end} — ${end.lat.toFixed(4)}, ${end.lng.toFixed(4)} (${end.time})`)
           .setLngLat([end.lng, end.lat])
           .addTo(m);
       }
@@ -277,6 +281,7 @@ export default function MapView({
   end: GeoPoint | null;
   height?: number;
 }) {
+  const { t } = useAdminI18n();
   const [expanded, setExpanded] = useState(false);
 
   // Escape closes the expanded popup.
@@ -305,8 +310,8 @@ export default function MapView({
             setExpanded(true);
           }
         }}
-        title="Click to enlarge map"
-        aria-label="Click to enlarge map"
+        title={t("checkins.clickToEnlargeMap")}
+        aria-label={t("checkins.clickToEnlargeMap")}
         className="block w-full cursor-pointer overflow-hidden rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D6FE0]"
         style={{ height }}
       >
@@ -327,21 +332,21 @@ export default function MapView({
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              aria-label="Close map"
-              className="absolute right-[170px] top-[14px] z-[10000] flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white/95 text-charcoal shadow-md hover:bg-white"
+              aria-label={t("checkins.closeMap")}
+              className="absolute end-[170px] top-[14px] z-[10000] flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white/95 text-charcoal shadow-md hover:bg-white"
             >
               <X className="h-[18px] w-[18px]" strokeWidth={2.5} />
             </button>
             <div className="h-full w-full overflow-hidden rounded-[12px]">
               <RouteMap start={start} end={end} focusEnd />
             </div>
-            <div className="pointer-events-none absolute bottom-[18px] left-[18px] z-[10000] flex gap-[16px] rounded-[10px] border border-black/10 bg-white/90 px-[12px] py-[7px] text-[13px] font-semibold text-charcoal shadow-[0_2px_10px_rgba(0,0,0,0.15)] backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-[18px] start-[18px] z-[10000] flex gap-[16px] rounded-[10px] border border-black/10 bg-white/90 px-[12px] py-[7px] text-[13px] font-semibold text-charcoal shadow-[0_2px_10px_rgba(0,0,0,0.15)] backdrop-blur-sm">
               <span className="flex items-center gap-[7px]">
-                <span className="h-[10px] w-[10px] rounded-full bg-[#1FA33A] ring-2 ring-white" /> Start
+                <span className="h-[10px] w-[10px] rounded-full bg-[#1FA33A] ring-2 ring-white" /> {t("common.start")}
               </span>
               {end && (
                 <span className="flex items-center gap-[7px]">
-                  <span className="h-[10px] w-[10px] rounded-full bg-[#E5231B] ring-2 ring-white" /> End
+                  <span className="h-[10px] w-[10px] rounded-full bg-[#E5231B] ring-2 ring-white" /> {t("common.end")}
                 </span>
               )}
             </div>

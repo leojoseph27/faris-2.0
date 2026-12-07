@@ -35,6 +35,16 @@ export const STATUS_LABEL: Record<TicketStatus, string> = {
   cancelled: "Cancelled",
 };
 
+/** Dictionary key (admin-translations.json) of each status, for the UI. */
+export const STATUS_KEY: Record<TicketStatus, string> = {
+  scheduled: "statuses.scheduledStatus",
+  in_progress: "statuses.inProgressStatus",
+  delayed: "statuses.delayedStatus",
+  overdue: "statuses.overdueStatus",
+  completed: "statuses.completedStatus",
+  cancelled: "statuses.cancelledStatus",
+};
+
 export interface TicketTask {
   id: number;
   taskNumber: string | null;
@@ -113,6 +123,13 @@ export const CHECKIN_LABEL: Record<CheckinStatus, string> = {
   checked_in: "Checked in",
   signed_out: "Signed out",
   not_checked_in: "Not checked in",
+};
+
+/** Dictionary key (admin-translations.json) of each check-in status. */
+export const CHECKIN_KEY: Record<CheckinStatus, string> = {
+  checked_in: "statuses.checkedIn",
+  signed_out: "statuses.signedOut",
+  not_checked_in: "statuses.notCheckedIn",
 };
 
 export interface StaffCheckin {
@@ -255,7 +272,38 @@ export const fetchAddress = (lat: number, lng: number) =>
 const KUWAIT = "Asia/Kuwait";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const clock = new Intl.DateTimeFormat("en-US", {
+/** Display locale for human-readable dates/times (switched with the app language). */
+let displayLocale = "en-GB";
+export function setDisplayLocale(locale: string): void {
+  displayLocale = locale;
+  // The 12-hour clock face stays "en-US" style in English; other locales
+  // format in their own way (ar-KW gives Arabic digits and ص/م).
+  const clockLocale = locale.startsWith("en") ? "en-US" : locale;
+  clock = new Intl.DateTimeFormat(clockLocale, {
+    timeZone: KUWAIT,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  shortDay = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  longDay = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  monthTitle = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "long", year: "numeric" });
+  wallClock = new Intl.DateTimeFormat(clockLocale, { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
+let clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: KUWAIT,
   hour: "2-digit",
   minute: "2-digit",
@@ -294,21 +342,21 @@ function dayToDate(date: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-const shortDay = new Intl.DateTimeFormat("en-GB", {
+let shortDay = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
   weekday: "short",
   day: "numeric",
   month: "short",
   year: "numeric",
 });
-const longDay = new Intl.DateTimeFormat("en-GB", {
+let longDay = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
 });
-const monthTitle = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
+let monthTitle = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
 
 /** "Thu, 3 Dec 2026" for a YYYY-MM-DD day. */
 export function dayLabel(date: string): string {
@@ -353,6 +401,8 @@ export function durationLabel(minutes: number | null | undefined): string {
   if (minutes == null || minutes <= 0) return "—";
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
+  // Display only: Arabic uses س (hours) / د (minutes) with Latin digits.
+  if (displayLocale.startsWith("ar")) return h ? `${h} س ${String(m).padStart(2, "0")} د` : `${m} د`;
   return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
@@ -362,7 +412,7 @@ export function durationLabel(minutes: number | null | undefined): string {
  */
 export function elapsedLabel(minutes: number | null | undefined): string {
   if (minutes == null) return "—";
-  return minutes > 0 ? durationLabel(minutes) : "<1m";
+  return minutes > 0 ? durationLabel(minutes) : displayLocale.startsWith("ar") ? "<1 د" : "<1m";
 }
 
 /** "09:00 AM – 11:00 AM" for two instants. */
@@ -371,6 +421,8 @@ export function rangeLabel(startIso: string, endIso: string): string {
 }
 
 export const ordinal = (n: number): string => {
+  // Arabic phrases the number as "رقم {n}" in the dictionary itself.
+  if (displayLocale.startsWith("ar")) return String(n);
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
   return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
@@ -387,7 +439,7 @@ export function kuwaitHm(iso: string): string {
   }).format(new Date(iso));
 }
 
-const wallClock = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: true });
+let wallClock = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: true });
 
 /** A wall-clock "HH:MM" as "09:00 AM" — the same clock face as kuwaitClock, for a time that is not an instant. */
 export function clockLabel(hm: string): string {

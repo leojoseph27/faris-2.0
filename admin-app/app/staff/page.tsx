@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import LoadingScreen from "@/components/LoadingScreen";
 
 /** /staff on the desktop app redirects to the reports dashboard. */
 export default function StaffRedirect() {
@@ -9,9 +10,5 @@ export default function StaffRedirect() {
   useEffect(() => {
     router.replace("/");
   }, [router]);
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F4F5FB] text-[15px] text-charcoal/60">
-      Redirecting to Reports…
-    </main>
-  );
+  return <LoadingScreen as="main" labelKey="common.redirecting" spinner={false} />;
 }

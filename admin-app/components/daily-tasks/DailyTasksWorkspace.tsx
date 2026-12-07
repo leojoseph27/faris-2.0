@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Ban, CalendarClock, ClipboardList, History, Pencil, Plus, RefreshCw, Search, UserRound } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import { useAdminShell } from "@/components/AdminShell";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { Badge, Btn, Card, Modal, ModalHeader, Notice, Spinner, inputClass, selectClass } from "@/components/super/SuperUI";
 import { ApiError } from "@/lib/api";
 import {
-  STATUS_LABEL,
+  STATUS_KEY,
   TICKET_STATUSES,
   cancelTicket,
   dayLabel,
@@ -45,7 +46,8 @@ const TONE: Record<TicketStatus, BadgeTone> = {
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const message = (e: unknown) => (e instanceof ApiError ? e.message : "Could not reach the server. Try again.");
+/** A server message, or null when the server could not be reached (shown translated). */
+const message = (e: unknown): string | null => (e instanceof ApiError ? e.message : null);
 
 /** What the server should search for: "Task 12", "#12" and "12" all mean task number 12. */
 function searchTerm(text: string): string {
@@ -65,6 +67,7 @@ function searchTerm(text: string): string {
  */
 export default function DailyTasksWorkspace({ basePath }: { basePath: string }) {
   const shell = useAdminShell();
+  const { t } = useAdminI18n();
   const router = useRouter();
   const params = useSearchParams();
   const superadmin = shell.role === "superadmin";
@@ -141,7 +144,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
       setToday(counts.kuwaitDate);
     } catch (e) {
       setStaffState("error");
-      setStaffError(message(e));
+      setStaffError(message(e) ?? t("reports.couldNotReachServerTryAgain"));
     }
   }, [date, departmentId]);
 
@@ -193,11 +196,11 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
     setCancelling({ ...cancelling, busy: true, error: null });
     try {
       await cancelTicket(cancelling.ticket.id, cancelling.reason.trim() || undefined);
-      setNotice(`Task #${cancelling.ticket.seq} cancelled.`);
+      setNotice(t("tasks.taskCancelled", { seq: cancelling.ticket.seq }));
       setCancelling(null);
       refresh();
     } catch (e) {
-      setCancelling({ ...cancelling, busy: false, error: message(e) });
+      setCancelling({ ...cancelling, busy: false, error: message(e) ?? t("reports.couldNotReachServerTryAgain") });
     }
   };
 
@@ -213,8 +216,8 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
       <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
         <TasksHeader
           superadmin={superadmin}
-          title="Daily Tasks"
-          subtitle="Assign each staff member's day. A task can be changed until the staff member starts it from their phone; times are Kuwait time."
+          title={t("navigation.dailyTasks")}
+          subtitle={t("tasks.dailyTasksSubtitle")}
           action={
             <div className="flex flex-wrap items-center gap-[10px]">
               <DatePicker
@@ -233,7 +236,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 data-testid="tasks-new"
                 disabled={!date}
               >
-                New task
+                {t("tasks.newTask")}
               </Btn>
             </div>
           }
@@ -249,15 +252,17 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
           <div className="mt-[18px]" data-testid="tasks-attention">
             <Notice tone="warning">
               <span className="font-bold">
-                {summary.needsAttention} task{summary.needsAttention === 1 ? " needs" : "s need"} attention:
+                {summary.needsAttention === 1
+                  ? t("tasks.attentionOne")
+                  : t("tasks.attentionMany", { count: summary.needsAttention })}
               </span>{" "}
-              {summary.delayed} delayed, {summary.overdue} overdue.{" "}
+              {t("tasks.delayedOverdueCounts", { delayed: summary.delayed, overdue: summary.overdue })}{" "}
               <button
                 type="button"
                 className="underline underline-offset-2"
                 onClick={() => setStatus("open")}
               >
-                Show the open tasks
+                {t("common.showOpenTasks")}
               </button>
             </Notice>
           </div>
@@ -266,8 +271,8 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
         <div className="mt-[18px]">
           <Card
             icon={<ClipboardList className="h-[24px] w-[24px]" strokeWidth={2.1} />}
-            title={date ? `Tasks for ${dayLabel(date)}` : "Tasks"}
-            subtitle={`${tickets.length} task${tickets.length === 1 ? "" : "s"} · ${day ? dayLabelLong(day) : ""}`}
+            title={date ? t("tasks.tasksFor", { date: dayLabel(date) }) : t("tasks.tasksTitle")}
+            subtitle={t("tasks.tasksCountAndDay", { count: tickets.length, day: day ? dayLabelLong(day) : "" })}
             action={
               <Btn
                 size="md"
@@ -276,34 +281,34 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 onClick={refresh}
                 data-testid="tasks-refresh"
               >
-                Refresh
+                {t("common.refresh")}
               </Btn>
             }
           >
             <div className="flex flex-col gap-[12px] md:flex-row md:items-center">
               <div className="relative h-[48px] w-full md:max-w-[420px]">
-                <Search className="pointer-events-none absolute left-[16px] top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
+                <Search className="pointer-events-none absolute start-[16px] top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
                 <input
                   type="search"
-                  aria-label="Search by task number or description"
+                  aria-label={t("tasks.searchTasksAria")}
                   data-testid="tasks-search"
-                  placeholder="Search by task number or description"
+                  placeholder={t("tasks.searchTasksAria")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`${inputClass} pl-[46px] font-semibold [&::-webkit-search-cancel-button]:hidden`}
+                  className={`${inputClass} ps-[46px] font-semibold [&::-webkit-search-cancel-button]:hidden`}
                 />
               </div>
               <div className="flex flex-wrap items-center gap-[10px]">
                 {/* Each select sits in a box of its own width: the select itself fills the box. */}
                 <div className="w-full md:w-[240px]">
                   <select
-                    aria-label="Filter by staff member"
+                    aria-label={t("tasks.filterByStaffAria")}
                     data-testid="tasks-staff-filter"
                     value={staffFilter === "all" ? "all" : String(staffFilter)}
                     onChange={(e) => setStaffFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
                     className={`${selectClass} h-[42px] text-[14px] font-semibold`}
                   >
-                    <option value="all">All staff</option>
+                    <option value="all">{t("tasks.allStaff")}</option>
                     {staff.map((s) => (
                       <option key={s.userId} value={String(s.userId)}>
                         {s.name}
@@ -313,17 +318,17 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 </div>
                 <div className="w-full md:w-[200px]">
                   <select
-                    aria-label="Filter by status"
+                    aria-label={t("tasks.filterByStatusAria")}
                     data-testid="tasks-status-filter"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                     className={`${selectClass} h-[42px] text-[14px] font-semibold`}
                   >
-                    <option value="all">All statuses</option>
-                    <option value="open">Open tasks</option>
+                    <option value="all">{t("tasks.allStatuses")}</option>
+                    <option value="open">{t("common.openTasks")}</option>
                     {TICKET_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {STATUS_LABEL[s]}
+                        {t(STATUS_KEY[s])}
                       </option>
                     ))}
                   </select>
@@ -332,94 +337,96 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
             </div>
 
             {!date ? (
-              <Spinner label="Loading…" />
+              <Spinner label={t("common.loading")} />
             ) : state === "loading" ? (
               <div className="mt-[18px]">
-                <Spinner label="Loading the tasks…" />
+                <Spinner label={t("common.loadingTasks")} />
               </div>
             ) : state === "error" ? (
               <div className="mt-[18px] flex flex-col items-center gap-[12px] py-8" data-testid="tasks-error">
-                <Notice tone="error">{error ?? "Could not load the tasks."}</Notice>
+                <Notice tone="error">{error ?? t("tasks.couldNotLoadTasks")}</Notice>
                 <Btn size="md" variant="secondary" onClick={refresh}>
-                  Retry
+                  {t("common.retry")}
                 </Btn>
               </div>
             ) : tickets.length === 0 ? (
               <p className="mt-[18px] py-10 text-center text-[15px] text-charcoal/55" data-testid="tasks-empty">
-                No tasks for this day{search || status !== "all" || staffFilter !== "all" ? " with these filters" : ""}.{" "}
-                {status === "all" && !search && staffFilter === "all" && "Assign the first one with New task."}
+                {search || status !== "all" || staffFilter !== "all"
+                  ? t("tasks.noTasksWithFilters")
+                  : t("tasks.noTasksOnThisDay")}{" "}
+                {status === "all" && !search && staffFilter === "all" && t("tasks.assignFirstOne")}
               </p>
             ) : (
               <ol className="mt-[18px] overflow-hidden rounded-[14px] border border-[#EEF0F6]" data-testid="tasks-list">
-                {tickets.map((t) => {
-                  const expected = minutesBetween(t.scheduledStart, t.scheduledEnd);
-                  const actual = t.task?.endTime ? minutesBetween(t.task.startTime, t.task.endTime) : null;
-                  const changed = t.scheduledStart !== t.originalScheduledStart || t.scheduledEnd !== t.originalScheduledEnd;
-                  const editable = isEditable(t);
+                {tickets.map((tk) => {
+                  const expected = minutesBetween(tk.scheduledStart, tk.scheduledEnd);
+                  const actual = tk.task?.endTime ? minutesBetween(tk.task.startTime, tk.task.endTime) : null;
+                  const changed = tk.scheduledStart !== tk.originalScheduledStart || tk.scheduledEnd !== tk.originalScheduledEnd;
+                  const editable = isEditable(tk);
                   return (
                     <li
-                      key={t.id}
-                      data-testid={`task-row-${t.id}`}
-                      data-status={t.status}
+                      key={tk.id}
+                      data-testid={`task-row-${tk.id}`}
+                      data-status={tk.status}
                       className="border-t border-[#EEF0F6] bg-white px-[18px] py-[16px] first:border-t-0"
                     >
                       <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-[8px]">
-                          <span className="text-[17px] font-bold text-charcoal">Task #{t.seq}</span>
-                          <Badge tone={TONE[t.status]}>{STATUS_LABEL[t.status]}</Badge>
+                          <span className="text-[17px] font-bold text-charcoal">{t("tasks.taskNumberLabel", { seq: tk.seq })}</span>
+                          <Badge tone={TONE[tk.status]}>{t(STATUS_KEY[tk.status])}</Badge>
                           <span className="inline-flex items-center gap-[6px] text-[14px] font-semibold text-charcoal/70">
                             <UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />
-                            {t.staffName || staffNames.get(t.staffId) || "Staff member"}
+                            {tk.staffName || staffNames.get(tk.staffId) || t("common.staffMember")}
                           </span>
-                          {changed && t.status !== "cancelled" && (
+                          {changed && tk.status !== "cancelled" && (
                             <span className="inline-flex items-center gap-[6px] text-[12px] font-semibold text-charcoal/45">
                               <CalendarClock className="h-[14px] w-[14px]" strokeWidth={2.2} />
-                              originally {rangeLabel(t.originalScheduledStart, t.originalScheduledEnd)}
+                              {t("tasks.originally", { range: rangeLabel(tk.originalScheduledStart, tk.originalScheduledEnd) })}
                             </span>
                           )}
-                          {t.cancellationReason && (
-                            <span className="text-[13px] text-charcoal/55">Reason: {t.cancellationReason}</span>
+                          {tk.cancellationReason && (
+                            <span className="text-[13px] text-charcoal/55">{t("ticketHistory.reasonLabel", { reason: tk.cancellationReason })}</span>
                           )}
                         </p>
-                        <p className="mt-[4px] break-words text-[15px] leading-relaxed text-charcoal">{t.description}</p>
+                        <p className="mt-[4px] break-words text-[15px] leading-relaxed text-charcoal">{tk.description}</p>
                         <dl className="mt-[10px] grid grid-cols-2 gap-x-[18px] gap-y-[8px] text-[14px] md:grid-cols-3 xl:grid-cols-6">
-                          <Fact label="Date">{dayLabel(t.scheduledDate)}</Fact>
-                          <Fact label="Scheduled">{rangeLabel(t.scheduledStart, t.scheduledEnd)}</Fact>
-                          <Fact label="Expected duration">{durationLabel(expected)}</Fact>
-                          <Fact label="Actual start">{t.task ? kuwaitClock(t.task.startTime) : "—"}</Fact>
-                          <Fact label="Actual end">
-                            {t.task?.endTime ? kuwaitClock(t.task.endTime) : t.status === "in_progress" ? "Running" : "—"}
+                          <Fact label={t("common.date")}>{dayLabel(tk.scheduledDate)}</Fact>
+                          <Fact label={t("common.scheduled")}>{rangeLabel(tk.scheduledStart, tk.scheduledEnd)}</Fact>
+                          <Fact label={t("common.expectedDuration")}>{durationLabel(expected)}</Fact>
+                          <Fact label={t("common.actualStart")}>{tk.task ? kuwaitClock(tk.task.startTime) : "—"}</Fact>
+                          <Fact label={t("common.actualEnd")}>
+                            {tk.task?.endTime ? kuwaitClock(tk.task.endTime) : tk.status === "in_progress" ? t("common.running") : "—"}
                           </Fact>
-                          <Fact label="Actual duration">{elapsedLabel(actual)}</Fact>
+                          <Fact label={t("common.actualDuration")}>{elapsedLabel(actual)}</Fact>
                         </dl>
                       </div>
                       <div className="mt-[14px] flex flex-wrap items-center gap-[8px] border-t border-[#F1F2F6] pt-[12px]">
                         {editable && (
                           <>
-                            <Btn size="md" variant="secondary" icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: t, focus: "description" })} data-testid={`task-edit-${t.id}`}>
-                              Edit
+                            <Btn size="md" variant="secondary" icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "description" })} data-testid={`task-edit-${tk.id}`}>
+                              {t("common.edit")}
                             </Btn>
-                            <Btn size="md" variant="secondary" icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: t, focus: "date" })} data-testid={`task-reschedule-${t.id}`}>
-                              Reschedule
+                            <Btn size="md" variant="secondary" icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "date" })} data-testid={`task-reschedule-${tk.id}`}>
+                              {t("common.reschedule")}
                             </Btn>
-                            <Btn size="md" variant="secondary" icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: t, focus: "staff" })} data-testid={`task-reassign-${t.id}`}>
-                              Reassign
+                            <Btn size="md" variant="secondary" icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "staff" })} data-testid={`task-reassign-${tk.id}`}>
+                              {t("common.reassign")}
                             </Btn>
                           </>
                         )}
-                        <Btn size="md" variant="secondary" icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(t)} data-testid={`task-history-${t.id}`}>
-                          History
+                        <Btn size="md" variant="secondary" icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(tk)} data-testid={`task-history-${tk.id}`}>
+                          {t("common.history")}
                         </Btn>
-                        {isCancellable(t) && (
+                        {isCancellable(tk) && (
                           <Btn
                             size="md"
                             variant="dangerOutline"
-                            className="sm:ml-auto"
+                            className="sm:ms-auto"
                             icon={<Ban className="h-[15px] w-[15px]" strokeWidth={2.2} />}
-                            onClick={() => setCancelling({ ticket: t, reason: "", busy: false, error: null })}
-                            data-testid={`task-cancel-${t.id}`}
+                            onClick={() => setCancelling({ ticket: tk, reason: "", busy: false, error: null })}
+                            data-testid={`task-cancel-${tk.id}`}
                           >
-                            Cancel task
+                            {t("tasks.cancelTask")}
                           </Btn>
                         )}
                       </div>
@@ -461,17 +468,16 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
 
       {cancelling && (
         <Modal
-          label={`Cancel task #${cancelling.ticket.seq}`}
+          label={t("tasks.cancelTaskN", { seq: cancelling.ticket.seq })}
           onClose={() => setCancelling(null)}
           busy={cancelling.busy}
         >
-          <ModalHeader title={`Cancel task #${cancelling.ticket.seq}?`} onClose={() => setCancelling(null)} busy={cancelling.busy} />
+          <ModalHeader title={t("tasks.cancelTaskConfirm", { seq: cancelling.ticket.seq })} onClose={() => setCancelling(null)} busy={cancelling.busy} />
           <p className="mt-[6px] text-[15px] leading-relaxed text-charcoal/75">
-            {cancelling.ticket.description} · {cancelling.ticket.staffName}. Its time is released and it keeps its
-            number and history. A cancelled task cannot be brought back.
+            {cancelling.ticket.description} · {cancelling.ticket.staffName}. {t("tasks.cancelConsequence")}
           </p>
           <label className="mt-[16px] block text-[15px] font-bold text-charcoal" htmlFor="cancel-reason">
-            Reason <span className="text-[13px] font-semibold text-charcoal/50">optional</span>
+            {t("tasks.cancellationReasonLabel")} <span className="text-[13px] font-semibold text-charcoal/50">{t("common.optional")}</span>
           </label>
           <textarea
             id="cancel-reason"
@@ -489,10 +495,10 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
           )}
           <div className="mt-[20px] flex justify-end gap-[10px]">
             <Btn variant="secondary" onClick={() => setCancelling(null)} disabled={cancelling.busy}>
-              Keep task
+              {t("tasks.keepTask")}
             </Btn>
             <Btn variant="danger" busy={cancelling.busy} onClick={() => void confirmCancel()} data-testid="cancel-confirm">
-              Cancel task
+              {t("tasks.cancelTask")}
             </Btn>
           </div>
         </Modal>

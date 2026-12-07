@@ -22,6 +22,7 @@ import {
   ResetPasswordDialog,
 } from "@/components/super/AdminDialogs";
 import { ApiError, fetchAdmins, updateAdmin, type AdminAccount } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { fmtDate } from "@/lib/data";
 
 /**
@@ -33,6 +34,7 @@ import { fmtDate } from "@/lib/data";
 
 export default function SuperAdminsPage() {
   const { departmentFilter, filterReady, departments, refreshDepartments } = useAdminShell();
+  const { t, tn } = useAdminI18n();
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
   const [state, setState] = useState<"loading" | "error" | "ready">("loading");
   const [creating, setCreating] = useState(false);
@@ -48,7 +50,7 @@ export default function SuperAdminsPage() {
       setState("ready");
     } catch (e) {
       setState("error");
-      setError(e instanceof ApiError ? e.message : "Could not reach the server.");
+      setError(e instanceof ApiError ? e.message : t("errors.couldNotReachServer"));
     }
   }, []);
 
@@ -72,16 +74,19 @@ export default function SuperAdminsPage() {
       setAdmins((list) => list.map((a) => (a.id === admin.id ? updated : a)));
       // Replace any earlier notice about this Admin with what was just done.
       if (input.isActive && !admin.isActive) {
-        setMessage({ tone: "success", text: `${admin.email} was activated and can sign in again.` });
+        setMessage({ tone: "success", text: t("admins.adminActivated", { email: admin.email }) });
       } else if (input.departmentId !== undefined && input.departmentId !== admin.departmentId) {
         setMessage({
           tone: "success",
-          text: `${admin.email} is now in ${updated.departmentName ?? "no department"} — from now on they only see that department.`,
+          text: t("admins.adminDepartmentChanged", {
+            email: admin.email,
+            department: updated.departmentName ?? "—",
+          }),
         });
       }
       await refreshDepartments();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not reach the server. Try again.");
+      setError(e instanceof ApiError ? e.message : t("reports.couldNotReachServerTryAgain"));
     } finally {
       setBusyId(null);
     }
@@ -90,7 +95,7 @@ export default function SuperAdminsPage() {
   const columns: Column<AdminAccount>[] = [
     {
       key: "admin",
-      header: "Admin",
+      header: t("navigation.adminBreadcrumb"),
       width: "minmax(0,1.5fr)",
       render: (a) => (
         <span className="flex min-w-0 items-center gap-[12px]">
@@ -99,29 +104,29 @@ export default function SuperAdminsPage() {
           </span>
           <span className="block min-w-0">
             <span className="block truncate text-[17px] font-bold text-charcoal">{a.name}</span>
-            <span className="block truncate text-[14px] text-charcoal/60">{a.email}</span>
-            <span className="block text-[13px] text-charcoal/45">Added {fmtDate(a.createdAt)}</span>
+            <bdi className="ltr-isolate block truncate text-start text-[14px] text-charcoal/60">{a.email}</bdi>
+            <span className="block text-[13px] text-charcoal/45">{t("common.addedOn", { date: fmtDate(a.createdAt) })}</span>
           </span>
         </span>
       ),
     },
     {
       key: "department",
-      header: "Department",
+      header: t("common.department"),
       width: "minmax(0,1.4fr)",
       render: (a) => (
         <select
-          aria-label={`Department for ${a.name}`}
+          aria-label={t("staff.departmentForStaff", { name: a.name })}
           data-testid={`admin-department-${a.id}`}
           value={a.departmentId == null ? "" : String(a.departmentId)}
           disabled={busyId === a.id}
           onChange={(e) => void patch(a, { departmentId: Number(e.target.value) })}
           className={`${selectClass} h-[42px] text-[14px] font-semibold disabled:opacity-60`}
         >
-          {a.departmentId == null && <option value="">No department</option>}
+          {a.departmentId == null && <option value="">{t("statuses.noDepartment")}</option>}
           {/* The current department stays selectable even when deleted */}
           {a.departmentStatus === "archived" && (
-            <option value={String(a.departmentId)}>{a.departmentName} (deleted)</option>
+            <option value={String(a.departmentId)}>{t("staff.deletedDepartmentOption", { name: a.departmentName ?? "" })}</option>
           )}
           {activeDepartments.map((d) => (
             <option key={d.id} value={String(d.id)}>
@@ -133,13 +138,13 @@ export default function SuperAdminsPage() {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("common.status"),
       width: "minmax(0,1.3fr)",
       render: (a) => <AdminStatusBadges admin={a} />,
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("common.actions"),
       width: "230px",
       render: (a) => (
         <span className="flex flex-wrap items-center gap-[8px] md:justify-end">
@@ -149,7 +154,7 @@ export default function SuperAdminsPage() {
             className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-[#D8DCE8] bg-white px-[13px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC] active:scale-95"
           >
             <KeyRound className="h-[15px] w-[15px]" strokeWidth={2.2} />
-            Reset password
+            {t("admins.resetPassword")}
           </button>
           {a.isActive ? (
             <button
@@ -158,7 +163,7 @@ export default function SuperAdminsPage() {
               onClick={() => setDeactivating(a)}
               className="h-[40px] rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] px-[13px] text-[14px] font-bold text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95 disabled:opacity-60"
             >
-              Deactivate
+              {t("common.deactivate")}
             </button>
           ) : (
             <button
@@ -167,7 +172,7 @@ export default function SuperAdminsPage() {
               onClick={() => void patch(a, { isActive: true })}
               className="h-[40px] rounded-[10px] border border-[#BFE3CB] bg-[#E9F9EE] px-[13px] text-[14px] font-bold text-[#15803D] transition hover:bg-[#DDF5E5] active:scale-95 disabled:opacity-60"
             >
-              Activate
+              {t("common.activate")}
             </button>
           )}
         </span>
@@ -180,8 +185,8 @@ export default function SuperAdminsPage() {
       <Sidebar />
       <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
         <PageHeader
-          crumb="Admins"
-          title="Admin Management"
+          crumb={t("navigation.admins")}
+          title={t("dashboard.adminManagementTitle")}
           action={
             <Btn
               icon={<Plus className="h-[20px] w-[20px]" strokeWidth={2.4} />}
@@ -189,7 +194,7 @@ export default function SuperAdminsPage() {
               disabled={!activeDepartments.length}
               data-testid="new-admin"
             >
-              New Admin
+              {t("admins.newAdmin")}
             </Btn>
           }
         />
@@ -208,11 +213,11 @@ export default function SuperAdminsPage() {
         <div className="mt-[18px]">
           <Card
             icon={<ShieldCheck className="h-[24px] w-[24px]" strokeWidth={2.1} />}
-            title="Admins"
+            title={t("navigation.admins")}
             subtitle={
               filterReady && departmentFilter != null
-                ? "In the selected department"
-                : "All departments — change a department with the dropdown"
+                ? t("staff.inSelectedDepartment")
+                : t("admins.allDepartmentsDropdownHint")
             }
             action={
               <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
@@ -222,12 +227,12 @@ export default function SuperAdminsPage() {
             }
           >
             {state === "loading" ? (
-              <Spinner label="Loading admins…" />
+              <Spinner label={t("common.loadingAdmins")} />
             ) : state === "error" ? (
               <div className="flex flex-col items-center gap-[12px] py-8">
-                <Notice tone="error">{error ?? "Could not load admins."}</Notice>
+                <Notice tone="error">{error ?? t("admins.couldNotLoadAdmins")}</Notice>
                 <Btn size="md" variant="secondary" onClick={() => void load()}>
-                  Retry
+                  {t("common.retry")}
                 </Btn>
               </div>
             ) : (
@@ -237,8 +242,8 @@ export default function SuperAdminsPage() {
                 rowKey={(a) => a.id}
                 empty={
                   departmentFilter != null
-                    ? "No Admins in the selected department."
-                    : "No Admin accounts yet — create the first one with “New Admin”."
+                    ? t("admins.noAdminsInDepartment")
+                    : t("admins.noAdminAccountsYet")
                 }
               />
             )}
@@ -266,16 +271,17 @@ export default function SuperAdminsPage() {
         />
       )}
       {deactivating && (
-        <Modal label="Deactivate Admin" onClose={() => setDeactivating(null)}>
-          <ModalHeader title="Deactivate Admin?" onClose={() => setDeactivating(null)} />
+        <Modal label={t("admins.deactivateAdminLabel")} onClose={() => setDeactivating(null)}>
+          <ModalHeader title={t("admins.deactivateAdminTitle")} onClose={() => setDeactivating(null)} />
           <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
-            <span className="font-bold">{deactivating.name}</span> ({deactivating.email}) will be
-            signed out immediately and cannot sign in again until reactivated. Their department,
-            staff and reports are untouched — nothing is deleted.
+            {tn("admins.deactivateExplanation", {
+              name: <span className="font-bold">{deactivating.name}</span>,
+              email: <bdi className="ltr-isolate">{deactivating.email}</bdi>,
+            })}
           </p>
           <div className="mt-[20px] flex gap-[10px]">
             <Btn variant="secondary" onClick={() => setDeactivating(null)} className="flex-1">
-              Cancel
+              {t("common.cancel")}
             </Btn>
             <Btn
               variant="danger"
@@ -286,12 +292,12 @@ export default function SuperAdminsPage() {
                 await patch(target, { isActive: false });
                 setMessage({
                   tone: "info",
-                  text: `${target.email} was deactivated and can no longer sign in.`,
+                  text: t("admins.adminDeactivated", { email: target.email }),
                 });
               }}
               className="flex-1"
             >
-              Deactivate
+              {t("common.deactivate")}
             </Btn>
           </div>
         </Modal>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Loader2, Sparkles } from "lucide-react";
 import type { AiSection } from "@/lib/data";
 import { API_BASE } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type Lang = "en" | "ar";
 
@@ -41,6 +42,7 @@ export default function TaskAudioSummary({
    */
   onGenerated?: () => void;
 }) {
+  const { t } = useAdminI18n();
   const [lang, setLang] = useState<Lang>("en");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +67,12 @@ export default function TaskAudioSummary({
         const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
         if (!res.ok || !data.ok) {
           // Never reload the page on failure — show why and offer a retry.
-          setError(data.error || `The server could not generate the summary (${res.status}).`);
+          setError(data.error || t("aiReport.summaryGenerationServerError", { status: res.status }));
           setGenerating(false);
           return;
         }
       } catch {
-        setError("Could not reach the server while generating the summary.");
+        setError(t("aiReport.summaryNetworkError"));
         setGenerating(false);
         return;
       }
@@ -93,7 +95,7 @@ export default function TaskAudioSummary({
         <div className="flex items-center gap-[10px]">
           <Sparkles className="h-[24px] w-[24px] text-accent" strokeWidth={2} />
           <h2 className="text-[21px] font-bold text-accent">
-            Complete Task Audio Summary
+            {t("aiReport.completeTaskAudioSummary")}
           </h2>
         </div>
         {!empty && (
@@ -105,7 +107,7 @@ export default function TaskAudioSummary({
                 lang === "en" ? "bg-accent text-white" : "text-charcoal/60"
               }`}
             >
-              English (UK)
+              {t("aiReport.englishUk")}
             </button>
             <button
               type="button"
@@ -114,7 +116,7 @@ export default function TaskAudioSummary({
                 lang === "ar" ? "bg-accent text-white" : "text-charcoal/60"
               }`}
             >
-              العربية
+              {t("aiReport.arabicLanguage")}
             </button>
           </div>
         )}
@@ -122,29 +124,28 @@ export default function TaskAudioSummary({
 
       {empty && (
         <p className="mt-[12px] text-[14px] text-charcoal/55">
-          No audio recordings were attached to this task.
+          {t("aiReport.noAudioRecordings")}
         </p>
       )}
 
       {!empty && generating && (
         <p className="mt-[14px] flex items-center gap-[8px] text-[14px] text-charcoal/60">
           <Loader2 className="h-[16px] w-[16px] animate-spin text-accent" />
-          Generating the combined summary from all {audioCount} recording
-          {audioCount === 1 ? "" : "s"}…
+          {t("aiReport.generatingCombined", { count: audioCount })}
         </p>
       )}
 
       {!empty && error && (
         <div role="alert" className="mt-[14px] flex flex-wrap items-center gap-[10px] rounded-[14px] border border-[#F3C2C2] bg-[#FDEEEE] px-[14px] py-[11px]">
           <p className="min-w-0 flex-1 text-[14px] font-semibold leading-snug text-[#932723]">
-            The combined summary could not be generated: {error}
+            {t("aiReport.combinedCouldNotGenerate", { error })}
           </p>
           <button
             type="button"
             onClick={retry}
             className="rounded-full bg-white px-[14px] py-[6px] text-[13px] font-bold text-[#B42318] shadow-sm transition active:scale-95"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}

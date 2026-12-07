@@ -24,6 +24,7 @@ import ReportDetail from "@/components/ReportDetail";
 import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
 import { fetchReports } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /** Display number: staff task number, else the ticket's #seq, else Task-<n>. */
 function displayNumber(r: Report): string {
@@ -144,6 +145,7 @@ export default function ReportsWorkspace({
   superadmin?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useAdminI18n();
   const searchParams = useSearchParams();
   const staffParam = searchParams.get("staff");
   const taskParam = searchParams.get("task");
@@ -433,15 +435,15 @@ export default function ReportsWorkspace({
         {/* Workspace header — stacks vertically on mobile, identical row on desktop */}
         <div className="flex flex-col items-stretch gap-[12px] md:flex-row md:items-center md:justify-between md:gap-[20px]">
           <h1 className="flex flex-wrap items-center gap-[10px] text-[24px] font-bold tracking-[-0.01em] text-charcoal md:text-[30px]">
-            Reports
+            {t("navigation.reports")}
             {superadmin && (
               <span
                 data-testid="reports-scope"
                 className="rounded-full bg-accent-soft px-[12px] py-[4px] text-[13px] font-bold text-accent"
               >
                 {departmentId == null
-                  ? "All Departments"
-                  : (scopeDepartmentName ?? `Department #${departmentId}`)}
+                  ? t("staff.allDepartmentsTitle")
+                  : (scopeDepartmentName ?? t("reports.departmentN", { id: departmentId }))}
               </span>
             )}
           </h1>
@@ -451,7 +453,7 @@ export default function ReportsWorkspace({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search staff name or task number..."
+                placeholder={t("reports.searchPlaceholder")}
                 className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/40 focus:outline-none"
               />
             </div>
@@ -464,9 +466,9 @@ export default function ReportsWorkspace({
             showTimes
             timeFrom={timeFrom}
             timeTo={timeTo}
-            onApply={(f, t, time) => {
+            onApply={(f, to, time) => {
               setAppliedFrom(f);
-              setAppliedTo(t);
+              setAppliedTo(to);
               setTimeFrom(time?.from ?? "");
               setTimeTo(time?.to ?? "");
             }}
@@ -492,11 +494,11 @@ export default function ReportsWorkspace({
                 selectedTaskId ? "text-charcoal/55" : "text-accent"
               }`}
             >
-              Reports
+              {t("navigation.reports")}
             </button>
             {selectedGroup && (
               <>
-                <ChevronRight className="h-[14px] w-[14px] text-charcoal/35" strokeWidth={2.2} />
+                <ChevronRight className="rtl-flip h-[14px] w-[14px] text-charcoal/35" strokeWidth={2.2} />
                 <button
                   type="button"
                   onClick={() => goStaff(selectedGroup.staffId)}
@@ -510,9 +512,9 @@ export default function ReportsWorkspace({
             )}
             {selectedTaskId && selected && (
               <>
-                <ChevronRight className="h-[14px] w-[14px] text-charcoal/35" strokeWidth={2.2} />
+                <ChevronRight className="rtl-flip h-[14px] w-[14px] text-charcoal/35" strokeWidth={2.2} />
                 <span className="text-accent">
-                  {selected.taskNumber ? `Task #${selected.taskNumber}` : "Report"}
+                  {selected.taskNumber ? t("reports.ticketSeq", { seq: selected.taskNumber }) : t("reports.report")}
                 </span>
               </>
             )}
@@ -528,14 +530,14 @@ export default function ReportsWorkspace({
             <div>
               <p className="text-[14px] font-bold text-[#B42318]">
                 {offlineNow.length === 1
-                  ? "1 device offline"
-                  : `${offlineNow.length} devices offline`}
+                  ? t("reports.offlineDevice")
+                  : t("reports.offlineDevices", { count: offlineNow.length })}
               </p>
               <p className="mt-[2px] text-[13px] text-[#932723]">
                 {offlineNow
                   .map((r) => {
                     const mins = Math.max(1, Math.round((r.offlineForSecs ?? 0) / 60));
-                    return `${r.staffName} — offline for ${mins} min`;
+                    return t("reports.staffOfflineFor", { name: r.staffName, minutes: mins });
                   })
                   .join(" · ")}
               </p>
@@ -545,13 +547,13 @@ export default function ReportsWorkspace({
 
         {loadState === "loading" && (
           <div className="mt-[14px] flex flex-1 items-center justify-center gap-2 text-[15px] text-charcoal/60">
-            <Loader2 className="h-5 w-5 animate-spin" /> Loading reports…
+            <Loader2 className="h-5 w-5 animate-spin" /> {t("common.loading")}
           </div>
         )}
         {loadState === "error" && (
           <div className="mt-[14px] flex flex-1 flex-col items-center justify-center gap-3">
             <p className="text-[15px] font-semibold text-charcoal/70">
-              Could not reach the backend.
+              {t("reports.couldNotReachBackend")}
             </p>
             {detail && (
               <p className="max-w-[560px] text-center text-[14px] leading-relaxed text-charcoal/55">
@@ -563,7 +565,7 @@ export default function ReportsWorkspace({
               onClick={() => void load()}
               className="rounded-full bg-accent px-5 py-2 text-[14px] font-bold text-white transition active:scale-95"
             >
-              Retry
+              {t("common.retry")}
             </button>
           </div>
         )}
@@ -588,17 +590,17 @@ export default function ReportsWorkspace({
               <div className="flex items-center justify-between px-1">
                 <span className="flex items-center gap-[8px] text-[17px] font-bold text-charcoal">
                   <Users className="h-[18px] w-[18px] text-charcoal/60" strokeWidth={2} />
-                  Staff ({staffGroups.length})
+                  {t("reports.staffCountHeader", { count: staffGroups.length })}
                 </span>
                 <span className="text-[12px] font-semibold text-charcoal/50">
-                  {totalTasks} {totalTasks === 1 ? "task" : "tasks"}
+                  {t("reports.taskCountSuffix", { count: totalTasks })}
                 </span>
               </div>
 
-              <div className="mt-[10px] flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto pr-[2px]">
+              <div className="mt-[10px] flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto pe-[2px]">
                 {staffGroups.length === 0 && taskHits.length === 0 && (
                   <p className="px-2 py-8 text-center text-[14px] text-charcoal/45">
-                    No staff members or tasks match this search or date range.
+                    {t("reports.noStaffTasksMatchSearch")}
                   </p>
                 )}
 
@@ -607,7 +609,7 @@ export default function ReportsWorkspace({
                 {taskHits.length > 0 && (
                   <div className="flex flex-col gap-[8px]">
                     <span className="px-1 text-[12px] font-bold uppercase tracking-wide text-charcoal/45">
-                      Matching tasks ({taskHits.length})
+                      {t("reports.matchingTasks", { count: taskHits.length })}
                     </span>
                     {taskHits.map((r) => (
                       <button
@@ -632,7 +634,7 @@ export default function ReportsWorkspace({
                             {tag([r.departmentName])}
                           </span>
                         </span>
-                        <ChevronRight className="ml-[8px] h-[16px] w-[16px] shrink-0 text-charcoal/40" strokeWidth={2.2} />
+                        <ChevronRight className="rtl-flip ms-[8px] h-[16px] w-[16px] shrink-0 text-charcoal/40" strokeWidth={2.2} />
                       </button>
                     ))}
                   </div>
@@ -666,7 +668,7 @@ export default function ReportsWorkspace({
                           </span>
                           <span className="mt-[1px] flex items-center gap-[5px] text-[12px] text-charcoal/60">
                             <FileText className="h-[12px] w-[12px]" strokeWidth={2} />
-                            {g.tasks.length} {g.tasks.length === 1 ? "task" : "tasks"}
+                            {t("reports.taskCountSuffix", { count: g.tasks.length })}
                           </span>
                           <span className="mt-[1px] flex items-center gap-[5px] text-[11px] text-charcoal/50">
                             <CalendarDays className="h-[11px] w-[11px]" strokeWidth={2} />
@@ -678,7 +680,7 @@ export default function ReportsWorkspace({
                         </span>
                       </span>
                       <ChevronRight
-                        className={`ml-[8px] h-[16px] w-[16px] shrink-0 ${active ? "text-accent" : "text-charcoal/40"}`}
+                        className={`rtl-flip ms-[8px] h-[16px] w-[16px] shrink-0 ${active ? "text-accent" : "text-charcoal/40"}`}
                         strokeWidth={2.2}
                       />
                     </button>
@@ -703,7 +705,7 @@ export default function ReportsWorkspace({
                     <div className="flex w-full flex-wrap items-center gap-[10px]">
                       <button
                         type="button"
-                        aria-label="Back to task list"
+                        aria-label={t("reports.backToTaskList")}
                         onClick={
                           fromSearch || selectedStaffId === null
                             ? goStaffList
@@ -711,7 +713,7 @@ export default function ReportsWorkspace({
                         }
                         className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
                       >
-                        <ArrowLeft className="h-[20px] w-[20px]" strokeWidth={2.2} />
+                        <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
                       </button>
                       <span className="flex items-center gap-[6px] text-[18px] font-bold text-accent">
                         <ClipboardList className="h-[18px] w-[18px]" strokeWidth={2.2} />
@@ -726,20 +728,25 @@ export default function ReportsWorkspace({
                     )}
                     <p className="flex flex-wrap items-center gap-[8px] px-[2px] text-[14px] text-charcoal/60">
                       <CalendarClock className="h-[15px] w-[15px] text-charcoal/50" strokeWidth={2} />
-                      Scheduled {fmtDate(selected.scheduledStart ?? selected.startedAt)},{" "}
-                      {fmtClock(selected.scheduledStart ?? selected.startedAt)} –{" "}
-                      {fmtClock(selected.scheduledEnd ?? selected.startedAt)}
+                      {t("common.scheduled")}{" "}
+                      {t("reports.scheduledRange", {
+                        start: t("common.dateAtTime", {
+                          date: fmtDate(selected.scheduledStart ?? selected.startedAt),
+                          time: fmtClock(selected.scheduledStart ?? selected.startedAt),
+                        }),
+                        end: fmtClock(selected.scheduledEnd ?? selected.startedAt),
+                      })}
                     </p>
                     <div className="mt-[4px] flex items-start gap-[12px] self-stretch rounded-[14px] bg-[#F7F8FC] px-[16px] py-[14px]">
                       <FileText className="mt-[2px] h-[20px] w-[20px] shrink-0 text-charcoal/45" strokeWidth={2} />
                       <div>
                         <p className="text-[14px] font-bold text-charcoal/70">
-                          No report yet
+                          {t("statuses.noReportYet")}
                         </p>
                         <p className="mt-[2px] text-[13px] leading-relaxed text-charcoal/55">
                           {selected.status === "completed" || taskStatusOf(selected) === "completed"
-                            ? "This assignment was completed, but no work session was recorded for it, so no report exists."
-                            : "This task has not been started by the staff member yet. A report becomes available here once work begins."}
+                            ? t("reports.assignmentCompletedNoSession")
+                            : t("reports.taskNotStartedYet")}
                         </p>
                       </div>
                     </div>
@@ -768,7 +775,7 @@ export default function ReportsWorkspace({
               ) : selectedTaskId && !selected ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-[12px] rounded-[20px] border border-[#E7E9F1] bg-white p-[24px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
                   <p className="text-[15px] font-semibold text-charcoal/70">
-                    This report is no longer available.
+                    {t("reports.reportNoLongerAvailable")}
                   </p>
                   <button
                     type="button"
@@ -779,7 +786,7 @@ export default function ReportsWorkspace({
                     }
                     className="rounded-full bg-accent px-5 py-2 text-[14px] font-bold text-white transition active:scale-95"
                   >
-                    Go back
+                    {t("common.goBack")}
                   </button>
                 </div>
               ) : effectiveGroup ? (
@@ -791,11 +798,11 @@ export default function ReportsWorkspace({
                           visible, so the back arrow is redundant there. */}
                       <button
                         type="button"
-                        aria-label="Back to staff list"
+                        aria-label={t("reports.backToStaffList")}
                         onClick={goStaffList}
                         className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda] md:hidden"
                       >
-                        <ArrowLeft className="h-[20px] w-[20px]" strokeWidth={2.2} />
+                        <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
                       </button>
                       <div className="min-w-0">
                         <h2 className="flex flex-wrap items-center gap-[10px] text-[22px] font-bold text-charcoal">
@@ -803,8 +810,7 @@ export default function ReportsWorkspace({
                           {tag(effectiveGroup.departments)}
                         </h2>
                         <p className="text-[13px] font-semibold text-charcoal/55">
-                          Task history — {effectiveGroup.tasks.length}{" "}
-                          {effectiveGroup.tasks.length === 1 ? "task" : "tasks"} (oldest first)
+                          {t("reports.tasksOldestFirst", { count: effectiveGroup.tasks.length })}
                         </p>
                       </div>
                     </div>
@@ -813,11 +819,11 @@ export default function ReportsWorkspace({
                   {effectiveGroup.tasks.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center">
                       <p className="text-[14px] text-charcoal/45">
-                        No tasks for this staff member in the selected date range.
+                        {t("reports.noTasksForStaffInRange")}
                       </p>
                     </div>
                   ) : (
-                    <div className="mt-[14px] flex min-h-0 flex-1 flex-col overflow-y-auto pr-[2px]">
+                    <div className="mt-[14px] flex min-h-0 flex-1 flex-col overflow-y-auto pe-[2px]">
                       <div className="flex flex-col gap-[10px]">
                         {effectiveGroup.tasks.map((r) => {
                           const assignment = Boolean(r.isAssignment);
@@ -851,16 +857,16 @@ export default function ReportsWorkspace({
                                   <TaskStatusBadge status={taskStatusOf(r)} />
                                   {assignment ? (
                                     <span className="inline-flex items-center gap-[4px] rounded-full bg-[#F1F1F4] px-[10px] py-[2px] text-[12px] font-bold text-charcoal/50">
-                                      No report yet
+                                      {t("statuses.noReportYet")}
                                     </span>
                                   ) : r.hasReport ? (
                                     <span className="inline-flex items-center gap-[4px] rounded-full bg-[#E5F5EC] px-[10px] py-[2px] text-[12px] font-bold text-[#1B7A46]">
                                       <FileCheck2 className="h-[12px] w-[12px]" strokeWidth={2.2} />
-                                      Report available
+                                      {t("statuses.reportAvailable")}
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-[4px] rounded-full bg-[#FDEBC8] px-[10px] py-[2px] text-[12px] font-bold text-[#B45309]">
-                                      Report pending
+                                      {t("statuses.reportPending")}
                                     </span>
                                   )}
                                 </span>
@@ -874,7 +880,7 @@ export default function ReportsWorkspace({
                                 {r.scheduledStart && (
                                   <span className="mt-[2px] flex items-center gap-[6px] text-[13px] text-charcoal/60">
                                     <CalendarClock className="h-[14px] w-[14px] text-charcoal/50" strokeWidth={2} />
-                                    Scheduled: {fmtDate(r.scheduledStart)}, {fmtClock(r.scheduledStart)}
+                                    {t("common.scheduled")}: {fmtDate(r.scheduledStart)}, {fmtClock(r.scheduledStart)}
                                     {r.scheduledEnd ? ` – ${fmtClock(r.scheduledEnd)}` : ""}
                                   </span>
                                 )}
@@ -883,18 +889,18 @@ export default function ReportsWorkspace({
                                     <CalendarDays className="h-[14px] w-[14px]" strokeWidth={2} />
                                     {assignment
                                       ? fmtDate(r.startedAt)
-                                      : `Started: ${fmtDate(r.startedAt)}, ${fmtClock(r.startedAt)}`}
+                                      : t("reports.startedAtLabel", { date: fmtDate(r.startedAt), time: fmtClock(r.startedAt) })}
                                   </span>
                                   {!assignment && (
                                     <span className="flex items-center gap-[6px]">
                                       <Clock className="h-[14px] w-[14px]" strokeWidth={2} />
-                                      {r.endedAt ? `Ended: ${fmtClock(r.endedAt)}` : "In progress"}
+                                      {r.endedAt ? t("reports.endedAtLabel", { time: fmtClock(r.endedAt) }) : t("common.inProgress")}
                                     </span>
                                   )}
                                 </span>
                                 {tag([r.departmentName])}
                               </span>
-                              <ChevronRight className="ml-[10px] h-[20px] w-[20px] shrink-0 text-charcoal/40" strokeWidth={2.2} />
+                              <ChevronRight className="rtl-flip ms-[10px] h-[20px] w-[20px] shrink-0 text-charcoal/40" strokeWidth={2.2} />
                             </button>
                           );
                         })}
@@ -905,7 +911,7 @@ export default function ReportsWorkspace({
               ) : (
                 <div className="flex flex-1 items-center justify-center rounded-[20px] border border-[#E7E9F1] bg-white p-[24px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
                   <p className="text-[14px] text-charcoal/45">
-                    No staff members have tasks in the selected date range.
+                    {t("reports.noStaffTasksDateRange")}
                   </p>
                 </div>
               )}

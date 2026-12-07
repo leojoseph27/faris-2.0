@@ -4,16 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Sparkles, RotateCcw, TriangleAlert } from "lucide-react";
 import type { AudioRecording } from "@/lib/data";
 import { startAudioProcessing, API_BASE } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { audioName } from "@/lib/i18n";
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Pending",
-  uploading: "Uploading audio…",
-  transcribing: "Transcribing…",
-  language: "Identifying language…",
-  translating: "Translating…",
-  reporting: "Generating AI report…",
-  completed: "Completed",
-  failed: "Failed",
+const STATUS_KEY: Record<string, string> = {
+  pending: "statuses.pending",
+  uploading: "transcriptions.uploadingAudio",
+  transcribing: "transcriptions.transcribing",
+  language: "transcriptions.identifyingLanguage",
+  translating: "transcriptions.translating",
+  reporting: "transcriptions.generatingAiReport",
+  completed: "statuses.completedStatus",
+  failed: "statuses.failed",
 };
 
 const ACTIVE_STATUSES = ["pending", "uploading", "transcribing", "language", "translating", "reporting"];
@@ -32,14 +34,15 @@ export default function TranscriptionsView({
 }: {
   audio: AudioRecording[];
 }) {
+  const { t } = useAdminI18n();
   return (
     <div className="rounded-[20px] border border-[#E7E9F1] bg-white px-[18px] py-[16px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
       <div className="flex items-center gap-[10px]">
         <Sparkles className="h-[22px] w-[22px] text-accent" strokeWidth={2} />
-        <h2 className="text-[20px] font-bold text-accent">Audio Logs</h2>
+        <h2 className="text-[20px] font-bold text-accent">{t("transcriptions.audioLogs")}</h2>
       </div>
       <p className="mt-[2px] text-[13px] text-charcoal/50">
-        Per-recording transcriptions, translations and AI reports.
+        {t("transcriptions.perRecordingSubtitle")}
       </p>
       {audio.map((rec) => (
         <RecordingCard key={rec.id} rec={rec} />
@@ -49,6 +52,7 @@ export default function TranscriptionsView({
 }
 
 function RecordingCard({ rec }: { rec: AudioRecording }) {
+  const { t } = useAdminI18n();
   const [processing, setProcessing] = useState(rec.processing ?? null);
   const [starting, setStarting] = useState(false);
   const [transView, setTransView] = useState<"en" | "ar">("en");
@@ -147,29 +151,31 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
     <div className="mb-6 last:mb-0 border-b border-[#F0F2F8] pb-5 last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-[8px]">
         <p className="text-[16px] font-bold text-charcoal">
-          {rec.name} — {Math.floor(rec.durationSec / 60)}:
-          {String(rec.durationSec % 60).padStart(2, "0")}
+          {audioName(rec.name, t)} —{" "}
+          <bdi className="ltr-isolate">
+            {Math.floor(rec.durationSec / 60)}:{String(rec.durationSec % 60).padStart(2, "0")}
+          </bdi>
         </p>
         <div className="flex flex-wrap items-center gap-[8px]">
           {st === "completed" && (
             <span className="flex items-center gap-[4px] rounded-full bg-[#E9F9EE] px-[10px] py-[3px] text-[12px] font-semibold text-[#1A8F36]">
-              ✓ AI processed
+              ✓ {t("transcriptions.aiProcessed")}
               {isMock && (
                 <span className="rounded-full bg-[#FFF3D6] px-[6px] py-[1px] text-[11px] font-semibold text-[#9A6B00]">
-                  SIMULATED
+                  {t("statuses.simulated")}
                 </span>
               )}
             </span>
           )}
           {st === "failed" && (
             <span className="flex items-center gap-[4px] rounded-full bg-[#FDE2E0] px-[10px] py-[3px] text-[12px] font-semibold text-[#C53030]">
-              <TriangleAlert className="h-[13px] w-[13px]" /> Failed
+              <TriangleAlert className="h-[13px] w-[13px]" /> {t("statuses.failed")}
             </span>
           )}
           {st && ACTIVE_STATUSES.includes(st) && (
             <span className="flex items-center gap-[6px] rounded-full bg-[#ECE6FF] px-[10px] py-[3px] text-[12px] font-semibold text-accent">
               <Loader2 className="h-[13px] w-[13px] animate-spin" />
-              {STATUS_LABEL[st] ?? st}
+              {STATUS_KEY[st] ? t(STATUS_KEY[st]) : st}
             </span>
           )}
                     {st === "failed" && (
@@ -179,7 +185,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
               disabled={starting}
               className="flex items-center gap-[5px] rounded-full border border-[#E7E9F1] px-[10px] py-[3px] text-[12px] font-semibold text-accent transition hover:bg-[#F4F1FF] disabled:opacity-50"
             >
-              <RotateCcw className="h-[13px] w-[13px]" /> Retry AI processing
+              <RotateCcw className="h-[13px] w-[13px]" /> {t("common.retry")}
             </button>
           )}
         </div>
@@ -190,16 +196,16 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
       )}
       {processing?.sttProvider && (
         <p className="mt-1 text-[12px] font-semibold text-accent">
-          STT:{" "}
+          {t("transcriptions.sttLabel")}{" "}
           {processing.sttProvider === "google-gemini"
-            ? "Google Gemini"
-            : "Cloudflare Whisper"}
+            ? t("transcriptions.googleGemini")
+            : t("transcriptions.cloudflareWhisper")}
         </p>
       )}
       {processing?.detectedLanguage && (
         <p className="mt-1 text-[12px] text-charcoal/50">
-          Detected language: {processing.detectedLanguage}
-          {processing.multiLanguage ? " (multiple languages)" : ""}
+          {t("transcriptions.detectedLanguage", { language: processing.detectedLanguage })}
+          {processing.multiLanguage ? ` ${t("transcriptions.multipleLanguages")}` : ""}
         </p>
       )}
 
@@ -212,14 +218,14 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
         className="mt-2 flex items-center gap-[6px] rounded-full border border-[#E7E9F1] px-[12px] py-[5px] text-[13px] font-semibold text-accent transition hover:bg-[#F4F1FF]"
       >
         <FileText className="h-[13px] w-[13px]" />
-        {origOpen ? "Hide Original Transcription" : "View Original Transcription"}
+        {origOpen ? t("transcriptions.hideOriginalTranscription") : t("transcriptions.viewOriginalTranscription")}
       </button>
       {origOpen && (
         <>
           <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide text-charcoal/45">
-            Original transcription
+            {t("transcriptions.originalTranscription")}
           </p>
-          <p className="mt-[2px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-[14px] leading-relaxed text-charcoal/80">
+          <p dir="auto" className="mt-[2px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
             {rec.originalTranscript || "—"}
           </p>
         </>
@@ -229,7 +235,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
           Only the selected language renders; Arabic is RTL. */}
       <div className="mt-3 flex items-center justify-between">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-charcoal/45">
-          Translation
+          {t("transcriptions.translation")}
         </p>
         <div className="flex overflow-hidden rounded-full border border-[#E7E9F1] text-[12px] font-bold">
           <button
@@ -237,20 +243,20 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
             onClick={() => setTransView("en")}
             className={`px-[12px] py-[4px] ${transView === "en" ? "bg-accent text-white" : "text-charcoal/60"}`}
           >
-            English (UK)
+            {t("aiReport.englishUk")}
           </button>
           <button
             type="button"
             onClick={() => setTransView("ar")}
             className={`px-[12px] py-[4px] ${transView === "ar" ? "bg-accent text-white" : "text-charcoal/60"}`}
           >
-            العربية
+            {t("aiReport.arabicLanguage")}
           </button>
         </div>
       </div>
       {transView === "en" ? (
-        <p className="mt-[6px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-[14px] leading-relaxed text-charcoal/80">
-          {rec.transcriptEn || "— English translation pending —"}
+        <p dir={rec.transcriptEn ? "ltr" : undefined} className="mt-[6px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
+          {rec.transcriptEn || t("transcriptions.englishTranslationPending")}
         </p>
       ) : rec.transcriptAr ? (
         <p
@@ -261,7 +267,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
         </p>
       ) : (
         <p className="mt-[6px] rounded-[10px] bg-[#FFF9E8] p-[10px] text-[13px] text-[#9A6B00]">
-          العربية — الترجمة غير متوفرة بعد / Arabic translation not yet available.
+          {t("transcriptions.arabicNotAvailable")}
         </p>
       )}
 
