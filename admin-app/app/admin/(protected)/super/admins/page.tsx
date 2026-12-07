@@ -99,7 +99,7 @@ export default function SuperAdminsPage() {
       width: "minmax(0,1.5fr)",
       render: (a) => (
         <span className="flex min-w-0 items-center gap-[12px]">
-          <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] bg-[#ECE9F9] text-charcoal">
+          <span className="icon-tile h-[40px] w-[40px] rounded-full">
             <UserCog className="h-[22px] w-[22px]" strokeWidth={2} />
           </span>
           <span className="block min-w-0">
@@ -145,13 +145,14 @@ export default function SuperAdminsPage() {
     {
       key: "actions",
       header: t("common.actions"),
-      width: "230px",
+      numeric: true,
+      width: "260px",
       render: (a) => (
-        <span className="flex flex-wrap items-center gap-[8px] md:justify-end">
+        <span className="flex flex-wrap items-center gap-[6px] md:justify-end">
           <button
             type="button"
             onClick={() => setResetting(a)}
-            className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-[#D8DCE8] bg-white px-[13px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC] active:scale-95"
+            className="btn btn-sm btn-secondary"
           >
             <KeyRound className="h-[15px] w-[15px]" strokeWidth={2.2} />
             {t("admins.resetPassword")}
@@ -161,7 +162,7 @@ export default function SuperAdminsPage() {
               type="button"
               disabled={busyId === a.id}
               onClick={() => setDeactivating(a)}
-              className="h-[40px] rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] px-[13px] text-[14px] font-bold text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95 disabled:opacity-60"
+              className="btn btn-sm btn-danger-soft"
             >
               {t("common.deactivate")}
             </button>
@@ -170,7 +171,7 @@ export default function SuperAdminsPage() {
               type="button"
               disabled={busyId === a.id}
               onClick={() => void patch(a, { isActive: true })}
-              className="h-[40px] rounded-[10px] border border-[#BFE3CB] bg-[#E9F9EE] px-[13px] text-[14px] font-bold text-[#15803D] transition hover:bg-[#DDF5E5] active:scale-95 disabled:opacity-60"
+              className="btn btn-sm border border-[#15803D]/20 bg-[#E3F6EA] text-[#13773A] hover:bg-[#D3F0DE]"
             >
               {t("common.activate")}
             </button>
@@ -181,9 +182,9 @@ export default function SuperAdminsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <PageHeader
           crumb={t("navigation.admins")}
           title={t("dashboard.adminManagementTitle")}
@@ -220,7 +221,7 @@ export default function SuperAdminsPage() {
                 : t("admins.allDepartmentsDropdownHint")
             }
             action={
-              <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
+              <span className="flex items-center gap-[8px] rounded-full border border-[var(--g-hairline)] bg-[var(--g-surface-inset)] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
                 <UserCog className="h-[17px] w-[17px]" strokeWidth={2.2} />
                 {shown.length}
               </span>

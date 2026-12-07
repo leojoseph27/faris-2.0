@@ -216,7 +216,7 @@ export default function StaffCheckinsCard({
           <button
             type="button"
             onClick={onRetry}
-            className="h-[42px] rounded-[12px] border border-[#D8DCE8] bg-white px-[16px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
+            className="btn btn-md btn-secondary"
           >
             {t("common.retry")}
           </button>

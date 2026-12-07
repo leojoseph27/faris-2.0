@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import DateRangePicker from "@/components/DateRangePicker";
+import { Spinner } from "@/components/super/SuperUI";
 import ReportDetail from "@/components/ReportDetail";
 import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
@@ -429,17 +430,17 @@ export default function ReportsWorkspace({
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
       <div className="flex min-h-screen flex-col p-[14px_16px] md:h-screen md:p-[18px_22px]">
         {/* Workspace header — stacks vertically on mobile, identical row on desktop */}
         <div className="flex flex-col items-stretch gap-[12px] md:flex-row md:items-center md:justify-between md:gap-[20px]">
-          <h1 className="flex flex-wrap items-center gap-[10px] text-[24px] font-bold tracking-[-0.01em] text-charcoal md:text-[30px]">
+          <h1 className="flex flex-wrap items-center gap-[10px] text-[24px] font-bold tracking-[-0.022em] text-charcoal md:text-[28px]">
             {t("navigation.reports")}
             {superadmin && (
               <span
                 data-testid="reports-scope"
-                className="rounded-full bg-accent-soft px-[12px] py-[4px] text-[13px] font-bold text-accent"
+                className="rounded-full bg-[#EEE9FF] px-[10px] py-[3px] text-[12.5px] font-semibold text-[#5B3FD1] ring-1 ring-inset ring-accent/15"
               >
                 {departmentId == null
                   ? t("staff.allDepartmentsTitle")
@@ -448,13 +449,13 @@ export default function ReportsWorkspace({
             )}
           </h1>
           <div className="flex flex-1 items-center md:justify-center md:px-[16px]">
-            <div className="flex h-[52px] w-full max-w-[560px] items-center gap-[12px] rounded-[14px] border border-[#E4E6F0] bg-white px-[18px] shadow-[0_1px_4px_rgba(30,41,82,0.06)]">
-              <Search className="h-[20px] w-[20px] shrink-0 text-charcoal/45" strokeWidth={2} />
+            <div className="field flex h-[44px] w-full max-w-[560px] items-center gap-[10px] focus-within:border-[rgba(124,92,255,0.6)] focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(124,92,255,0.18)]">
+              <Search className="h-[17px] w-[17px] shrink-0 text-charcoal/45" strokeWidth={2.2} />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("reports.searchPlaceholder")}
-                className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/40 focus:outline-none"
+                className="h-full w-full border-0 bg-transparent text-[15px] text-charcoal placeholder:text-charcoal/40 focus:outline-none"
               />
             </div>
           </div>
@@ -546,8 +547,8 @@ export default function ReportsWorkspace({
         )}
 
         {loadState === "loading" && (
-          <div className="mt-[14px] flex flex-1 items-center justify-center gap-2 text-[15px] text-charcoal/60">
-            <Loader2 className="h-5 w-5 animate-spin" /> {t("common.loading")}
+          <div className="mt-[14px] flex flex-1 items-start justify-center">
+            <div className="surface w-full max-w-[900px] p-[18px]"><Spinner label={t("common.loading")} rows={4} /></div>
           </div>
         )}
         {loadState === "error" && (
@@ -563,7 +564,7 @@ export default function ReportsWorkspace({
             <button
               type="button"
               onClick={() => void load()}
-              className="rounded-full bg-accent px-5 py-2 text-[14px] font-bold text-white transition active:scale-95"
+              className="btn btn-md btn-primary"
             >
               {t("common.retry")}
             </button>
@@ -583,7 +584,7 @@ export default function ReportsWorkspace({
             {/* ------------------------------------------------------- */}
             <aside
               data-testid="reports-staff-panel"
-              className={`w-full shrink-0 flex-col rounded-[20px] border border-[#E7E9F1] bg-white p-[14px] shadow-[0_2px_10px_rgba(20,26,46,0.05)] max-md:max-h-[60vh] md:flex md:w-[300px] ${
+              className={`w-full shrink-0 flex-col surface p-[14px] max-md:max-h-[60vh] md:flex md:w-[300px] ${
                 selectedStaffId !== null ? "hidden" : "flex"
               }`}
             >
@@ -616,7 +617,7 @@ export default function ReportsWorkspace({
                         key={`hit-${r.id}`}
                         type="button"
                         onClick={() => goTaskFromSearch(r.staffId, r.id)}
-                        className="flex items-center justify-between rounded-[14px] border border-[#EEF0F6] px-[12px] py-[10px] text-start transition hover:bg-[#F7F8FC]"
+                        className="flex items-center justify-between rounded-[14px] border border-[var(--g-hairline)] px-[12px] py-[10px] text-start transition hover:bg-[var(--g-surface-inset)]"
                       >
                         <span className="min-w-0">
                           <span className="flex items-center gap-[6px] text-[15px] font-bold text-accent">
@@ -648,16 +649,16 @@ export default function ReportsWorkspace({
                       type="button"
                       aria-current={active ? "true" : undefined}
                       onClick={() => goStaff(g.staffId)}
-                      className={`flex items-center justify-between rounded-[14px] px-[12px] py-[10px] text-start transition ${
+                      className={`flex items-center justify-between rounded-[14px] border px-[12px] py-[10px] text-start transition-[background-color,border-color,box-shadow] duration-200 ${
                         active
-                          ? "bg-accent-soft ring-1 ring-accent/30"
-                          : "border border-[#EEF0F6] hover:bg-[#F7F8FC]"
+                          ? "border-accent/25 bg-[#F1EDFF] shadow-[0_6px_18px_-12px_rgba(124,92,255,0.6)]"
+                          : "border-transparent hover:border-[var(--g-hairline)] hover:bg-white/80"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-[10px]">
                         <span
                           className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] text-[15px] font-bold ${
-                            active ? "bg-accent/15 text-accent" : "bg-[#ECEEF6] text-charcoal/50"
+                            active ? "bg-gradient-to-b from-[#8A6DFF] to-[#6A4BE6] text-white" : "bg-gradient-to-b from-[#EEF0F8] to-[#E1E4F0] text-charcoal/55"
                           }`}
                         >
                           {g.staffName.slice(0, 1)}
@@ -701,7 +702,7 @@ export default function ReportsWorkspace({
               {/* Level 3 — individual task report (assignment with no report) */}
               {selectedTaskId && selected && selected.isAssignment ? (
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <div className="flex flex-col items-start gap-[10px] overflow-y-auto rounded-[20px] border border-[#E7E9F1] bg-white p-[24px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+                  <div className="flex flex-col items-start gap-[10px] overflow-y-auto surface p-[24px]">
                     <div className="flex w-full flex-wrap items-center gap-[10px]">
                       <button
                         type="button"
@@ -711,7 +712,7 @@ export default function ReportsWorkspace({
                             ? goStaffList
                             : () => goStaff((selectedGroup ?? selected).staffId)
                         }
-                        className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
+                        className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
                       >
                         <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
                       </button>
@@ -737,7 +738,7 @@ export default function ReportsWorkspace({
                         end: fmtClock(selected.scheduledEnd ?? selected.startedAt),
                       })}
                     </p>
-                    <div className="mt-[4px] flex items-start gap-[12px] self-stretch rounded-[14px] bg-[#F7F8FC] px-[16px] py-[14px]">
+                    <div className="mt-[4px] flex items-start gap-[12px] self-stretch rounded-[14px] bg-[var(--g-surface-inset)] px-[16px] py-[14px]">
                       <FileText className="mt-[2px] h-[20px] w-[20px] shrink-0 text-charcoal/45" strokeWidth={2} />
                       <div>
                         <p className="text-[14px] font-bold text-charcoal/70">
@@ -773,7 +774,7 @@ export default function ReportsWorkspace({
                   />
                 </div>
               ) : selectedTaskId && !selected ? (
-                <div className="flex flex-1 flex-col items-center justify-center gap-[12px] rounded-[20px] border border-[#E7E9F1] bg-white p-[24px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+                <div className="flex flex-1 flex-col items-center justify-center gap-[12px] surface p-[24px]">
                   <p className="text-[15px] font-semibold text-charcoal/70">
                     {t("reports.reportNoLongerAvailable")}
                   </p>
@@ -784,14 +785,14 @@ export default function ReportsWorkspace({
                         ? goStaffList
                         : () => goStaff(effectiveGroup.staffId)
                     }
-                    className="rounded-full bg-accent px-5 py-2 text-[14px] font-bold text-white transition active:scale-95"
+                    className="btn btn-md btn-primary"
                   >
                     {t("common.goBack")}
                   </button>
                 </div>
               ) : effectiveGroup ? (
                 /* Level 2 — the selected member's chronological task list */
-                <div className="flex min-h-0 flex-1 flex-col rounded-[20px] border border-[#E7E9F1] bg-white p-[18px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+                <div className="flex min-h-0 flex-1 flex-col surface p-[18px]">
                   <div className="flex items-center justify-between gap-[12px]">
                     <div className="flex min-w-0 items-center gap-[14px]">
                       {/* Mobile only: on desktop the staff sidebar is always
@@ -800,7 +801,7 @@ export default function ReportsWorkspace({
                         type="button"
                         aria-label={t("reports.backToStaffList")}
                         onClick={goStaffList}
-                        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda] md:hidden"
+                        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda] md:hidden"
                       >
                         <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
                       </button>
@@ -833,18 +834,18 @@ export default function ReportsWorkspace({
                               key={r.id}
                               type="button"
                               onClick={() => goTask(effectiveGroup.staffId, r.id)}
-                              className={`flex items-center justify-between gap-[12px] rounded-[16px] border px-[16px] py-[13px] text-start transition ${
+                              className={`group flex items-center justify-between gap-[12px] rounded-[16px] border px-[16px] py-[13px] text-start transition-[background-color,border-color,box-shadow,transform] duration-200 ${
                                 taskActive
-                                  ? "border-accent/40 bg-accent-soft"
-                                  : "border-[#EEF0F6] hover:bg-[#F7F8FC]"
+                                  ? "border-accent/30 bg-[#F1EDFF]"
+                                  : "border-[var(--g-hairline)] bg-white/70 hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_24px_-14px_rgba(20,26,46,0.3)]"
                               }`}
                             >
                               <span className="min-w-0 flex-1">
                                 {/* Number + status + report availability */}
                                 <span className="flex flex-wrap items-center gap-[8px]">
                                   <span
-                                    className={`flex items-center gap-[6px] text-[16px] font-bold ${
-                                      assignment ? "text-charcoal/70" : "text-accent"
+                                    className={`flex items-center gap-[4px] rounded-[8px] px-[7px] py-[1px] text-[13.5px] font-bold tabular-nums ${
+                                      assignment ? "bg-[#14182E]/[0.06] text-charcoal/70" : "bg-[#EEE9FF] text-[#5B3FD1]"
                                     }`}
                                   >
                                     {assignment ? (
@@ -856,23 +857,23 @@ export default function ReportsWorkspace({
                                   </span>
                                   <TaskStatusBadge status={taskStatusOf(r)} />
                                   {assignment ? (
-                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#F1F1F4] px-[10px] py-[2px] text-[12px] font-bold text-charcoal/50">
+                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#14182E]/[0.055] px-[9px] py-[2px] text-[12px] font-semibold text-charcoal/55 ring-1 ring-inset ring-[#14182E]/[0.06]">
                                       {t("statuses.noReportYet")}
                                     </span>
                                   ) : r.hasReport ? (
-                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#E5F5EC] px-[10px] py-[2px] text-[12px] font-bold text-[#1B7A46]">
+                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#E3F6EA] px-[9px] py-[2px] text-[12px] font-semibold text-[#13773A] ring-1 ring-inset ring-[#15803D]/15">
                                       <FileCheck2 className="h-[12px] w-[12px]" strokeWidth={2.2} />
                                       {t("statuses.reportAvailable")}
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#FDEBC8] px-[10px] py-[2px] text-[12px] font-bold text-[#B45309]">
+                                    <span className="inline-flex items-center gap-[4px] rounded-full bg-[#FDF0D5] px-[9px] py-[2px] text-[12px] font-semibold text-[#9A4A07] ring-1 ring-inset ring-[#B45309]/15">
                                       {t("statuses.reportPending")}
                                     </span>
                                   )}
                                 </span>
                                 {/* Task description (from the assignment ticket) */}
                                 {r.description && (
-                                  <span className="mt-[3px] block truncate text-[14px] font-semibold text-charcoal/80">
+                                  <span className="mt-[6px] block truncate text-[15px] font-semibold text-charcoal">
                                     {r.description}
                                   </span>
                                 )}
@@ -900,7 +901,7 @@ export default function ReportsWorkspace({
                                 </span>
                                 {tag([r.departmentName])}
                               </span>
-                              <ChevronRight className="rtl-flip ms-[10px] h-[20px] w-[20px] shrink-0 text-charcoal/40" strokeWidth={2.2} />
+                              <ChevronRight className="rtl-flip ms-[10px] h-[18px] w-[18px] shrink-0 text-charcoal/30 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:text-charcoal/60 rtl:group-hover:-translate-x-[2px]" strokeWidth={2.2} />
                             </button>
                           );
                         })}
@@ -909,7 +910,7 @@ export default function ReportsWorkspace({
                   )}
                 </div>
               ) : (
-                <div className="flex flex-1 items-center justify-center rounded-[20px] border border-[#E7E9F1] bg-white p-[24px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+                <div className="flex flex-1 items-center justify-center surface p-[24px]">
                   <p className="text-[14px] text-charcoal/45">
                     {t("reports.noStaffTasksDateRange")}
                   </p>

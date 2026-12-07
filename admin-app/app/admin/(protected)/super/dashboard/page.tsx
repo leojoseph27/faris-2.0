@@ -44,16 +44,14 @@ function StatCard({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-[14px] rounded-[18px] border border-[#E7E9F1] bg-white p-[16px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
-      <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[13px] bg-accent-soft text-accent">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-[28px] font-bold leading-none tracking-[-0.01em] text-charcoal">{value}</p>
-        <p className="mt-[4px] text-[14px] font-semibold text-charcoal/70">{label}</p>
-        {sub != null && (
-          <p className="mt-[1px] text-[13px] leading-snug text-charcoal/50">{sub}</p>
-        )}
+    <div className="surface surface-interactive flex flex-col gap-[14px] p-[16px]">
+      <div className="flex items-center justify-between gap-[10px]">
+        <p className="min-w-0 text-[13.5px] font-semibold leading-snug text-charcoal/60">{label}</p>
+        <span className="icon-tile h-[32px] w-[32px] rounded-[9px] [&>svg]:h-[16px] [&>svg]:w-[16px]">{icon}</span>
+      </div>
+      <div>
+        <p className="text-[30px] font-bold leading-none tracking-[-0.03em] text-charcoal tabular-nums">{value}</p>
+        <p className="mt-[6px] min-h-[18px] text-[12.5px] leading-snug text-charcoal/50">{sub ?? "\u00a0"}</p>
       </div>
     </div>
   );
@@ -183,32 +181,38 @@ export default function SuperOverviewPage() {
   const maxDaily = Math.max(1, ...(stats?.daily.map((d) => d.tasks) ?? [1]));
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <PageHeader crumb={t("navigation.overview")} title={t("navigation.overview")} />
 
         {failed ? (
-          <div className="mt-[24px] flex flex-col items-center gap-[12px] rounded-[20px] border border-[#E7E9F1] bg-white p-[32px]">
+          <div className="surface mt-[24px] flex flex-col items-center gap-[14px] p-[32px]">
             <p className="text-[15px] font-semibold text-charcoal/70">{t("dashboard.couldNotLoadStatistics")}</p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="rounded-full bg-accent px-5 py-2 text-[14px] font-bold text-white transition active:scale-95"
-            >
+            <button type="button" onClick={() => void load()} className="btn btn-md btn-primary">
               {t("common.retry")}
             </button>
           </div>
         ) : !stats ? (
-          <div className="mt-[24px] rounded-[20px] border border-[#E7E9F1] bg-white">
-            <Spinner label={t("common.loadingOverview")} />
+          <div className="mt-[24px] space-y-[14px]">
+            <div className="grid grid-cols-2 gap-[12px] xl:grid-cols-5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className="surface space-y-[14px] p-[16px]">
+                  <span className="skeleton block h-[12px] w-[60%]" />
+                  <span className="skeleton block h-[28px] w-[40%]" />
+                </div>
+              ))}
+            </div>
+            <div className="surface p-[18px]">
+              <Spinner label={t("common.loadingOverview")} />
+            </div>
           </div>
         ) : (
           <>
             {/* Stat cards */}
             <div
               data-testid="overview-stats"
-              className="mt-[24px] grid grid-cols-1 gap-[14px] sm:grid-cols-2 xl:grid-cols-5"
+              className="mt-[22px] grid grid-cols-2 gap-[12px] md:grid-cols-3 xl:grid-cols-5"
             >
               <StatCard
                 icon={<Users className="h-[24px] w-[24px]" strokeWidth={2.1} />}
@@ -247,34 +251,67 @@ export default function SuperOverviewPage() {
                 subtitle={t("dashboard.byLocalDayOfStart")}
                 icon={<CalendarClock className="h-[24px] w-[24px]" strokeWidth={2.1} />}
               >
-                <div className="flex h-[170px] items-end gap-[6px]" role="img" aria-label={t("dashboard.barChartAria")}>
-                  {stats.daily.map((d) => {
-                    const total = Math.round((d.tasks / maxDaily) * 100);
-                    const done = Math.round((d.completed / maxDaily) * 100);
-                    return (
-                      <div key={d.date} className="group relative flex h-full flex-1 flex-col items-center justify-end" title={t("dashboard.chartBarTooltip", { date: d.date, count: d.tasks, completed: d.completed })}>
-                        <span className="pointer-events-none absolute -top-[2px] rounded-[6px] bg-navy px-[6px] py-[2px] text-[11px] font-bold text-white opacity-0 transition group-hover:opacity-100">
-                          {d.tasks}
-                        </span>
-                        <div className="relative flex w-full max-w-[38px] items-end justify-center" style={{ height: "100%" }}>
-                          {/* total = light track, completed = solid */}
-                          <span className="absolute inset-x-0 bottom-0 rounded-t-[6px] bg-accent-soft" style={{ height: `${total}%` }} />
-                          <span className="absolute inset-x-0 bottom-0 rounded-t-[6px] bg-accent" style={{ height: `${done}%` }} />
-                        </div>
-                        <span className="mt-[6px] text-[11px] font-semibold text-charcoal/50">
-                          {d.date.slice(8)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                <div className="mb-[12px] flex items-center gap-[16px] text-[12.5px] font-semibold text-charcoal/55">
+                  <span className="flex items-center gap-[6px]">
+                    <span className="h-[9px] w-[9px] rounded-[3px] bg-gradient-to-b from-[#8A6DFF] to-[#6A4BE6]" /> {t("dashboard.completedCount")}
+                  </span>
+                  <span className="flex items-center gap-[6px]">
+                    <span className="h-[9px] w-[9px] rounded-[3px] bg-[#DCD3FF]" /> {t("common.started")}
+                  </span>
                 </div>
-                <div className="mt-[10px] flex items-center gap-[16px] text-[13px] font-semibold text-charcoal/60">
-                  <span className="flex items-center gap-[6px]">
-                    <span className="h-[10px] w-[10px] rounded-[3px] bg-accent" /> {t("dashboard.completedCount")}
-                  </span>
-                  <span className="flex items-center gap-[6px]">
-                    <span className="h-[10px] w-[10px] rounded-[3px] bg-accent-soft" /> {t("common.started")}
-                  </span>
+                <div className="relative">
+                  {/* Quiet grid: four guide lines behind the bars */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[180px]">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className="absolute inset-x-0 border-t border-dashed border-[#14182E]/[0.07]"
+                        style={{ top: `${(i / 4) * 100}%` }}
+                      />
+                    ))}
+                    <span className="absolute inset-x-0 bottom-0 border-t border-[#14182E]/[0.12]" />
+                  </div>
+                  <div className="relative flex gap-[4px] sm:gap-[8px]" role="img" aria-label={t("dashboard.barChartAria")}>
+                    {stats.daily.map((d, i) => {
+                      const total = Math.round((d.tasks / maxDaily) * 100);
+                      const done = Math.round((d.completed / maxDaily) * 100);
+                      const last = i === stats.daily.length - 1;
+                      return (
+                        <div
+                          key={d.date}
+                          className="group flex min-w-0 flex-1 flex-col items-center"
+                          title={t("dashboard.chartBarTooltip", { date: d.date, count: d.tasks, completed: d.completed })}
+                        >
+                          <div className="relative flex h-[180px] w-full max-w-[34px] items-end justify-center">
+                            {d.tasks > 0 && (
+                              <span
+                                className="pointer-events-none absolute z-[1] -translate-y-[6px] rounded-[6px] bg-charcoal px-[6px] py-[2px] text-[11px] font-bold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100"
+                                style={{ bottom: `${total}%` }}
+                              >
+                                {d.tasks}
+                              </span>
+                            )}
+                            {/* total = soft track, completed = solid */}
+                            <span
+                              className="absolute inset-x-0 bottom-0 rounded-t-[7px] bg-[#DCD3FF] transition-[height] duration-500"
+                              style={{ height: d.tasks ? `max(${total}%, 4px)` : "0" }}
+                            />
+                            <span
+                              className="absolute inset-x-0 bottom-0 rounded-t-[7px] bg-gradient-to-b from-[#8A6DFF] to-[#6A4BE6] transition-[height] duration-500"
+                              style={{ height: d.completed ? `max(${done}%, 4px)` : "0" }}
+                            />
+                          </div>
+                          <span
+                            className={`mt-[8px] text-[11px] font-semibold tabular-nums ${
+                              last ? "rounded-full bg-[#EEE9FF] px-[6px] text-[#5B3FD1]" : "text-charcoal/45"
+                            }`}
+                          >
+                            {Number(d.date.slice(8))}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </Card>
             </div>

@@ -393,6 +393,14 @@
     "languageLabel": {
       "en": "Language",
       "ar": "اللغة"
+    },
+    "accountMenu": {
+      "en": "Account",
+      "ar": "الحساب"
+    },
+    "signedInAs": {
+      "en": "Signed in as",
+      "ar": "تم تسجيل الدخول باسم"
     }
   },
   "authentication": {

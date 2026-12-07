@@ -280,12 +280,12 @@ export default function AdminStaffRegistration({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-[24px] backdrop-blur-sm"
+      className="anim-fade fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#14182E]/35 p-[14px] backdrop-blur-[6px] sm:p-[24px]"
       onMouseDown={(e) => {
         if (e.target === backdropRef.current && stage !== "saving") onClose();
       }}
     >
-      <div className="relative max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-[24px] bg-white p-[18px] shadow-[0_16px_50px_rgba(20,26,46,0.30)] md:p-[28px]">
+      <div className="glass-pop anim-dialog bg-white/95 relative max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-[22px] p-[18px] md:p-[24px]">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-[12px]">
@@ -294,12 +294,12 @@ export default function AdminStaffRegistration({
                 type="button"
                 aria-label={t("faceCapture.backToDetails")}
                 onClick={() => setStage("name")}
-                className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal transition hover:border-[#c9cdda]"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal transition hover:bg-[#14182E]/[0.09]"
               >
                 <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
               </button>
             )}
-            <h2 className="text-[22px] font-bold text-charcoal">
+            <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">
               {member ? t("staff.registerFace") : t("staff.registerStaff")}
             </h2>
           </div>
@@ -308,7 +308,7 @@ export default function AdminStaffRegistration({
             aria-label={t("common.close")}
             onClick={onClose}
             disabled={stage === "saving"}
-            className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
           >
             <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
           </button>
@@ -316,7 +316,7 @@ export default function AdminStaffRegistration({
 
         {/* Existing member: who the face is being registered for */}
         {member && stage === "capture" && (
-          <div className="mt-[16px] flex items-center gap-[16px] rounded-[16px] bg-[#F7F8FC] p-[16px]">
+          <div className="mt-[16px] flex items-center gap-[16px] rounded-[16px] bg-[var(--g-surface-inset)] p-[16px]">
             <UserRound className="h-[30px] w-[30px] shrink-0 text-charcoal" strokeWidth={1.8} />
             <div className="min-w-0 flex-1">
               <p className="text-[16px] font-bold text-charcoal">{member.name}</p>
@@ -330,7 +330,7 @@ export default function AdminStaffRegistration({
         {/* Step 1 — staff details */}
         {stage === "name" && (
           <>
-            <div className="mt-[20px] flex items-center gap-[16px] rounded-[16px] bg-[#F7F8FC] p-[16px]">
+            <div className="mt-[20px] flex items-center gap-[16px] rounded-[16px] bg-[var(--g-surface-inset)] p-[16px]">
               <UserRound className="h-[30px] w-[30px] shrink-0 text-charcoal" strokeWidth={1.8} />
               <div className="min-w-0 flex-1">
                 <label htmlFor="admin-staff-name" className="text-[16px] font-bold text-charcoal">
@@ -341,7 +341,7 @@ export default function AdminStaffRegistration({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("faceCapture.namePlaceholder")}
-                  className="mt-[6px] w-full rounded-[12px] border border-[#D8DCE8] px-4 py-2 text-[16px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  className="field mt-[6px]"
                 />
                 <p className="mt-[8px] text-[13px] leading-snug text-charcoal/55">
                   {t("faceCapture.afterSavingNameNote")}
@@ -388,7 +388,7 @@ export default function AdminStaffRegistration({
                   setCheckingName(false);
                 }
               }}
-              className="mt-[20px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
+              className="btn btn-lg btn-primary mt-[20px] w-full"
             >
               <Camera className="h-[20px] w-[20px]" strokeWidth={2.2} />
               {checkingName ? t("common.checkingName") : t("faceCapture.continueToFaceCapture")}
@@ -406,7 +406,7 @@ export default function AdminStaffRegistration({
                   className={`rounded-[16px] px-1 pb-[8px] pt-[10px] text-center transition ${
                     step === i && shots[i] === null
                       ? "bg-[#EFEAFB] ring-2 ring-accent/50"
-                      : "bg-[#F7F8FC]"
+                      : "bg-[var(--g-surface-inset)]"
                   }`}
                 >
                   <span
@@ -473,7 +473,7 @@ export default function AdminStaffRegistration({
                     <button
                       type="button"
                       onClick={retry}
-                      className="rounded-full bg-accent px-4 py-2 text-[14px] font-bold text-white"
+                      className="btn btn-sm btn-primary"
                     >
                       {t("common.tryAgain")}
                     </button>
@@ -517,7 +517,7 @@ export default function AdminStaffRegistration({
                     aria-label={t("faceCapture.retakeCapture", { n: i + 1 })}
                     onClick={() => retake(i)}
                     disabled={stage !== "capture"}
-                    className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[#D8DCE8] transition active:scale-95"
+                    className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[var(--g-line)] transition active:scale-95"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={shot} alt={t("faceCapture.faceN", { n: i + 1 })} className="h-full w-full object-cover" />
@@ -529,7 +529,7 @@ export default function AdminStaffRegistration({
                   <div
                     key={i}
                     aria-hidden="true"
-                    className="flex aspect-[3/2] items-center justify-center rounded-[12px] border border-[#D8DCE8] bg-[#F3F4F9]"
+                    className="flex aspect-[3/2] items-center justify-center rounded-[12px] border border-[var(--g-line)] bg-[#F3F4F9]"
                   >
                     <span className="text-[22px] text-charcoal/30">＋</span>
                   </div>
@@ -546,7 +546,7 @@ export default function AdminStaffRegistration({
                   type="button"
                   onClick={() => void register(embeddings, shots)}
                   disabled={captured < 3}
-                  className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full bg-accent text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+                  className="btn btn-lg btn-primary mt-[12px] w-full"
                 >
                   <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
                   {t("common.trySavingAgain")}
@@ -557,7 +557,7 @@ export default function AdminStaffRegistration({
               <button
                 type="button"
                 onClick={() => void register(embeddings, shots)}
-                className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full border border-[#E4E6F0] text-[15px] font-bold text-charcoal transition active:scale-[0.98]"
+                className="btn btn-lg btn-secondary mt-[12px] w-full"
               >
                 <Check className="h-[20px] w-[20px]" strokeWidth={2.4} />
                 {member ? t("common.saveFace") : t("common.saveStaffMember")}

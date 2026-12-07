@@ -116,47 +116,47 @@ export default function ReportDetail({
     <div className="flex min-h-0 flex-1 flex-col gap-[16px]">
       {/* Detail header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-[16px]">
+        <div className="flex items-center gap-[12px]">
           <button
             type="button"
             aria-label={t("common.back")}
             onClick={onBack}
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
+            className="btn btn-secondary h-[38px] w-[38px] rounded-full p-0"
           >
-            <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
+            <ArrowLeft className="rtl-flip h-[18px] w-[18px]" strokeWidth={2.2} />
           </button>
-          <h2 className="text-[24px] font-bold text-charcoal">{t("reports.report")}</h2>
+          <h2 className="text-[22px] font-bold tracking-[-0.02em] text-charcoal">{t("reports.report")}</h2>
         </div>
       </div>
 
       {/* Staff info card — badges wrap below the name on mobile */}
-      <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[20px] border border-[#E7E9F1] bg-white px-[18px] py-[14px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-[12px] surface px-[18px] py-[14px]">
         <div className="flex min-w-0 items-center gap-[18px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {/* Staff photo hidden per request — initial badge only. */}
-          <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[14px] bg-[#ECEEF6] text-[24px] font-bold text-charcoal/50">
+          <span className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[16px] bg-gradient-to-b from-[#8A6DFF] to-[#6A4BE6] text-[22px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_8px_18px_-8px_rgba(106,75,230,0.7)]">
             {report.staffName.slice(0, 1)}
           </span>
           <div>
-            <p className="text-[24px] font-bold leading-tight text-charcoal">
+            <p className="text-[21px] font-bold leading-tight tracking-[-0.02em] text-charcoal">
               {report.staffName}
             </p>
             {report.taskNumber && (
-              <p className="mt-[2px] text-[15px] font-bold text-accent">
+              <p className="mt-[4px] inline-flex rounded-[8px] bg-[#EEE9FF] px-[7px] py-[1px] text-[13px] font-bold tabular-nums text-[#5B3FD1]">
                 {t("reports.ticketSeq", { seq: report.taskNumber })}
               </p>
             )}
             {departmentName && (
               <p
                 data-testid="report-department"
-                className="mt-[4px] inline-flex items-center gap-[6px] rounded-full bg-[#EEF0F6] px-[10px] py-[2px] text-[13px] font-semibold text-charcoal/70"
+                className="mt-[4px] ms-[6px] inline-flex items-center gap-[6px] rounded-full bg-[#14182E]/[0.055] px-[9px] py-[2px] text-[12.5px] font-semibold text-charcoal/65"
               >
                 <Building2 className="h-[13px] w-[13px]" strokeWidth={2.2} />
                 {departmentName}
               </p>
             )}
-            <p className="mt-[4px] flex items-center gap-[7px] text-[16px] text-charcoal/70">
-              <CalendarDays className="h-[17px] w-[17px]" strokeWidth={2} />
+            <p className="mt-[6px] flex items-center gap-[7px] text-[14px] text-charcoal/60">
+              <CalendarDays className="h-[15px] w-[15px]" strokeWidth={2} />
               {t("common.dateAtTime", { date: fmtDate(report.startedAt), time: fmtClock(report.startedAt) })} ·{" "}
               {fmtDurLong(report.durationSec)}
             </p>
@@ -266,7 +266,7 @@ export default function ReportDetail({
             <p className="text-[15px] leading-relaxed text-charcoal">
               {t("reports.stopTaskExplanation")}
             </p>
-            <div className="space-y-[10px] rounded-[16px] border border-[#E7E9F1] bg-[#F7F8FC] p-[16px] text-[15px]">
+            <div className="space-y-[10px] rounded-[16px] border border-[var(--g-hairline)] bg-[var(--g-surface-inset)] p-[16px] text-[15px]">
               <div className="flex items-start justify-between gap-[16px]">
                 <span className="text-charcoal/55">{t("common.staffMember")}</span>
                 <span data-testid="stop-task-staff" className="font-bold text-charcoal">

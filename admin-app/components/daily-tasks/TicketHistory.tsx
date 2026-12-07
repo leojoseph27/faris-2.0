@@ -138,7 +138,7 @@ export default function TicketHistory({
           {history.map((e, i) => (
             <li key={e.id} className="relative flex gap-[16px] pb-[18px] last:pb-0" data-testid="history-event" data-event-type={e.eventType}>
               {/* the line joins the events */}
-              <span aria-hidden="true" className="absolute bottom-0 start-[7px] top-[18px] border-s-2 border-[#E4E6F0] last:hidden" />
+              <span aria-hidden="true" className="absolute bottom-0 start-[7px] top-[18px] border-s-2 border-[var(--g-line)] last:hidden" />
               <span
                 aria-hidden="true"
                 className={`relative mt-[5px] h-[16px] w-[16px] shrink-0 rounded-full border-[3px] border-white ${
@@ -166,7 +166,7 @@ export default function TicketHistory({
         <button
           type="button"
           onClick={onClose}
-          className="h-[42px] rounded-[12px] border border-[#D8DCE8] bg-white px-[16px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
+          className="btn btn-md btn-secondary"
         >
           {t("common.close")}
         </button>

@@ -75,7 +75,7 @@ export default function DatePicker({
           show(year, month - 1);
           setOpen(!open);
         }}
-        className="flex h-[46px] items-center gap-[10px] rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] text-[15px] font-bold text-charcoal transition hover:bg-[#F7F8FC] disabled:cursor-not-allowed disabled:opacity-55"
+        className="btn btn-md btn-secondary gap-[10px] text-[14px]"
       >
         <CalendarDays className="h-[18px] w-[18px] text-accent" strokeWidth={2} />
         {dayLabel(value)}
@@ -86,7 +86,7 @@ export default function DatePicker({
           role="dialog"
           aria-label={t("filters.chooseDay")}
           data-testid="tasks-calendar"
-          className="absolute end-0 z-[60] mt-[8px] w-[292px] rounded-[20px] border border-[#E4E6F0] bg-white p-[16px] shadow-[0_18px_50px_rgba(20,26,46,0.18)] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px]"
+          className="absolute end-0 z-[60] mt-[8px] w-[292px] glass-pop anim-pop p-[16px] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px]"
         >
           <div className="flex items-center justify-between">
             <button
@@ -142,7 +142,7 @@ export default function DatePicker({
               ),
             )}
           </div>
-          <div className="mt-[10px] flex items-center justify-between border-t border-[#EEF0F6] pt-[12px]">
+          <div className="mt-[10px] flex items-center justify-between border-t border-[var(--g-hairline)] pt-[12px]">
             <button
               type="button"
               data-testid="calendar-today"
@@ -152,7 +152,7 @@ export default function DatePicker({
                 show(year, month - 1);
                 setOpen(false);
               }}
-              className="rounded-full border border-[#E4E6F0] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
+              className="rounded-full border border-[var(--g-line)] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[var(--g-surface-inset)]"
             >
               {t("dateTime.today")}
             </button>
@@ -166,7 +166,7 @@ export default function DatePicker({
                 show(year, month - 1);
                 setOpen(false);
               }}
-              className="rounded-full border border-[#E4E6F0] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[#F7F8FC]"
+              className="rounded-full border border-[var(--g-line)] px-[14px] py-[7px] text-[13px] font-bold text-charcoal transition hover:bg-[var(--g-surface-inset)]"
             >
               {t("dateTime.tomorrow")}
             </button>

@@ -46,28 +46,24 @@ export default function AiReportCard({ sections }: { sections: AiSection[] }) {
   const rtl = lang === "ar";
 
   return (
-    <div className="rounded-[20px] border border-[#E7E9F1] bg-white p-[18px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+    <div className="surface p-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-[10px]">
         <div className="flex items-center gap-[10px]">
-          <Sparkles className="h-[24px] w-[24px] text-accent" strokeWidth={2} />
-          <h2 className="text-[21px] font-bold text-accent">{t("aiReport.aiGeneratedReport")}</h2>
+          <span className="icon-tile h-[32px] w-[32px] rounded-[9px]"><Sparkles className="h-[16px] w-[16px]" strokeWidth={2.1} /></span>
+          <h2 className="text-[17px] font-bold tracking-[-0.015em] text-charcoal">{t("aiReport.aiGeneratedReport")}</h2>
         </div>
-        <div className="flex overflow-hidden rounded-full border border-[#E7E9F1] text-[14px] font-bold">
+        <div className="segmented">
           <button
             type="button"
             onClick={() => setLang("en")}
-            className={`px-[18px] py-[9px] transition ${
-              lang === "en" ? "bg-accent text-white" : "text-charcoal/60"
-            }`}
+            aria-pressed={lang === "en"}
           >
             {t("aiReport.englishUk")}
           </button>
           <button
             type="button"
             onClick={() => setLang("ar")}
-            className={`px-[18px] py-[9px] transition ${
-              lang === "ar" ? "bg-accent text-white" : "text-charcoal/60"
-            }`}
+            aria-pressed={lang === "ar"}
           >
             {t("aiReport.arabicLanguage")}
           </button>
@@ -83,7 +79,7 @@ export default function AiReportCard({ sections }: { sections: AiSection[] }) {
           return (
             <div
               key={s.id}
-              className="overflow-hidden rounded-[16px] border border-[#EEF0F6] bg-white"
+              className="overflow-hidden rounded-[16px] border border-[var(--g-hairline)] bg-white/70"
             >
               <button
                 type="button"

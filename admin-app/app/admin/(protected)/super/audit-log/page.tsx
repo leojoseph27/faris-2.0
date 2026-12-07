@@ -138,9 +138,9 @@ export default function SuperAuditLogPage() {
   const shown = filter === "all" ? logs : logs.filter((l) => l.action === filter);
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <PageHeader
           crumb={t("navigation.auditLog")}
           title={t("navigation.auditLog")}
@@ -198,11 +198,11 @@ export default function SuperAuditLogPage() {
                 {t("audit.noEntriesOfType")}
               </p>
             ) : (
-              <ol className="overflow-hidden rounded-[14px] border border-[#EEF0F6]" data-testid="audit-log-list">
+              <ol className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)]" data-testid="audit-log-list">
                 {shown.map((l) => (
                   <li
                     key={l.id}
-                    className="border-t border-[#EEF0F6] bg-white px-[18px] py-[14px] first:border-t-0"
+                    className="border-t border-[var(--g-hairline)] bg-white px-[18px] py-[14px] first:border-t-0"
                   >
                     <div className="flex flex-col gap-[6px] md:flex-row md:items-start md:justify-between">
                       <div className="min-w-0">

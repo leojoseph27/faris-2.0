@@ -24,7 +24,7 @@ export default function TranscriptionControls({
 }) {
   const { t } = useAdminI18n();
   return (
-    <div className="flex items-center justify-between rounded-[20px] border border-[#E7E9F1] bg-white px-[16px] py-[12px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+    <div className="flex items-center justify-between surface px-[16px] py-[12px]">
       <button
         type="button"
         onClick={onToggleOpen}
@@ -35,8 +35,7 @@ export default function TranscriptionControls({
         {open ? t("transcriptions.hideOriginalTranscription") : t("transcriptions.viewOriginalTranscription")}
       </button>
 
-      <div className="flex items-center gap-[8px]">
-        <span className="mx-[4px] h-[24px] w-[1px] bg-[#E7E9F1]" aria-hidden="true" />
+      <div className="segmented">
         {(
           [
             { code: "en" as TransLang, label: t("aiReport.englishUk") },
@@ -48,11 +47,6 @@ export default function TranscriptionControls({
             type="button"
             onClick={() => onLangChange(l.code)}
             aria-pressed={lang === l.code}
-            className={`rounded-full px-[16px] py-[9px] text-[14px] font-bold transition ${
-              lang === l.code
-                ? "bg-accent text-white"
-                : "border border-[#E7E9F1] text-charcoal/60 hover:border-[#c9cdda]"
-            }`}
           >
             {l.label}
           </button>

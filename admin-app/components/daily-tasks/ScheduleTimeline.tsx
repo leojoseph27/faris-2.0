@@ -126,7 +126,7 @@ export default function ScheduleTimeline({
             : "bg-[#5B3FD1] text-white";
 
   return (
-    <div data-testid="schedule-timeline" className="rounded-[14px] border border-[#EEF0F6] p-[14px]">
+    <div data-testid="schedule-timeline" className="rounded-[14px] border border-[var(--g-hairline)] p-[14px]">
       <p className="text-[15px] font-bold text-charcoal" data-testid="schedule-hint">
         {schedule.staff.name} — {dayLabel(schedule.date)}
       </p>

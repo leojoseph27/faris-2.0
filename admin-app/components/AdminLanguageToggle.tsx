@@ -49,13 +49,11 @@ export default function AdminLanguageToggle({
     if (code !== lang) setLang(code);
   }
 
-  const sizeCls = compact
-    ? "h-[34px] px-[10px] text-[13px]"
-    : "h-[38px] px-[12px] text-[14px]";
+  const sizeCls = compact ? "h-[34px] px-[10px] text-[13px]" : "h-[38px] px-[12px] text-[13.5px]";
   const skinCls =
     variant === "onDark"
       ? "border border-white/20 bg-white/10 text-white hover:bg-white/20"
-      : "border border-[#D8DCE8] bg-white text-charcoal hover:bg-[#F4F5FB]";
+      : "border border-[var(--g-line)] bg-white/80 text-charcoal shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[var(--g-line-strong)] hover:bg-white";
 
   return (
     <div ref={rootRef} className="relative shrink-0">
@@ -67,7 +65,7 @@ export default function AdminLanguageToggle({
         aria-label={`${t("navigation.languageLabel")}: ${current.label}`}
         title={t("navigation.languageLabel")}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-[6px] rounded-[10px] font-semibold transition active:scale-95 ${sizeCls} ${skinCls}`}
+        className={`flex items-center gap-[6px] rounded-full font-semibold transition active:scale-[0.97] ${sizeCls} ${skinCls}`}
       >
         <Globe className="h-[16px] w-[16px] shrink-0 opacity-80" strokeWidth={2} />
         <span lang={current.code} className="max-sm:sr-only">
@@ -80,7 +78,7 @@ export default function AdminLanguageToggle({
         <div
           role="menu"
           aria-label={t("navigation.languageLabel")}
-          className="absolute end-0 top-[calc(100%+6px)] z-[70] min-w-[160px] rounded-[14px] border border-[#E4E6F0] bg-white p-[6px] text-charcoal shadow-[0_16px_40px_rgba(20,26,46,0.22)]"
+          className="glass-pop anim-pop absolute end-0 top-[calc(100%+8px)] z-[70] min-w-[170px] p-[6px] text-charcoal"
         >
           {ADMIN_LANGS.map((l) => {
             const active = l.code === lang;
@@ -94,8 +92,8 @@ export default function AdminLanguageToggle({
                 dir={l.code === "ar" ? "rtl" : "ltr"}
                 data-testid={`admin-language-${l.code}`}
                 onClick={() => choose(l.code)}
-                className={`flex w-full items-center justify-between gap-[12px] rounded-[10px] px-[12px] py-[9px] text-[15px] font-semibold transition ${
-                  active ? "bg-accent-soft text-accent" : "hover:bg-[#F4F5FB]"
+                className={`flex w-full items-center justify-between gap-[12px] rounded-[10px] px-[12px] py-[9px] text-[14.5px] font-semibold transition ${
+                  active ? "bg-accent-soft text-[#5B3FD1]" : "hover:bg-[#14182E]/[0.04]"
                 }`}
               >
                 <span>{l.label}</span>

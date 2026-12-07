@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import AdminStaffRegistration from "@/components/AdminStaffRegistration";
+import { Spinner } from "@/components/super/SuperUI";
 import { fetchStaff, removeStaff, type StaffMember } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 
@@ -85,65 +86,65 @@ function SettingsContent() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F3F2FC]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[28px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         {/* Breadcrumb + page title */}
-        <nav aria-label={t("navigation.breadcrumb")} className="flex items-center gap-[8px] text-[15px] text-charcoal">
-          <Home className="h-[17px] w-[17px]" strokeWidth={2.2} />
+        <nav aria-label={t("navigation.breadcrumb")} className="flex items-center gap-[6px] text-[13px] font-medium text-charcoal/50">
+          <Home className="h-[14px] w-[14px]" strokeWidth={2.2} />
           <span>{t("navigation.adminBreadcrumb")}</span>
-          <span className="text-charcoal/40">/</span>
+          <span aria-hidden="true" className="text-charcoal/30">/</span>
           <span>{t("navigation.settings")}</span>
         </nav>
-        <h1 className="mt-[8px] text-[28px] font-bold tracking-[-0.01em] text-charcoal md:text-[34px]">
+        <h1 className="mt-[6px] text-[26px] font-bold leading-tight tracking-[-0.022em] text-charcoal md:text-[30px]">
           {t("navigation.settings")}
         </h1>
-        <p className="mt-[4px] text-[16px] text-charcoal/75">
+        <p className="mt-[6px] text-[15px] text-charcoal/60">
           {t("dashboard.adminDashboardSubtitle")}
         </p>
 
         {/* Staff management */}
-        <section className="mt-[24px] overflow-hidden rounded-[20px] border border-[#E7E9F1] bg-white shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+        <section className="mt-[24px] overflow-hidden surface">
           {/* Card header */}
-          <div className="flex flex-col gap-[14px] p-[20px] md:flex-row md:items-center md:justify-between md:p-[24px]">
-            <div className="flex items-center gap-[16px]">
-              <span className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-[16px] bg-accent-soft text-accent">
-                <Users className="h-[30px] w-[30px]" strokeWidth={2.1} />
+          <div className="flex flex-col gap-[14px] px-[18px] pb-[14px] pt-[18px] md:flex-row md:items-center md:justify-between md:px-[22px] md:pt-[20px]">
+            <div className="flex items-center gap-[14px]">
+              <span className="icon-tile h-[42px] w-[42px]">
+                <Users className="h-[20px] w-[20px]" strokeWidth={2.1} />
               </span>
               <div>
-                <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">
+                <h2 className="text-[18px] font-bold tracking-[-0.015em] text-charcoal">
                   {t("dashboard.staffManagementTitle")}
                 </h2>
-                <p className="mt-[2px] text-[16px] text-charcoal/70">
+                <p className="mt-[2px] text-[14px] text-charcoal/55">
                   {t("dashboard.manageStaffProfiles")}
                 </p>
               </div>
             </div>
-            <span className="flex w-fit items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
-              <Users className="h-[17px] w-[17px]" strokeWidth={2.2} />
+            <span className="flex w-fit items-center gap-[7px] rounded-full bg-[#14182E]/[0.05] px-[12px] py-[5px] text-[13px] font-semibold text-charcoal/70">
+              <Users className="h-[14px] w-[14px]" strokeWidth={2.2} />
               {t("reports.staffCountHeader", { count: staff.length })}
             </span>
           </div>
 
-          <div className="border-t border-[#EEF0F6] p-[20px] md:p-[24px] md:pt-[22px]">
+          <div className="px-[18px] pb-[18px] md:px-[22px] md:pb-[22px]">
             {/* Search + register */}
-            <div className="flex flex-col gap-[14px] md:flex-row md:items-center md:justify-between">
-              <div className="flex h-[52px] w-full items-center gap-[12px] rounded-[12px] border border-[#E4E6F0] bg-white px-[18px] md:max-w-[1055px]">
-                <Search className="h-[20px] w-[20px] shrink-0 text-charcoal/55" strokeWidth={2.2} />
+            <div className="flex flex-col gap-[12px] md:flex-row md:items-center md:justify-between">
+              <div className="field flex h-[44px] w-full items-center gap-[10px] focus-within:border-[rgba(124,92,255,0.6)] focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(124,92,255,0.18)] md:max-w-[520px]">
+                <Search className="h-[17px] w-[17px] shrink-0 text-charcoal/45" strokeWidth={2.2} />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("staff.searchStaffByName")}
                   aria-label={t("staff.searchStaffByNameAria")}
-                  className="h-full w-full border-0 bg-transparent text-[16px] text-charcoal placeholder:text-charcoal/45 focus:outline-none"
+                  className="h-full w-full border-0 bg-transparent text-[15px] text-charcoal placeholder:text-charcoal/40 focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setRegistering("new")}
-                className="flex h-[52px] shrink-0 items-center justify-center gap-[10px] rounded-[12px] bg-accent px-[26px] text-[16px] font-bold text-white transition hover:bg-[#6b4be6] active:scale-[0.98]"
+                className="btn btn-lg btn-primary shrink-0"
               >
-                <UserRoundPlus className="h-[20px] w-[20px]" strokeWidth={2.2} />
+                <UserRoundPlus className="h-[18px] w-[18px]" strokeWidth={2.2} />
                 {t("staff.registerNewStaff")}
               </button>
             </div>
@@ -167,9 +168,7 @@ function SettingsContent() {
             {/* Staff table */}
             <div ref={listRef} className="mt-[22px]">
               {staffState === "loading" && (
-                <p className="flex items-center justify-center gap-2 py-10 text-[15px] text-charcoal/60">
-                  <Loader2 className="h-5 w-5 animate-spin" /> {t("common.loadingStaff")}
-                </p>
+                <Spinner label={t("common.loadingStaff")} />
               )}
               {staffState === "error" && (
                 <div className="flex flex-wrap items-center justify-center gap-3 py-10 text-[15px] text-charcoal/70">
@@ -177,7 +176,7 @@ function SettingsContent() {
                   <button
                     type="button"
                     onClick={() => void loadStaff()}
-                    className="rounded-[10px] bg-accent px-4 py-[6px] text-[14px] font-bold text-white"
+                    className="btn btn-sm btn-primary"
                   >
                     {t("common.retry")}
                   </button>
@@ -190,9 +189,9 @@ function SettingsContent() {
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <div className={`min-w-0 overflow-hidden rounded-[12px] transition md:min-w-[720px] ${pickFace ? "ring-2 ring-accent/50" : ""}`}>
+                    <div className={`min-w-0 overflow-hidden rounded-[14px] border border-[var(--g-hairline)] bg-white/70 transition md:min-w-[720px] ${pickFace ? "ring-2 ring-accent/50" : ""}`}>
                     {/* head */}
-                    <div className="staff-table-grid hidden bg-[#ECE9F9] px-[20px] py-[13px] text-[14px] font-bold uppercase tracking-[0.02em] text-charcoal md:grid">
+                    <div className="staff-table-grid hidden border-b border-[var(--g-hairline)] bg-[#F6F6FB]/80 px-[18px] py-[10px] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50 md:grid">
                       <span>{t("staff.staffMemberHeader")}</span>
                       <span>{t("staff.faceStatusLabel")}</span>
                       <span className="text-end">{t("common.actions")}</span>
@@ -206,14 +205,14 @@ function SettingsContent() {
                       {shown.map((m) => (
                         <li
                           key={m.id}
-                          className="staff-table-grid border-t border-[#EEF0F6] bg-white px-[20px] py-[16px] first:border-t-0"
+                          className="staff-table-grid border-t border-[var(--g-hairline)] px-[18px] py-[13px] transition-colors duration-150 first:border-t-0 hover:bg-white/90"
                         >
                           {/* member */}
                           <span className="flex min-w-0 items-center gap-[14px]">
-                            <span className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-[#ECE9F9] text-charcoal">
-                              <UserRound className="h-[24px] w-[24px]" strokeWidth={2} />
+                            <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#EEF0F8] to-[#E1E4F0] text-charcoal/60 ring-1 ring-inset ring-white/80">
+                              <UserRound className="h-[19px] w-[19px]" strokeWidth={2} />
                             </span>
-                            <span className="truncate text-[19px] font-bold text-charcoal">{m.name}</span>
+                            <span className="truncate text-[15.5px] font-semibold text-charcoal">{m.name}</span>
                           </span>
                           {/* status */}
                           <span>
@@ -221,13 +220,13 @@ function SettingsContent() {
                               {t("staff.faceStatusLabel")}
                             </span>
                             {m.hasFace ? (
-                              <span className="inline-flex items-center gap-[8px] rounded-full bg-[#DDF5E5] px-[14px] py-[7px] text-[15px] font-semibold text-[#15803D]">
-                                <CircleCheck className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                              <span className="inline-flex items-center gap-[6px] rounded-full bg-[#E3F6EA] px-[10px] py-[4px] text-[13px] font-semibold text-[#13773A] ring-1 ring-inset ring-[#15803D]/15">
+                                <CircleCheck className="h-[15px] w-[15px]" strokeWidth={2.2} />
                                 {t("statuses.faceRegistered")}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-[8px] rounded-full bg-[#FDEBC8] px-[14px] py-[7px] text-[15px] font-semibold text-[#B45309]">
-                                <CircleAlert className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                              <span className="inline-flex items-center gap-[6px] rounded-full bg-[#FDF0D5] px-[10px] py-[4px] text-[13px] font-semibold text-[#9A4A07] ring-1 ring-inset ring-[#B45309]/15">
+                                <CircleAlert className="h-[15px] w-[15px]" strokeWidth={2.2} />
                                 {t("statuses.notRegistered")}
                               </span>
                             )}
@@ -237,13 +236,13 @@ function SettingsContent() {
                             <span className="mb-[4px] block text-[13px] font-bold uppercase tracking-[0.02em] text-charcoal/60 md:hidden">
                               {t("common.actions")}
                             </span>
-                            <span className="flex items-center gap-[12px] md:justify-end">
+                            <span className="flex items-center gap-[8px] md:justify-end">
                               <button
                                 type="button"
                                 onClick={() => setRegistering({ id: m.id, name: m.name })}
-                                className="flex h-[46px] items-center gap-[9px] rounded-[12px] border border-accent/50 bg-white px-[18px] text-[16px] font-bold text-accent transition hover:bg-accent-soft active:scale-[0.98]"
+                                className="btn btn-md btn-secondary text-[#5B3FD1]"
                               >
-                                <UserRoundPlus className="h-[19px] w-[19px]" strokeWidth={2.2} />
+                                <UserRoundPlus className="h-[16px] w-[16px]" strokeWidth={2.2} />
                                 {t("staff.registerFace")}
                               </button>
                               <button
@@ -254,9 +253,9 @@ function SettingsContent() {
                                   setRemoveError(null);
                                   setRemoving(m);
                                 }}
-                                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[12px] border border-[#F3C2C2] bg-[#FDEEEE] text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95"
+                                className="btn btn-md btn-danger-soft w-[40px] shrink-0 px-0"
                               >
-                                <Trash2 className="h-[19px] w-[19px]" strokeWidth={2.2} />
+                                <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
                               </button>
                             </span>
                           </span>
@@ -269,31 +268,31 @@ function SettingsContent() {
             </div>
 
             {/* Info */}
-            <p className="mt-[20px] flex items-start gap-[10px] text-[16px] leading-relaxed text-charcoal">
-              <Info className="mt-[4px] h-[19px] w-[19px] shrink-0 text-charcoal/70" strokeWidth={2} />
+            <p className="mt-[16px] flex items-start gap-[8px] text-[13.5px] leading-relaxed text-charcoal/55">
+              <Info className="mt-[3px] h-[15px] w-[15px] shrink-0" strokeWidth={2} />
               <span>{t("dashboard.faceRegistrationInfo")}</span>
             </p>
           </div>
         </section>
 
         {/* Security */}
-        <section className="mt-[26px] flex flex-col gap-[16px] rounded-[20px] border border-[#E7E9F1] bg-white p-[20px] shadow-[0_2px_10px_rgba(20,26,46,0.05)] sm:flex-row sm:items-center sm:justify-between md:p-[24px]">
-          <div className="flex items-center gap-[16px]">
-            <span className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-[16px] bg-accent-soft text-accent">
-              <ShieldCheck className="h-[30px] w-[30px]" strokeWidth={2.1} />
+        <section className="surface mt-[18px] flex flex-col gap-[16px] p-[18px] sm:flex-row sm:items-center sm:justify-between md:p-[22px]">
+          <div className="flex items-center gap-[14px]">
+            <span className="icon-tile h-[42px] w-[42px]">
+              <ShieldCheck className="h-[20px] w-[20px]" strokeWidth={2.1} />
             </span>
             <div>
-              <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">{t("dashboard.security")}</h2>
-              <p className="mt-[2px] text-[16px] text-charcoal/70">
+              <h2 className="text-[18px] font-bold tracking-[-0.015em] text-charcoal">{t("dashboard.security")}</h2>
+              <p className="mt-[2px] text-[14px] text-charcoal/55">
                 {t("dashboard.updatePasswordHelp")}
               </p>
             </div>
           </div>
           <Link
             href="/admin/change-password"
-            className="flex h-[52px] shrink-0 items-center justify-center gap-[10px] rounded-[12px] border border-accent/50 bg-white px-[24px] text-[16px] font-bold text-accent transition hover:bg-accent-soft active:scale-[0.98]"
+            className="btn btn-lg btn-secondary shrink-0"
           >
-            <KeyRound className="h-[19px] w-[19px]" strokeWidth={2.2} />
+            <KeyRound className="h-[17px] w-[17px] text-accent" strokeWidth={2.2} />
             {t("dashboard.changePasswordAction")}
           </Link>
         </section>
@@ -305,22 +304,22 @@ function SettingsContent() {
           role="dialog"
           aria-modal="true"
           aria-label={t("staff.removeStaffAria")}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-[24px] backdrop-blur-sm"
+          className="anim-fade fixed inset-0 z-[70] flex items-center justify-center bg-[#14182E]/35 p-[14px] backdrop-blur-[6px] sm:p-[24px]"
         >
-          <div className="w-full max-w-[420px] rounded-[24px] bg-white p-[24px] shadow-[0_16px_50px_rgba(20,26,46,0.30)]">
+          <div className="glass-pop anim-dialog bg-white/95 w-full max-w-[420px] rounded-[22px] p-[22px]">
             <div className="flex items-center justify-between">
-              <h2 className="text-[20px] font-bold text-charcoal">{t("staff.removeStaffTitle")}</h2>
+              <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">{t("staff.removeStaffTitle")}</h2>
               <button
                 type="button"
                 aria-label={t("common.close")}
                 disabled={removeBusy}
                 onClick={() => setRemoving(null)}
-                className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
               >
-                <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
+                <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
               </button>
             </div>
-            <p className="mt-[14px] text-[16px] leading-relaxed text-charcoal">
+            <p className="mt-[14px] text-[15px] leading-relaxed text-charcoal">
               {tn("staff.removeNameQuestion", { name: <span className="font-bold">{removing.name}</span> })}
             </p>
             <p className="mt-[8px] text-[14px] leading-relaxed text-charcoal/60">
@@ -334,7 +333,7 @@ function SettingsContent() {
                 type="button"
                 disabled={removeBusy}
                 onClick={() => setRemoving(null)}
-                className="h-[48px] flex-1 rounded-full border border-[#D8DCE8] bg-white text-[15px] font-bold text-charcoal transition active:scale-[0.98] disabled:opacity-50"
+                className="btn btn-lg btn-secondary flex-1"
               >
                 {t("common.cancel")}
               </button>
@@ -356,7 +355,7 @@ function SettingsContent() {
                   setRemoving(null);
                   void loadStaff();
                 }}
-                className="flex h-[48px] flex-1 items-center justify-center gap-[8px] rounded-full bg-[#E5231B] text-[15px] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
+                className="btn btn-lg btn-danger flex-1"
               >
                 {removeBusy ? (
                   <Loader2 className="h-[18px] w-[18px] animate-spin" />

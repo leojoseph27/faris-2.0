@@ -165,23 +165,17 @@ export default function SuperStaffPage() {
       width: "minmax(0,1.5fr)",
       render: (m) => (
         <span className="block min-w-0">
+          {/* The dropdown already names the current department; a badge is
+              only needed for the states it cannot show. */}
           {m.departmentStatus === "archived" ? (
-            <Badge tone="error">{t("statuses.departmentDeletedBadge")}</Badge>
-          ) : (
-            <Badge tone={m.departmentName ? "neutral" : "warning"}>
-              {m.departmentName ?? t("statuses.noDepartment")}
-            </Badge>
-          )}
-          <span className="mt-[4px] block text-[13px] leading-snug text-charcoal/60">
-            {adminsByDept.get(m.departmentId ?? -1)?.length
-              ? t("staff.managedBy", {
-                  emails: adminsByDept
-                    .get(m.departmentId ?? -1)!
-                    .map((a) => a.email)
-                    .join(", "),
-                })
-              : t("statuses.noAdminAssigned")}
-          </span>
+            <span className="mb-[6px] block">
+              <Badge tone="error">{t("statuses.departmentDeletedBadge")}</Badge>
+            </span>
+          ) : !m.departmentName ? (
+            <span className="mb-[6px] block">
+              <Badge tone="warning">{t("statuses.noDepartment")}</Badge>
+            </span>
+          ) : null}
           <select
             aria-label={t("staff.departmentForStaff", { name: m.name })}
             data-testid={`staff-department-${m.id}`}
@@ -190,7 +184,7 @@ export default function SuperStaffPage() {
               const to = activeDepartments.find((d) => d.id === Number(e.target.value));
               if (to) setMoving({ member: m, to });
             }}
-            className={`${selectClass} mt-[8px] h-[42px] text-[14px] font-semibold`}
+            className={`${selectClass} h-[38px] max-w-[300px] text-[14px] font-semibold`}
           >
             {/* The placeholder stays selectable so a member of a deleted
                 department is shown as such, not as being in the first one. */}
@@ -205,6 +199,16 @@ export default function SuperStaffPage() {
               </option>
             ))}
           </select>
+          <span className="mt-[6px] block truncate text-[12.5px] leading-snug text-charcoal/50">
+            {adminsByDept.get(m.departmentId ?? -1)?.length
+              ? t("staff.managedBy", {
+                  emails: adminsByDept
+                    .get(m.departmentId ?? -1)!
+                    .map((a) => a.email)
+                    .join(", "),
+                })
+              : t("statuses.noAdminAssigned")}
+          </span>
         </span>
       ),
     },
@@ -228,13 +232,14 @@ export default function SuperStaffPage() {
     {
       key: "actions",
       header: t("common.actions"),
+      numeric: true,
       width: "230px",
       render: (m) => (
         <span className="flex flex-wrap items-center gap-[8px] md:justify-end">
           <button
             type="button"
             onClick={() => setRegistering({ id: m.id, name: m.name })}
-            className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-accent/50 bg-white px-[13px] text-[14px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
+            className="btn btn-sm btn-secondary text-[#5B3FD1]"
           >
             <UserRoundPlus className="h-[16px] w-[16px]" strokeWidth={2.2} />
             {t("staff.registerFace")}
@@ -244,7 +249,7 @@ export default function SuperStaffPage() {
             aria-label={t("staff.removeStaffAria")}
             title={t("staff.removeStaffAria")}
             onClick={() => setRemoving(m)}
-            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95"
+            className="btn btn-sm btn-danger-soft w-[34px] shrink-0 px-0"
           >
             <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
           </button>
@@ -254,9 +259,9 @@ export default function SuperStaffPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <PageHeader crumb={t("navigation.staff")} title={t("dashboard.staffManagementTitle")} />
 
         {message && (
@@ -280,7 +285,7 @@ export default function SuperStaffPage() {
                 : t("staff.allDepartments")
             }
             action={
-              <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
+              <span className="flex items-center gap-[8px] rounded-full border border-[var(--g-hairline)] bg-[var(--g-surface-inset)] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
                 <Users className="h-[17px] w-[17px]" strokeWidth={2.2} />
                 {staff.length}
               </span>
@@ -288,7 +293,7 @@ export default function SuperStaffPage() {
           >
             {/* Search + register */}
             <div className="flex flex-col gap-[14px] lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex h-[52px] w-full items-center gap-[12px] rounded-[12px] border border-[#E4E6F0] bg-white px-[18px] lg:max-w-[560px]">
+              <div className="flex h-[52px] w-full items-center gap-[12px] rounded-[12px] border border-[var(--g-line)] bg-white px-[18px] lg:max-w-[560px]">
                 <Search className="h-[20px] w-[20px] shrink-0 text-charcoal/55" strokeWidth={2.2} />
                 <input
                   value={query}

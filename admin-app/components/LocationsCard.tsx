@@ -77,10 +77,10 @@ export default function LocationsCard({
 }) {
   const { t } = useAdminI18n();
   return (
-    <div className="rounded-[20px] border border-[#E7E9F1] bg-white p-[18px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+    <div className="surface p-[18px]">
       <div className="flex items-center gap-[10px]">
-        <MapPin className="h-[22px] w-[22px] text-charcoal" strokeWidth={2} />
-        <h2 className="text-[20px] font-bold text-charcoal">{t("checkins.locations")}</h2>
+        <span className="icon-tile h-[32px] w-[32px] rounded-[9px]"><MapPin className="h-[16px] w-[16px]" strokeWidth={2.1} /></span>
+        <h2 className="text-[17px] font-bold tracking-[-0.015em] text-charcoal">{t("checkins.locations")}</h2>
       </div>
 
       <div className="mt-[12px] flex flex-col gap-[14px] xl:flex-row">

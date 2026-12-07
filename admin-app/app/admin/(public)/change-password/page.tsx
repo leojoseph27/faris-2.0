@@ -60,13 +60,12 @@ export default function AdminChangePasswordPage() {
     }
   }
 
-  const inputClass =
-    "h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 text-[15px] text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40";
+  const inputClass = "field h-[46px]";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#F7F8FF] to-[#EDF1FF] px-5 py-8">
+    <main className="flex min-h-screen items-center justify-center px-5 py-8">
       <div className="w-full max-w-[420px]">
-      <div className="rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(20,26,46,0.15)]">
+      <div className="glass-pop anim-dialog rounded-[24px] p-7">
         <h1 className="text-center text-[22px] font-bold text-charcoal">
           {t("authentication.changeYourPassword")}
         </h1>
@@ -130,7 +129,7 @@ export default function AdminChangePasswordPage() {
           </div>
 
           {error && (
-            <p className="rounded-xl bg-[#FFEBEB] px-4 py-2.5 text-center text-[13px] font-semibold text-[#D93025]">
+            <p role="alert" className="anim-notice rounded-[12px] border border-[#C21C12]/15 bg-[#FFEEEE]/90 px-4 py-2.5 text-center text-[13px] font-semibold text-[#B42318]">
               {error}
             </p>
           )}
@@ -138,7 +137,7 @@ export default function AdminChangePasswordPage() {
           <button
             type="submit"
             disabled={busy}
-            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-bold text-white shadow-[0_10px_26px_rgba(124,92,255,0.35)] transition active:scale-[0.98] disabled:opacity-60"
+            className="btn btn-lg btn-primary w-full"
           >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
             {t("common.saveChanges")}

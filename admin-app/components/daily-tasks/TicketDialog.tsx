@@ -304,7 +304,7 @@ export default function TicketDialog({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("tasks.whatHasToBeDone")}
-            className="min-h-[92px] w-full resize-y rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] py-[12px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="min-h-[92px] w-full resize-y rounded-[12px] border border-[var(--g-line)] bg-white px-[14px] py-[12px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </Field>
 

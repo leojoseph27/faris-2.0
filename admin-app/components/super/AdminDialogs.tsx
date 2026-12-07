@@ -345,7 +345,7 @@ export function ResetPasswordDialog({
           </p>
           <PasswordChoice mode={mode} setMode={setMode} value={password} setValue={setPassword} />
           {error && <Notice tone="error">{error}</Notice>}
-          <p className="flex items-start gap-[10px] rounded-[12px] bg-[#F7F8FC] p-[12px] text-[13px] leading-relaxed text-charcoal/65">
+          <p className="flex items-start gap-[10px] rounded-[12px] bg-[var(--g-surface-inset)] p-[12px] text-[13px] leading-relaxed text-charcoal/65">
             <KeyRound className="mt-[2px] h-[16px] w-[16px] shrink-0" strokeWidth={2.1} />
             <span>{t("admins.resetNote")}</span>
           </p>

@@ -17,14 +17,17 @@ import { useAdminI18n } from "@/components/AdminI18nProvider";
 export default function DepartmentFilter() {
   const { departments, departmentsState, departmentFilter, filterReady, setDepartmentFilter } =
     useAdminShell();
-  const { t, rtl } = useAdminI18n();
+  const { t } = useAdminI18n();
 
   const active = departments.filter((d) => d.status === "active");
   const archived = departments.filter((d) => d.status === "archived");
 
   return (
-    <label className="flex h-[38px] shrink-0 items-center gap-[8px] rounded-[10px] border border-white/20 bg-white/10 ps-[12px] pe-[6px] text-white transition focus-within:border-white/50">
-      <Building2 className="h-[16px] w-[16px] shrink-0 text-white/75" strokeWidth={2} />
+    <label className="relative flex h-[38px] min-w-0 shrink items-center">
+      <Building2
+        className="pointer-events-none absolute start-[11px] h-[15px] w-[15px] text-charcoal/50"
+        strokeWidth={2.1}
+      />
       <span className="sr-only">{t("filters.filterByDepartment")}</span>
       <select
         aria-label={t("filters.filterByDepartment")}
@@ -35,13 +38,7 @@ export default function DepartmentFilter() {
           const v = e.target.value;
           setDepartmentFilter(v === "all" ? null : Number(v));
         }}
-        className="h-full min-w-0 max-w-[240px] cursor-pointer appearance-none bg-transparent pe-[18px] text-[14px] font-semibold text-white focus:outline-none disabled:cursor-default disabled:text-white/60"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: rtl ? "left 4px center" : "right 4px center",
-        }}
+        className="field h-[38px] w-full max-w-[240px] rounded-[11px] ps-[32px] text-[13.5px] font-semibold"
       >
         <option value="all" className="text-charcoal">
           {t("staff.allDepartmentsTitle")}

@@ -61,13 +61,13 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#F7F8FF] to-[#EDF1FF] px-5">
-      <div className="w-full max-w-[400px] rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(20,26,46,0.15)]">
+    <main className="flex min-h-screen items-center justify-center px-5 py-10">
+      <div className="glass-pop anim-dialog w-full max-w-[400px] rounded-[24px] p-7">
         <div className="mb-3 flex justify-end">
           <AdminLanguageToggle />
         </div>
         <div className="flex items-center justify-center gap-2">
-          <ShieldCheck className="h-7 w-7 text-accent" strokeWidth={2} />
+          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-gradient-to-b from-[#8A6DFF] to-[#6A4BE6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(106,75,230,0.6)]"><ShieldCheck className="h-[18px] w-[18px]" strokeWidth={2.2} /></span>
           <span className="text-[20px] font-bold text-charcoal">{t("navigation.brandName")}</span>
         </div>
         <h1 className="mt-5 text-center text-[22px] font-bold text-charcoal">
@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@example.com"
-              className="h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
+              className="field h-[46px]"
             />
           </div>
 
@@ -110,7 +110,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t("authentication.enterPassword")}
-                className="h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 pe-12 text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
+                className="field h-[46px] pe-12"
               />
               <button
                 type="button"
@@ -128,7 +128,7 @@ export default function AdminLoginPage() {
           </div>
 
           {error && (
-            <p className="rounded-xl bg-[#FFEBEB] px-4 py-2.5 text-center text-[13px] font-semibold text-[#D93025]">
+            <p role="alert" className="anim-notice rounded-[12px] border border-[#C21C12]/15 bg-[#FFEEEE]/90 px-4 py-2.5 text-center text-[13px] font-semibold text-[#B42318]">
               {error}
             </p>
           )}
@@ -136,7 +136,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-bold text-white shadow-[0_10px_26px_rgba(124,92,255,0.35)] transition active:scale-[0.98] disabled:opacity-60"
+            className="btn btn-lg btn-primary w-full"
           >
             {busy ? (
               <Loader2 className="h-5 w-5 animate-spin" />

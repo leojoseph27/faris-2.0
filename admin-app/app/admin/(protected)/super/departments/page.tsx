@@ -47,12 +47,12 @@ const columns = (t: AdminT): Column<Department>[] => [
     width: "minmax(0,1.8fr)",
     render: (d) => (
       <span className="block min-w-0">
-        <span data-testid={`department-row-${d.id}`} className="block truncate text-[17px] font-bold text-charcoal">
+        <span data-testid={`department-row-${d.id}`} className="block break-words text-[15.5px] font-semibold text-charcoal">
           {d.name}
         </span>
         {d.description && (
-          <span dir="auto" className="mt-[2px] line-clamp-2 text-[14px] leading-snug text-charcoal/55">
-            {d.description}
+          <span className="mt-[2px] line-clamp-2 text-[14px] leading-snug text-charcoal/55">
+            <bdi>{d.description}</bdi>
           </span>
         )}
       </span>
@@ -96,13 +96,14 @@ const columns = (t: AdminT): Column<Department>[] => [
 const actions = (t: AdminT, onEdit: (d: Department) => void, onDelete: (d: Department) => void): Column<Department> => ({
   key: "actions",
   header: t("common.actions"),
+  numeric: true,
   width: "215px",
   render: (d) => (
     <span className="flex items-center gap-[8px] md:justify-end">
       <button
         type="button"
         onClick={() => onEdit(d)}
-        className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-[#D8DCE8] bg-white px-[13px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC] active:scale-95"
+        className="btn btn-sm btn-secondary"
       >
         <Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />
         {t("common.edit")}
@@ -112,7 +113,7 @@ const actions = (t: AdminT, onEdit: (d: Department) => void, onDelete: (d: Depar
         aria-label={t("departments.deleteNameAria", { name: d.name })}
         data-testid={`delete-department-${d.id}`}
         onClick={() => onDelete(d)}
-        className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-[#F3C2C2] bg-[#FDEEEE] px-[13px] text-[14px] font-bold text-[#C21C12] transition hover:bg-[#FBDCDC] active:scale-95"
+        className="btn btn-sm btn-danger-soft"
       >
         <Trash2 className="h-[15px] w-[15px]" strokeWidth={2.2} />
         {t("common.delete")}
@@ -167,7 +168,7 @@ const archivedActions = (
       <button
         type="button"
         onClick={() => onViewReports(d)}
-        className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-accent/50 bg-white px-[13px] text-[14px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
+        className="btn btn-sm btn-secondary text-[#5B3FD1]"
       >
         <History className="h-[15px] w-[15px]" strokeWidth={2.2} />
         {t("common.viewReports")}
@@ -175,7 +176,7 @@ const archivedActions = (
       <button
         type="button"
         onClick={() => onRestore(d)}
-        className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-[#D8DCE8] bg-white px-[13px] text-[14px] font-bold text-charcoal transition hover:bg-[#F7F8FC] active:scale-95"
+        className="btn btn-sm btn-secondary"
       >
         <RotateCcw className="h-[15px] w-[15px]" strokeWidth={2.2} />
         {t("common.restore")}
@@ -242,9 +243,9 @@ export default function SuperDepartmentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F5FB]">
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <PageHeader
           crumb={t("navigation.departments")}
           title={t("dashboard.departmentManagementTitle")}
@@ -271,7 +272,7 @@ export default function SuperDepartmentsPage() {
             title={t("navigation.departments")}
             subtitle={active.length ? t("dashboard.activeCount", { count: active.length }) : undefined}
             action={
-              <span className="flex items-center gap-[8px] rounded-full border border-[#E7E9F1] bg-[#F7F8FC] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
+              <span className="flex items-center gap-[8px] rounded-full border border-[var(--g-hairline)] bg-[var(--g-surface-inset)] px-[16px] py-[7px] text-[15px] font-semibold text-charcoal">
                 <Building2 className="h-[17px] w-[17px]" strokeWidth={2.2} />
                 {active.length}
               </span>

@@ -42,12 +42,12 @@ const LABEL_KEYS: Record<TaskStatus, string> = {
 
 /** Muted chips in the app's palette — soft backgrounds, dark readable text. */
 const STYLES: Record<TaskStatus, string> = {
-  scheduled: "bg-[#EEF0F6] text-charcoal/70",
-  in_progress: "bg-[#E3EEFB] text-[#1D5FBF]",
-  completed: "bg-[#E5F5EC] text-[#1B7A46]",
-  delayed: "bg-[#FDEBC8] text-[#B45309]",
-  overdue: "bg-[#FDEEEE] text-[#B42318]",
-  cancelled: "bg-[#F1F1F4] text-charcoal/50",
+  scheduled: "bg-[#14182E]/[0.055] text-charcoal/70 ring-[#14182E]/[0.06]",
+  in_progress: "bg-[#E6EFFC] text-[#1D5FBF] ring-[#1D5FBF]/15",
+  completed: "bg-[#E3F6EA] text-[#13773A] ring-[#15803D]/15",
+  delayed: "bg-[#FDF0D5] text-[#9A4A07] ring-[#B45309]/15",
+  overdue: "bg-[#FDECEC] text-[#B42318] ring-[#C21C12]/15",
+  cancelled: "bg-[#14182E]/[0.04] text-charcoal/50 ring-[#14182E]/[0.05]",
 };
 
 export default function TaskStatusBadge({ status }: { status: TaskStatus }) {
@@ -55,7 +55,7 @@ export default function TaskStatusBadge({ status }: { status: TaskStatus }) {
   return (
     <span
       data-testid={`task-status-${status}`}
-      className={`inline-flex shrink-0 items-center gap-[5px] rounded-full px-[10px] py-[2px] text-[12px] font-bold ${STYLES[status]}`}
+      className={`inline-flex shrink-0 items-center gap-[5px] rounded-full px-[9px] py-[2px] text-[12px] font-semibold ring-1 ring-inset ${STYLES[status]}`}
     >
       {t(LABEL_KEYS[status])}
     </span>

@@ -144,7 +144,7 @@ export default function StaffSelect({
           role="listbox"
           aria-label={t("checkins.staffMembersAria")}
           data-testid="ticket-staff-list"
-          className="absolute inset-x-0 z-[65] mt-[6px] max-h-[260px] overflow-y-auto rounded-[14px] border border-[#E4E6F0] bg-white py-[6px] shadow-[0_18px_50px_rgba(20,26,46,0.18)]"
+          className="absolute inset-x-0 z-[65] mt-[6px] max-h-[260px] overflow-y-auto rounded-[14px] border border-[var(--g-line)] bg-white py-[6px] shadow-[0_18px_50px_rgba(20,26,46,0.18)]"
         >
           {shown.length === 0 ? (
             <li className="px-[16px] py-[12px] text-[14px] text-charcoal/55">

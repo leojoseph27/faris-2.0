@@ -65,7 +65,7 @@ export default function AudioItem({ rec }: { rec: AudioRecording }) {
   }
 
   return (
-    <div className="flex items-center gap-[14px] rounded-[16px] border border-[#E7E9F1] bg-[#FBFBFE] px-[14px] py-[10px]">
+    <div className="flex items-center gap-[14px] rounded-[16px] border border-[var(--g-hairline)] bg-[#FBFBFE] px-[14px] py-[10px]">
       <button
         type="button"
         aria-label={playing ? t("media.pause") : t("media.play")}

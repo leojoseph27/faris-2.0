@@ -36,10 +36,10 @@ export default function TranscriptionsView({
 }) {
   const { t } = useAdminI18n();
   return (
-    <div className="rounded-[20px] border border-[#E7E9F1] bg-white px-[18px] py-[16px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+    <div className="surface px-[18px] py-[16px]">
       <div className="flex items-center gap-[10px]">
-        <Sparkles className="h-[22px] w-[22px] text-accent" strokeWidth={2} />
-        <h2 className="text-[20px] font-bold text-accent">{t("transcriptions.audioLogs")}</h2>
+        <span className="icon-tile h-[32px] w-[32px] rounded-[9px]"><Sparkles className="h-[16px] w-[16px]" strokeWidth={2.1} /></span>
+        <h2 className="text-[17px] font-bold tracking-[-0.015em] text-charcoal">{t("transcriptions.audioLogs")}</h2>
       </div>
       <p className="mt-[2px] text-[13px] text-charcoal/50">
         {t("transcriptions.perRecordingSubtitle")}
@@ -148,7 +148,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
   const isMock = processing?.mock;
 
   return (
-    <div className="mb-6 last:mb-0 border-b border-[#F0F2F8] pb-5 last:border-b-0 last:pb-0">
+    <div className="mb-6 last:mb-0 border-b border-[var(--g-hairline)] pb-5 last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-[8px]">
         <p className="text-[16px] font-bold text-charcoal">
           {audioName(rec.name, t)} —{" "}
@@ -183,7 +183,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
               type="button"
               onClick={process}
               disabled={starting}
-              className="flex items-center gap-[5px] rounded-full border border-[#E7E9F1] px-[10px] py-[3px] text-[12px] font-semibold text-accent transition hover:bg-[#F4F1FF] disabled:opacity-50"
+              className="flex items-center gap-[5px] rounded-full border border-[var(--g-hairline)] px-[10px] py-[3px] text-[12px] font-semibold text-accent transition hover:bg-[#F4F1FF] disabled:opacity-50"
             >
               <RotateCcw className="h-[13px] w-[13px]" /> {t("common.retry")}
             </button>
@@ -215,7 +215,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
         type="button"
         onClick={() => setOrigOpen((o) => !o)}
         aria-expanded={origOpen}
-        className="mt-2 flex items-center gap-[6px] rounded-full border border-[#E7E9F1] px-[12px] py-[5px] text-[13px] font-semibold text-accent transition hover:bg-[#F4F1FF]"
+        className="mt-2 flex items-center gap-[6px] rounded-full border border-[var(--g-hairline)] px-[12px] py-[5px] text-[13px] font-semibold text-accent transition hover:bg-[#F4F1FF]"
       >
         <FileText className="h-[13px] w-[13px]" />
         {origOpen ? t("transcriptions.hideOriginalTranscription") : t("transcriptions.viewOriginalTranscription")}
@@ -225,7 +225,7 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
           <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide text-charcoal/45">
             {t("transcriptions.originalTranscription")}
           </p>
-          <p dir="auto" className="mt-[2px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
+          <p dir="auto" className="mt-[2px] rounded-[10px] bg-[var(--g-surface-inset)] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
             {rec.originalTranscript || "—"}
           </p>
         </>
@@ -237,31 +237,31 @@ function RecordingCard({ rec }: { rec: AudioRecording }) {
         <p className="text-[13px] font-semibold uppercase tracking-wide text-charcoal/45">
           {t("transcriptions.translation")}
         </p>
-        <div className="flex overflow-hidden rounded-full border border-[#E7E9F1] text-[12px] font-bold">
+        <div className="segmented">
           <button
             type="button"
             onClick={() => setTransView("en")}
-            className={`px-[12px] py-[4px] ${transView === "en" ? "bg-accent text-white" : "text-charcoal/60"}`}
+            aria-pressed={transView === "en"}
           >
             {t("aiReport.englishUk")}
           </button>
           <button
             type="button"
             onClick={() => setTransView("ar")}
-            className={`px-[12px] py-[4px] ${transView === "ar" ? "bg-accent text-white" : "text-charcoal/60"}`}
+            aria-pressed={transView === "ar"}
           >
             {t("aiReport.arabicLanguage")}
           </button>
         </div>
       </div>
       {transView === "en" ? (
-        <p dir={rec.transcriptEn ? "ltr" : undefined} className="mt-[6px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
+        <p dir={rec.transcriptEn ? "ltr" : undefined} className="mt-[6px] rounded-[10px] bg-[var(--g-surface-inset)] p-[10px] text-start text-[14px] leading-relaxed text-charcoal/80">
           {rec.transcriptEn || t("transcriptions.englishTranslationPending")}
         </p>
       ) : rec.transcriptAr ? (
         <p
           dir="rtl"
-          className="mt-[6px] rounded-[10px] bg-[#F7F8FC] p-[10px] text-[14px] leading-loose text-charcoal/80"
+          className="mt-[6px] rounded-[10px] bg-[var(--g-surface-inset)] p-[10px] text-[14px] leading-loose text-charcoal/80"
         >
           {rec.transcriptAr}
         </p>

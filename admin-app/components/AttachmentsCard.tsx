@@ -26,29 +26,25 @@ export default function AttachmentsCard({
   const [preview, setPreview] = useState<MediaItem | null>(null);
 
   return (
-    <div className="rounded-[20px] border border-[#E7E9F1] bg-white p-[18px] shadow-[0_2px_10px_rgba(20,26,46,0.05)]">
+    <div className="surface p-[18px]">
       <div className="flex items-center gap-[10px]">
-        <ImageIcon className="h-[22px] w-[22px] text-charcoal" strokeWidth={2} />
-        <h2 className="text-[20px] font-bold text-charcoal">{t("media.attachments")}</h2>
+        <span className="icon-tile h-[32px] w-[32px] rounded-[9px]"><ImageIcon className="h-[16px] w-[16px]" strokeWidth={2.1} /></span>
+        <h2 className="text-[17px] font-bold tracking-[-0.015em] text-charcoal">{t("media.attachments")}</h2>
       </div>
 
       {/* Tabs */}
-      <div className="mt-[14px] grid grid-cols-2 overflow-hidden rounded-full border border-[#E7E9F1] text-[15px] font-semibold">
+      <div className="segmented mt-[14px] grid w-full grid-cols-2">
         <button
           type="button"
           onClick={() => setTab("media")}
-          className={`py-[10px] transition ${
-            tab === "media" ? "bg-accent-soft font-bold text-accent" : "text-charcoal/60"
-          }`}
+          aria-pressed={tab === "media"}
         >
           {t("transcriptions.photosVideos")} ({media.length})
         </button>
         <button
           type="button"
           onClick={() => setTab("audio")}
-          className={`py-[10px] transition ${
-            tab === "audio" ? "bg-accent-soft font-bold text-accent" : "text-charcoal/60"
-          }`}
+          aria-pressed={tab === "audio"}
         >
           {t("transcriptions.audioRecordings")} ({audio.length})
         </button>

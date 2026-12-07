@@ -6,10 +6,10 @@ import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { durationLabel, elapsedLabel } from "@/lib/tickets";
 
 /**
- * Small building blocks for the Superadmin console. Everything here is
- * drawn from the existing FARIS admin design system (navy header, violet
- * accent, charcoal text, 20px white cards, pill buttons) so the console
- * reads as part of the same product as the Department Admin dashboard.
+ * Building blocks shared by the Admin and Super Admin portals. They draw
+ * on the glass design system in app/globals.css (surface, glass-pop, btn,
+ * field, segmented, skeleton, anim-*) so every page uses one set of
+ * surfaces, controls and transitions.
  */
 
 const ICON = "h-[17px] w-[17px]";
@@ -20,11 +20,14 @@ const ICON = "h-[17px] w-[17px]";
 
 export function PageHeader({
   crumb,
+  crumbRoot,
   title,
   subtitle,
   action,
 }: {
   crumb: string;
+  /** First breadcrumb segment; defaults to "Superadmin". */
+  crumbRoot?: string;
   title: string;
   /** Optional explanatory line under the title; omitted on pages that need none. */
   subtitle?: ReactNode;
@@ -35,24 +38,24 @@ export function PageHeader({
     <>
       <nav
         aria-label={t("navigation.breadcrumb")}
-        className="flex flex-wrap items-center gap-[8px] text-[15px] text-charcoal"
+        className="flex flex-wrap items-center gap-[6px] text-[13px] font-medium text-charcoal/50"
       >
-        <span>{t("navigation.superadminBreadcrumb")}</span>
-        <span className="text-charcoal/40">/</span>
-        <span className="text-charcoal/60">{crumb}</span>
+        <span>{crumbRoot ?? t("navigation.superadminBreadcrumb")}</span>
+        <span aria-hidden="true" className="text-charcoal/30">/</span>
+        <span className="text-charcoal/70">{crumb}</span>
       </nav>
-      <div className="mt-[8px] flex flex-col gap-[14px] md:flex-row md:items-end md:justify-between">
+      <div className="mt-[6px] flex flex-col gap-[14px] md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[28px] font-bold tracking-[-0.01em] text-charcoal md:text-[34px]">
+          <h1 className="text-[26px] font-bold leading-tight tracking-[-0.022em] text-charcoal md:text-[30px]">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-[4px] max-w-[860px] text-[16px] leading-relaxed text-charcoal/75">
+            <p className="mt-[6px] max-w-[760px] text-[15px] leading-relaxed text-charcoal/60">
               {subtitle}
             </p>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="flex shrink-0 flex-wrap items-center gap-[10px]">{action}</div>}
       </div>
     </>
   );
@@ -74,26 +77,20 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section
-      className={`overflow-hidden rounded-[20px] border border-[#E7E9F1] bg-white shadow-[0_2px_10px_rgba(20,26,46,0.05)] ${className}`}
-    >
-      <div className="flex flex-col gap-[14px] p-[20px] md:flex-row md:items-center md:justify-between md:p-[24px] md:pb-[18px]">
-        <div className="flex min-w-0 items-center gap-[16px]">
-          {icon && (
-            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] bg-accent-soft text-accent">
-              {icon}
-            </span>
-          )}
+    <section className={`surface overflow-hidden ${className}`}>
+      <div className="flex flex-col gap-[14px] px-[18px] pb-[14px] pt-[18px] md:flex-row md:items-center md:justify-between md:px-[22px] md:pt-[20px]">
+        <div className="flex min-w-0 items-center gap-[14px]">
+          {icon && <span className="icon-tile h-[42px] w-[42px] [&>svg]:h-[20px] [&>svg]:w-[20px]">{icon}</span>}
           <div className="min-w-0">
-            <h2 className="text-[22px] font-bold tracking-[-0.01em] text-charcoal">{title}</h2>
+            <h2 className="text-[18px] font-bold leading-snug tracking-[-0.015em] text-charcoal">{title}</h2>
             {subtitle && (
-              <p className="mt-[2px] text-[16px] leading-snug text-charcoal/70">{subtitle}</p>
+              <p className="mt-[2px] text-[14px] leading-snug text-charcoal/55">{subtitle}</p>
             )}
           </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      <div className="border-t border-[#EEF0F6] p-[20px] md:p-[24px] md:pt-[20px]">{children}</div>
+      <div className="px-[18px] pb-[18px] md:px-[22px] md:pb-[22px]">{children}</div>
     </section>
   );
 }
@@ -102,7 +99,7 @@ export function Card({
 /* Buttons, fields, notices, badges                                    */
 /* ------------------------------------------------------------------ */
 
-type Variant = "primary" | "secondary" | "danger" | "dangerOutline";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline";
 
 export function Btn({
   variant = "primary",
@@ -114,37 +111,38 @@ export function Btn({
   ...rest
 }: {
   variant?: Variant;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
   busy?: boolean;
   icon?: ReactNode;
   className?: string;
   children: ReactNode;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
-  const base = "inline-flex items-center justify-center gap-[9px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100";
-  const sizing = size === "lg" ? "h-[52px] px-[24px] text-[16px]" : "h-[42px] px-[16px] text-[14px]";
+  const sizing = size === "lg" ? "btn-lg" : size === "md" ? "btn-md" : "btn-sm";
   const variants: Record<Variant, string> = {
-    primary: "rounded-[12px] bg-accent text-white hover:bg-[#6b4be6]",
-    secondary: "rounded-[12px] border border-[#D8DCE8] bg-white text-charcoal hover:bg-[#F7F8FC]",
-    danger: "rounded-[12px] bg-[#E5231B] text-white hover:bg-[#c92017]",
-    dangerOutline:
-      "rounded-[12px] border border-[#F3C2C2] bg-[#FDEEEE] text-[#C21C12] hover:bg-[#FBDCDC]",
+    primary: "btn-primary",
+    secondary: "btn-secondary",
+    ghost: "btn-ghost",
+    danger: "btn-danger",
+    dangerOutline: "btn-danger-soft",
   };
   return (
     <button
       type="button"
       {...rest}
-      className={`${base} ${sizing} ${variants[variant]} ${className}`}
+      aria-busy={busy || undefined}
+      className={`btn ${sizing} ${variants[variant]} ${className}`}
     >
-      {busy ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : icon}
+      {busy ? <Loader2 className="h-[16px] w-[16px] animate-spin" /> : icon}
       {children}
     </button>
   );
 }
 
-export const inputClass =
-  "h-[48px] w-full rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40";
+/** Text inputs: the shared `field` style (globals.css). */
+export const inputClass = "field";
 
-export const selectClass = `${inputClass} cursor-pointer appearance-none`;
+/** Selects: `field` plus its own logical-side chevron. */
+export const selectClass = "field";
 
 export function Field({
   label,
@@ -164,7 +162,7 @@ export function Field({
   const { t } = useAdminI18n();
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-[6px] block text-[15px] font-bold text-charcoal">
+      <label htmlFor={htmlFor} className="mb-[6px] block text-[14px] font-semibold text-charcoal">
         {label}
         {/* The space keeps "optional" a separate word for assistive tech. */}
         {optional && (
@@ -176,7 +174,7 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p role="alert" className="mt-[6px] text-[13px] font-semibold text-[#B42318]">
+        <p role="alert" className="anim-fade mt-[6px] text-[13px] font-semibold text-[#B42318]">
           {error}
         </p>
       ) : (
@@ -188,16 +186,16 @@ export function Field({
 
 type Tone = "success" | "error" | "info" | "warning";
 const TONE: Record<Tone, { box: string; icon: ReactNode; label: string }> = {
-  success: { box: "bg-[#E9F9EE] text-[#15803D]", icon: <CircleCheck className={ICON} strokeWidth={2.2} />, label: "Success" },
-  error: { box: "bg-[#FFEBEB] text-[#C21C12]", icon: <CircleAlert className={ICON} strokeWidth={2.2} />, label: "Error" },
-  info: { box: "bg-accent-soft text-[#5B3FD1]", icon: <Info className={ICON} strokeWidth={2.2} />, label: "Information" },
-  warning: { box: "bg-[#FDEBC8] text-[#B45309]", icon: <CircleAlert className={ICON} strokeWidth={2.2} />, label: "Warning" },
+  success: { box: "border-[#15803D]/15 bg-[#EAF8EF]/90 text-[#15803D]", icon: <CircleCheck className={ICON} strokeWidth={2.2} />, label: "Success" },
+  error: { box: "border-[#C21C12]/15 bg-[#FFEEEE]/90 text-[#B42318]", icon: <CircleAlert className={ICON} strokeWidth={2.2} />, label: "Error" },
+  info: { box: "border-accent/15 bg-[#F1EDFF]/90 text-[#5B3FD1]", icon: <Info className={ICON} strokeWidth={2.2} />, label: "Information" },
+  warning: { box: "border-[#B45309]/15 bg-[#FFF5E1]/90 text-[#9A4A07]", icon: <CircleAlert className={ICON} strokeWidth={2.2} />, label: "Warning" },
 };
 
 export function Notice({ tone = "info", children }: { tone?: Tone; children: ReactNode }) {
   const t = TONE[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-[10px] rounded-[12px] px-[14px] py-[11px] text-[14px] font-semibold leading-relaxed ${t.box}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`anim-notice flex items-start gap-[10px] rounded-[14px] border px-[14px] py-[11px] text-[14px] font-medium leading-relaxed ${t.box}`}>
       <span className="mt-[2px] shrink-0">{t.icon}</span>
       <span className="min-w-0">{children}</span>
     </div>
@@ -207,14 +205,14 @@ export function Notice({ tone = "info", children }: { tone?: Tone; children: Rea
 /** Small pill tag. */
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | Tone; children: ReactNode }) {
   const cls: Record<string, string> = {
-    neutral: "bg-[#EEF0F6] text-charcoal/70",
-    success: "bg-[#DDF5E5] text-[#15803D]",
-    error: "bg-[#FDEEEE] text-[#C21C12]",
-    info: "bg-accent-soft text-accent",
-    warning: "bg-[#FDEBC8] text-[#B45309]",
+    neutral: "bg-[#14182E]/[0.055] text-charcoal/70 ring-[#14182E]/[0.06]",
+    success: "bg-[#E3F6EA] text-[#13773A] ring-[#15803D]/15",
+    error: "bg-[#FDECEC] text-[#B42318] ring-[#C21C12]/15",
+    info: "bg-[#EEE9FF] text-[#5B3FD1] ring-accent/15",
+    warning: "bg-[#FDF0D5] text-[#9A4A07] ring-[#B45309]/15",
   };
   return (
-    <span className={`inline-flex items-center gap-[6px] rounded-full px-[11px] py-[4px] text-[13px] font-semibold ${cls[tone]}`}>
+    <span className={`inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-[9px] py-[3px] text-[12.5px] font-semibold ring-1 ring-inset ${cls[tone]}`}>
       {children}
     </span>
   );
@@ -252,14 +250,14 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-[24px] backdrop-blur-sm"
+      className="anim-fade fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[#14182E]/35 p-[14px] backdrop-blur-[6px] sm:items-center sm:p-[24px]"
       onMouseDown={(e) => {
         if (busy || e.target !== e.currentTarget) return;
         onClose();
       }}
     >
       <div
-        className={`w-full rounded-[24px] bg-white p-[24px] shadow-[0_16px_50px_rgba(20,26,46,0.30)] md:p-[28px] ${
+        className={`glass-pop anim-dialog my-auto w-full rounded-[22px] bg-white/95 p-[20px] sm:p-[24px] ${
           wide ? "max-w-[640px]" : "max-w-[480px]"
         }`}
       >
@@ -281,15 +279,15 @@ export function ModalHeader({
   const { t } = useAdminI18n();
   return (
     <div className="flex items-center justify-between gap-[12px]">
-      <h2 className="text-[22px] font-bold leading-snug text-charcoal">{title}</h2>
+      <h2 className="text-[19px] font-bold leading-snug tracking-[-0.015em] text-charcoal">{title}</h2>
       <button
         type="button"
         aria-label={t("common.close")}
         onClick={onClose}
         disabled={busy}
-        className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] text-charcoal/60 transition hover:border-[#c9cdda] disabled:opacity-40"
+        className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
       >
-        <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
+        <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
       </button>
     </div>
   );
@@ -311,7 +309,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
           /* clipboard unavailable — the value is still selectable */
         }
       }}
-      className="h-[36px] shrink-0 rounded-[10px] border border-accent/50 bg-white px-[12px] text-[13px] font-bold text-accent transition hover:bg-accent-soft active:scale-95"
+      className="btn btn-sm btn-secondary shrink-0 text-accent"
     >
       {copied ? t("common.copied") : (label ?? t("common.copy"))}
     </button>
@@ -345,15 +343,15 @@ export function DataTable<T>({
   empty: ReactNode;
 }) {
   if (rows.length === 0) {
-    return <p className="py-10 text-center text-[15px] text-charcoal/55">{empty}</p>;
+    return empty ? <EmptyState>{empty}</EmptyState> : null;
   }
   const template = columns.map((c) => c.width ?? "minmax(0,1fr)").join(" ");
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[#EEF0F6]">
+    <div role="table" className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)] bg-white/70">
       {/* head (desktop) */}
       <div
         role="row"
-        className="hidden gap-[16px] bg-[#ECE9F9] px-[18px] py-[12px] text-[13px] font-bold uppercase tracking-[0.02em] text-charcoal md:grid"
+        className="hidden gap-[16px] border-b border-[var(--g-hairline)] bg-[#F6F6FB]/80 px-[18px] py-[10px] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50 md:grid"
         style={{ gridTemplateColumns: template }}
       >
         {columns.map((c) => (
@@ -367,13 +365,13 @@ export function DataTable<T>({
           <li
             key={rowKey(row)}
             role="row"
-            className="border-t border-[#EEF0F6] bg-white px-[18px] py-[14px] first:border-t-0 md:grid md:items-center md:gap-[16px]"
+            className="border-t border-[var(--g-hairline)] px-[16px] py-[13px] transition-colors duration-150 first:border-t-0 hover:bg-white/90 md:grid md:items-center md:gap-[16px] md:px-[18px]"
             style={{ gridTemplateColumns: template }}
           >
             {columns.map((c) => (
               <div key={c.key} role="cell" className={`min-w-0 ${c.className ?? ""}`}>
                 {/* Column label only on mobile, where each row stacks */}
-                <span className="mb-[2px] block text-[12px] font-bold uppercase tracking-[0.02em] text-charcoal/45 md:hidden">
+                <span className="mb-[2px] mt-[6px] block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-charcoal/45 first:mt-0 md:hidden">
                   {c.header}
                 </span>
                 <span className={`block ${c.numeric ? "md:text-end" : ""}`}>{c.render(row)}</span>
@@ -386,11 +384,38 @@ export function DataTable<T>({
   );
 }
 
-export function Spinner({ label }: { label: string }) {
+/**
+ * Loading placeholder: a few shimmering skeleton rows (the label stays for
+ * assistive technology and is shown small underneath).
+ */
+export function Spinner({ label, rows = 3 }: { label: string; rows?: number }) {
   return (
-    <p className="flex items-center justify-center gap-2 py-10 text-[15px] text-charcoal/60" role="status">
-      <Loader2 className="h-5 w-5 animate-spin" /> {label}
-    </p>
+    <div role="status" aria-live="polite" className="anim-fade py-[6px]">
+      <div className="space-y-[10px]">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex items-center gap-[12px] rounded-[14px] border border-[var(--g-hairline)] bg-white/60 p-[14px]">
+            <span className="skeleton h-[36px] w-[36px] shrink-0 rounded-[10px]" />
+            <span className="flex-1 space-y-[8px]">
+              <span className="skeleton block h-[11px]" style={{ width: `${62 - i * 12}%` }} />
+              <span className="skeleton block h-[9px] w-[34%]" />
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-[10px] flex items-center justify-center gap-[6px] text-[13px] text-charcoal/50">
+        <Loader2 className="h-[14px] w-[14px] animate-spin" /> {label}
+      </p>
+    </div>
+  );
+}
+
+/** Calm, centred empty state for lists and tables. */
+export function EmptyState({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+  return (
+    <div className="anim-fade flex flex-col items-center justify-center gap-[10px] rounded-[14px] border border-dashed border-[var(--g-line)] bg-white/40 px-[20px] py-[36px] text-center">
+      {icon && <span className="icon-tile h-[40px] w-[40px] opacity-80">{icon}</span>}
+      <p className="max-w-[460px] text-[14.5px] leading-relaxed text-charcoal/55">{children}</p>
+    </div>
   );
 }
 
@@ -405,7 +430,7 @@ export function fmtMinutes(totalSec: number): string {
 /** Initial-letter tile, as used for staff in the existing dashboard. */
 export function Initials({ name }: { name: string }) {
   return (
-    <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[12px] bg-[#ECEEF6] text-[18px] font-bold text-charcoal/50">
+    <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#EEF0F8] to-[#E1E4F0] text-[15px] font-bold text-charcoal/55 ring-1 ring-inset ring-white/80">
       {name.slice(0, 1).toUpperCase()}
     </span>
   );

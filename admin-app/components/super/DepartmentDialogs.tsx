@@ -99,7 +99,7 @@ export function DepartmentFormDialog({
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             maxLength={1000}
-            className="w-full rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] py-[11px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="w-full rounded-[12px] border border-[var(--g-line)] bg-white px-[14px] py-[11px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </Field>
         {department && (
@@ -294,7 +294,7 @@ export function DeleteDepartmentDialog({
           <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
             {t("departments.toConfirmTypeExactly")}
           </p>
-          <p className="mt-[8px] select-all rounded-[12px] border border-[#E4E6F0] bg-[#F7F8FC] px-[14px] py-[11px] text-[15px] font-bold break-words text-charcoal" dir="ltr">
+          <p className="mt-[8px] select-all rounded-[12px] border border-[var(--g-line)] bg-[var(--g-surface-inset)] px-[14px] py-[11px] text-[15px] font-bold break-words text-charcoal" dir="ltr">
             {expected}
           </p>
           <div className="mt-[14px]">
@@ -322,7 +322,7 @@ export function DeleteDepartmentDialog({
           </div>
 
           {hasMembers && (
-            <div className="mt-[16px] rounded-[16px] border border-[#E7E9F1] bg-[#F7F8FC] p-[16px]">
+            <div className="mt-[16px] rounded-[16px] border border-[var(--g-hairline)] bg-[var(--g-surface-inset)] p-[16px]">
               <p className="text-[15px] font-bold text-charcoal">
                 {admins.length + staff.length === 1
                   ? t("departments.membersRemain", { count: admins.length + staff.length })
@@ -360,7 +360,7 @@ export function DeleteDepartmentDialog({
                       disabled={!targets.length}
                       value={moveTo === "keep" ? "" : moveTo}
                       onChange={(e) => setMoveTo(e.target.value)}
-                      className="h-[38px] min-w-0 rounded-[10px] border border-[#D8DCE8] bg-white px-[10px] text-[14px] font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      className="h-[38px] min-w-0 rounded-[10px] border border-[var(--g-line)] bg-white px-[10px] text-[14px] font-semibold text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40"
                     >
                       <option value="">{targets.length ? t("staff.selectDepartment") : t("departments.noOtherActiveDepartment")}</option>
                       {targets.map((d) => (

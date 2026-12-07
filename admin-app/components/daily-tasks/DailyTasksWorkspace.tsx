@@ -6,7 +6,7 @@ import { Ban, CalendarClock, ClipboardList, History, Pencil, Plus, RefreshCw, Se
 import Sidebar from "@/components/Sidebar";
 import { useAdminShell } from "@/components/AdminShell";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
-import { Badge, Btn, Card, Modal, ModalHeader, Notice, Spinner, inputClass, selectClass } from "@/components/super/SuperUI";
+import { Badge, Btn, Card, EmptyState, Modal, ModalHeader, Notice, Spinner, inputClass, selectClass } from "@/components/super/SuperUI";
 import { ApiError } from "@/lib/api";
 import {
   STATUS_KEY,
@@ -43,6 +43,16 @@ const TONE: Record<TicketStatus, BadgeTone> = {
   overdue: "error",
   completed: "success",
   cancelled: "neutral",
+};
+
+/** Leading-edge colour of each task card, by status. */
+const STRIPE: Record<TicketStatus, string> = {
+  scheduled: "bg-[#C9CDDA]",
+  in_progress: "bg-[#3B82F6]",
+  delayed: "bg-[#F59E0B]",
+  overdue: "bg-[#E5231B]",
+  completed: "bg-[#22A55B]",
+  cancelled: "bg-[#C9CDDA]",
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -211,9 +221,9 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
   if (redirect) return null;
 
   return (
-    <div className={superadmin ? "min-h-screen bg-[#F4F5FB]" : "min-h-screen bg-[#F3F2FC]"}>
+    <div className="min-h-screen">
       <Sidebar />
-      <div className="mx-auto max-w-[1560px] px-[16px] pb-[32px] pt-[22px] md:px-[34px]">
+      <div className="anim-page mx-auto max-w-[1560px] px-[16px] pb-[40px] pt-[24px] md:px-[24px]">
         <TasksHeader
           superadmin={superadmin}
           title={t("navigation.dailyTasks")}
@@ -231,7 +241,8 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 }}
               />
               <Btn
-                icon={<Plus className="h-[18px] w-[18px]" strokeWidth={2.4} />}
+                size="md"
+                icon={<Plus className="h-[17px] w-[17px]" strokeWidth={2.5} />}
                 onClick={() => setDialog({ ticket: null, focus: "description" })}
                 data-testid="tasks-new"
                 disabled={!date}
@@ -259,7 +270,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
               {t("tasks.delayedOverdueCounts", { delayed: summary.delayed, overdue: summary.overdue })}{" "}
               <button
                 type="button"
-                className="underline underline-offset-2"
+                className="ms-[2px] rounded-full bg-white/70 px-[10px] py-[2px] text-[13px] font-semibold ring-1 ring-inset ring-[#B45309]/20 transition hover:bg-white"
                 onClick={() => setStatus("open")}
               >
                 {t("common.showOpenTasks")}
@@ -285,9 +296,10 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
               </Btn>
             }
           >
-            <div className="flex flex-col gap-[12px] md:flex-row md:items-center">
-              <div className="relative h-[48px] w-full md:max-w-[420px]">
-                <Search className="pointer-events-none absolute start-[16px] top-1/2 h-[20px] w-[20px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
+            {/* Toolbar: search + filters in one quiet inset strip */}
+            <div className="surface-inset flex flex-col gap-[8px] p-[8px] md:flex-row md:items-center">
+              <div className="relative h-[40px] w-full md:max-w-[420px] md:flex-1">
+                <Search className="pointer-events-none absolute start-[13px] top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-charcoal/45" strokeWidth={2.2} />
                 <input
                   type="search"
                   aria-label={t("tasks.searchTasksAria")}
@@ -295,18 +307,18 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                   placeholder={t("tasks.searchTasksAria")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`${inputClass} ps-[46px] font-semibold [&::-webkit-search-cancel-button]:hidden`}
+                  className={`${inputClass} h-[40px] ps-[38px] text-[14px] [&::-webkit-search-cancel-button]:hidden`}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-[10px]">
+              <div className="grid grid-cols-2 gap-[8px] md:ms-auto md:flex">
                 {/* Each select sits in a box of its own width: the select itself fills the box. */}
-                <div className="w-full md:w-[240px]">
+                <div className="min-w-0 md:w-[220px]">
                   <select
                     aria-label={t("tasks.filterByStaffAria")}
                     data-testid="tasks-staff-filter"
                     value={staffFilter === "all" ? "all" : String(staffFilter)}
                     onChange={(e) => setStaffFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
-                    className={`${selectClass} h-[42px] text-[14px] font-semibold`}
+                    className={`${selectClass} h-[40px] text-[14px] font-semibold`}
                   >
                     <option value="all">{t("tasks.allStaff")}</option>
                     {staff.map((s) => (
@@ -316,13 +328,13 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                     ))}
                   </select>
                 </div>
-                <div className="w-full md:w-[200px]">
+                <div className="min-w-0 md:w-[190px]">
                   <select
                     aria-label={t("tasks.filterByStatusAria")}
                     data-testid="tasks-status-filter"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className={`${selectClass} h-[42px] text-[14px] font-semibold`}
+                    className={`${selectClass} h-[40px] text-[14px] font-semibold`}
                   >
                     <option value="all">{t("tasks.allStatuses")}</option>
                     <option value="open">{t("common.openTasks")}</option>
@@ -350,14 +362,16 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 </Btn>
               </div>
             ) : tickets.length === 0 ? (
-              <p className="mt-[18px] py-10 text-center text-[15px] text-charcoal/55" data-testid="tasks-empty">
-                {search || status !== "all" || staffFilter !== "all"
-                  ? t("tasks.noTasksWithFilters")
-                  : t("tasks.noTasksOnThisDay")}{" "}
-                {status === "all" && !search && staffFilter === "all" && t("tasks.assignFirstOne")}
-              </p>
+              <div className="mt-[14px]" data-testid="tasks-empty">
+                <EmptyState icon={<ClipboardList className="h-[19px] w-[19px]" strokeWidth={2.1} />}>
+                  {search || status !== "all" || staffFilter !== "all"
+                    ? t("tasks.noTasksWithFilters")
+                    : t("tasks.noTasksOnThisDay")}{" "}
+                  {status === "all" && !search && staffFilter === "all" && t("tasks.assignFirstOne")}
+                </EmptyState>
+              </div>
             ) : (
-              <ol className="mt-[18px] overflow-hidden rounded-[14px] border border-[#EEF0F6]" data-testid="tasks-list">
+              <ol className="mt-[14px] flex flex-col gap-[10px]" data-testid="tasks-list">
                 {tickets.map((tk) => {
                   const expected = minutesBetween(tk.scheduledStart, tk.scheduledEnd);
                   const actual = tk.task?.endTime ? minutesBetween(tk.task.startTime, tk.task.endTime) : null;
@@ -368,14 +382,20 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                       key={tk.id}
                       data-testid={`task-row-${tk.id}`}
                       data-status={tk.status}
-                      className="border-t border-[#EEF0F6] bg-white px-[18px] py-[16px] first:border-t-0"
+                      className={`relative overflow-hidden rounded-[16px] border border-[var(--g-hairline)] bg-white/75 px-[16px] py-[14px] ps-[20px] shadow-[0_1px_2px_rgba(20,26,46,0.04)] transition-[box-shadow,background-color] duration-200 hover:bg-white hover:shadow-[0_8px_24px_-14px_rgba(20,26,46,0.25)] md:px-[18px] md:ps-[22px] ${
+                        tk.status === "cancelled" ? "opacity-70" : ""
+                      }`}
                     >
+                      {/* Status stripe on the leading edge */}
+                      <span aria-hidden="true" className={`absolute inset-y-0 start-0 w-[4px] ${STRIPE[tk.status]}`} />
                       <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-[8px]">
-                          <span className="text-[17px] font-bold text-charcoal">{t("tasks.taskNumberLabel", { seq: tk.seq })}</span>
+                          <span className="rounded-[8px] bg-[#14182E]/[0.06] px-[8px] py-[2px] text-[13px] font-bold tabular-nums text-charcoal">
+                            {t("tasks.taskNumberLabel", { seq: tk.seq })}
+                          </span>
                           <Badge tone={TONE[tk.status]}>{t(STATUS_KEY[tk.status])}</Badge>
-                          <span className="inline-flex items-center gap-[6px] text-[14px] font-semibold text-charcoal/70">
-                            <UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />
+                          <span className="inline-flex items-center gap-[6px] text-[13.5px] font-semibold text-charcoal/65">
+                            <UserRound className="h-[14px] w-[14px]" strokeWidth={2.2} />
                             {tk.staffName || staffNames.get(tk.staffId) || t("common.staffMember")}
                           </span>
                           {changed && tk.status !== "cancelled" && (
@@ -388,40 +408,60 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                             <span className="text-[13px] text-charcoal/55">{t("ticketHistory.reasonLabel", { reason: tk.cancellationReason })}</span>
                           )}
                         </p>
-                        <p className="mt-[4px] break-words text-[15px] leading-relaxed text-charcoal">{tk.description}</p>
-                        <dl className="mt-[10px] grid grid-cols-2 gap-x-[18px] gap-y-[8px] text-[14px] md:grid-cols-3 xl:grid-cols-6">
-                          <Fact label={t("common.date")}>{dayLabel(tk.scheduledDate)}</Fact>
-                          <Fact label={t("common.scheduled")}>{rangeLabel(tk.scheduledStart, tk.scheduledEnd)}</Fact>
-                          <Fact label={t("common.expectedDuration")}>{durationLabel(expected)}</Fact>
-                          <Fact label={t("common.actualStart")}>{tk.task ? kuwaitClock(tk.task.startTime) : "—"}</Fact>
-                          <Fact label={t("common.actualEnd")}>
-                            {tk.task?.endTime ? kuwaitClock(tk.task.endTime) : tk.status === "in_progress" ? t("common.running") : "—"}
-                          </Fact>
-                          <Fact label={t("common.actualDuration")}>{elapsedLabel(actual)}</Fact>
-                        </dl>
+                        {/* bdi: the description keeps its own direction, the line follows the page */}
+                        <p className="mt-[8px] break-words text-start text-[15.5px] font-semibold leading-snug text-charcoal">
+                          <bdi>{tk.description}</bdi>
+                        </p>
+                        {/* Plan vs. actual, side by side */}
+                        <div className="mt-[12px] grid gap-[8px] md:grid-cols-2">
+                          <dl className="surface-inset grid grid-cols-2 gap-x-[12px] gap-y-[8px] sm:grid-cols-3 sm:gap-y-[2px] px-[12px] py-[9px] text-[13.5px]">
+                            <Fact label={t("common.date")}>{dayLabel(tk.scheduledDate)}</Fact>
+                            <Fact label={t("common.scheduled")}>{rangeLabel(tk.scheduledStart, tk.scheduledEnd)}</Fact>
+                            <Fact label={t("common.expectedDuration")}>{durationLabel(expected)}</Fact>
+                          </dl>
+                          <dl className="surface-inset grid grid-cols-2 gap-x-[12px] gap-y-[8px] sm:grid-cols-3 sm:gap-y-[2px] px-[12px] py-[9px] text-[13.5px]">
+                            <Fact label={t("common.actualStart")}>{tk.task ? kuwaitClock(tk.task.startTime) : "—"}</Fact>
+                            <Fact label={t("common.actualEnd")}>
+                              {tk.task?.endTime ? (
+                                kuwaitClock(tk.task.endTime)
+                              ) : tk.status === "in_progress" ? (
+                                <span className="inline-flex items-center gap-[6px] text-[#1D5FBF]">
+                                  <span className="relative flex h-[7px] w-[7px]">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1D5FBF]/40" />
+                                    <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-[#1D5FBF]" />
+                                  </span>
+                                  {t("common.running")}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </Fact>
+                            <Fact label={t("common.actualDuration")}>{elapsedLabel(actual)}</Fact>
+                          </dl>
+                        </div>
                       </div>
-                      <div className="mt-[14px] flex flex-wrap items-center gap-[8px] border-t border-[#F1F2F6] pt-[12px]">
+                      <div className="mt-[12px] flex flex-wrap items-center gap-[6px]">
                         {editable && (
                           <>
-                            <Btn size="md" variant="secondary" icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "description" })} data-testid={`task-edit-${tk.id}`}>
+                            <Btn size="sm" variant="secondary" icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "description" })} data-testid={`task-edit-${tk.id}`}>
                               {t("common.edit")}
                             </Btn>
-                            <Btn size="md" variant="secondary" icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "date" })} data-testid={`task-reschedule-${tk.id}`}>
+                            <Btn size="sm" variant="secondary" icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "date" })} data-testid={`task-reschedule-${tk.id}`}>
                               {t("common.reschedule")}
                             </Btn>
-                            <Btn size="md" variant="secondary" icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "staff" })} data-testid={`task-reassign-${tk.id}`}>
+                            <Btn size="sm" variant="secondary" icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "staff" })} data-testid={`task-reassign-${tk.id}`}>
                               {t("common.reassign")}
                             </Btn>
                           </>
                         )}
-                        <Btn size="md" variant="secondary" icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(tk)} data-testid={`task-history-${tk.id}`}>
+                        <Btn size="sm" variant="ghost" icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(tk)} data-testid={`task-history-${tk.id}`}>
                           {t("common.history")}
                         </Btn>
                         {isCancellable(tk) && (
                           <Btn
-                            size="md"
+                            size="sm"
                             variant="dangerOutline"
-                            className="sm:ms-auto"
+                            className="ms-auto"
                             icon={<Ban className="h-[15px] w-[15px]" strokeWidth={2.2} />}
                             onClick={() => setCancelling({ ticket: tk, reason: "", busy: false, error: null })}
                             data-testid={`task-cancel-${tk.id}`}
@@ -486,7 +526,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
             maxLength={500}
             value={cancelling.reason}
             onChange={(e) => setCancelling({ ...cancelling, reason: e.target.value })}
-            className="mt-[6px] min-h-[76px] w-full resize-y rounded-[12px] border border-[#D8DCE8] bg-white px-[14px] py-[12px] text-[15px] text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40"
+            className="mt-[6px] min-h-[76px] w-full resize-y rounded-[12px] border border-[var(--g-line)] bg-white px-[14px] py-[12px] text-[15px] text-charcoal focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           {cancelling.error && (
             <div className="mt-[12px]">
@@ -510,8 +550,8 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] font-bold uppercase tracking-[0.02em] text-charcoal/45">{label}</dt>
-      <dd className="font-semibold text-charcoal">{children}</dd>
+      <dt className="truncate text-[11px] font-semibold uppercase tracking-[0.04em] text-charcoal/45">{label}</dt>
+      <dd className="break-words font-semibold tabular-nums text-charcoal sm:truncate">{children}</dd>
     </div>
   );
 }
