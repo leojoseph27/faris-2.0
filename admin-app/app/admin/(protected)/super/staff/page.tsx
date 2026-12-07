@@ -1,5 +1,6 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { useCallback, useEffect, useState } from "react";
 import {
   CircleAlert,
@@ -31,6 +32,8 @@ import {
   ApiError,
   fetchAdmins,
   fetchStaff,
+  staffKey,
+  adminsKey,
   reassignStaff,
   removeStaff,
   type AdminAccount,
@@ -73,6 +76,13 @@ export default function SuperStaffPage() {
   const activeDepartments = departments.filter((d) => d.status === "active");
 
   const load = useCallback(async () => {
+    const seenStaff = peek<StaffMember[]>(staffKey(departmentFilter));
+    const seenAdmins = peek<AdminAccount[]>(adminsKey);
+    if (seenStaff && seenAdmins) {
+      setStaff(seenStaff);
+      setAdmins(seenAdmins);
+      setState("ready");
+    }
     try {
       const [list, adminList] = await Promise.all([fetchStaff(departmentFilter), fetchAdmins()]);
       setStaff(list);

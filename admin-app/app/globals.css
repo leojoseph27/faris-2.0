@@ -366,9 +366,20 @@ body::before {
     background-position: -100% 0;
   }
 }
-/* Page content settles in once, on mount. */
+/* Page content settles in once, on mount. Short and transform/opacity
+   only, so it never holds back content that is already there. */
 .anim-page {
-  animation: g-fade-up 320ms var(--g-ease) both;
+  animation: g-fade-in-quick 160ms var(--g-ease) both;
+}
+@keyframes g-fade-in-quick {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .anim-pop {
   animation: g-pop 180ms var(--g-ease) both;

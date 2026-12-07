@@ -1,5 +1,6 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
@@ -19,7 +20,7 @@ import {
   Spinner,
   type Column,
 } from "@/components/super/SuperUI";
-import { fetchStats, type DashboardStats, type DepartmentStatRow, type StaffActivityRow } from "@/lib/api";
+import { fetchStats, statsKey, type DashboardStats, type DepartmentStatRow, type StaffActivityRow } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import type { AdminT } from "@/lib/i18n";
 import { fmtClock, fmtDate, fmtDurLong } from "@/lib/data";
@@ -163,6 +164,8 @@ export default function SuperOverviewPage() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
+    const seen = peek<DashboardStats>(statsKey(departmentFilter));
+    if (seen) setStats(seen);
     try {
       setStats(await fetchStats(departmentFilter));
       setFailed(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -24,7 +25,7 @@ import { Spinner } from "@/components/super/SuperUI";
 import ReportDetail from "@/components/ReportDetail";
 import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
-import { fetchReports } from "@/lib/api";
+import { fetchReports, reportsKey } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 /** Display number: staff task number, else the ticket's #seq, else Task-<n>. */
@@ -185,7 +186,13 @@ export default function ReportsWorkspace({
   // refresh keeps the data already on screen instead of showing an error.
   const load = useCallback(
     async (silent = false) => {
-      if (!silent) setLoadState("loading");
+      // Revisit: the last list for this scope paints immediately and the
+      // request below refreshes it quietly.
+      const seen = peek<Report[]>(reportsKey(departmentId));
+      if (seen) {
+        setAllReports(seen);
+        setLoadState("ready");
+      } else if (!silent) setLoadState("loading");
       try {
         setAllReports(await fetchReports(departmentId));
         setLoadState("ready");

@@ -63,13 +63,16 @@ export async function GET(request: Request) {
     // Detect expired heartbeats BEFORE fetching report data, so offline
     // periods are recorded (server-side) as part of this poll. A failure
     // here must not silently return stale connectivity data.
-    await detectExpiredHeartbeats();
+    // The task list itself does not depend on the events written here, so
+    // both start together; the connectivity events (read further below,
+    // after both finish) still include anything recorded by this poll.
+    const heartbeatCheck = detectExpiredHeartbeats();
 
     // A task's department is the one it was started under (stamped at
     // start); the member's current department is only the fallback for rows
     // that predate migration 007. Historical reports therefore never follow
     // a member who is moved to another department.
-    const taskRes = await pool.query(
+    const taskQuery = pool.query(
       `SELECT t.id, t.status, t.start_time, t.end_time,
               t.start_location, t.end_location, t.last_heartbeat_at,
               t.task_number, t.ended_by_admin_id,
@@ -86,51 +89,53 @@ export async function GET(request: Request) {
        ORDER BY t.start_time DESC`,
       scope.all ? [] : [scope.departmentId],
     );
+    const [, taskRes] = await Promise.all([heartbeatCheck, taskQuery]);
 
     // Batched: fetch ALL child rows for every task in one round-trip each
     // (the DB is remote — per-task queries made this endpoint take
     // minutes with dozens of tasks).
     const ids = taskRes.rows.map((r) => r.id as number);
-    const attRes = ids.length
-      ? await pool.query(
-          `SELECT id, task_id, file_path, file_type, duration_secs FROM attachments
-           WHERE task_id = ANY($1) ORDER BY id`,
-          [ids],
-        )
-      : { rows: [] };
-    const audRes = ids.length
-      ? await pool.query(
-          `SELECT id, task_id, audio_file_path, duration_secs, raw_transcript,
-                  english_translation, arabic_translation
-           FROM audio_logs WHERE task_id = ANY($1) ORDER BY id`,
-          [ids],
-        )
-      : { rows: [] };
-    const procRes = ids.length
-      ? await pool.query(
-          `SELECT audio_log_id, status, stage, original_transcript, stt_provider, detected_language,
-                  language_confidence, multi_language, transcript_en, transcript_ar,
-                  report_en, report_ar, mock, error, created_at, updated_at, stt_provider
-           FROM audio_processing WHERE task_id = ANY($1)`,
-          [ids],
-        )
-      : { rows: [] };
+    // The five child reads are independent of each other: send them
+    // together, so the remote database costs one round trip, not five.
+    const none = Promise.resolve({ rows: [] as any[] });
+    const [attRes, audRes, procRes, aiRes, connRes] = await Promise.all([
+      ids.length
+        ? pool.query(
+            `SELECT id, task_id, file_path, file_type, duration_secs FROM attachments
+             WHERE task_id = ANY($1) ORDER BY id`,
+            [ids],
+          )
+        : none,
+      ids.length
+        ? pool.query(
+            `SELECT id, task_id, audio_file_path, duration_secs, raw_transcript,
+                    english_translation, arabic_translation
+             FROM audio_logs WHERE task_id = ANY($1) ORDER BY id`,
+            [ids],
+          )
+        : none,
+      ids.length
+        ? pool.query(
+            `SELECT audio_log_id, status, stage, original_transcript, stt_provider, detected_language,
+                    language_confidence, multi_language, transcript_en, transcript_ar,
+                    report_en, report_ar, mock, error, created_at, updated_at, stt_provider
+             FROM audio_processing WHERE task_id = ANY($1)`,
+            [ids],
+          )
+        : none,
+      ids.length
+        ? pool.query(`SELECT task_id, report_en, report_ar FROM ai_reports WHERE task_id = ANY($1)`, [ids])
+        : none,
+      ids.length
+        ? pool.query(
+            `SELECT id, task_id, event, offline_since, duration_secs, detected_at
+             FROM task_connectivity_events WHERE task_id = ANY($1) ORDER BY id`,
+            [ids],
+          )
+        : none,
+    ]);
     const procByLog = new Map<number, (typeof procRes.rows)[number]>();
     for (const r of procRes.rows) procByLog.set(r.audio_log_id, r);
-
-    const aiRes = ids.length
-      ? await pool.query(
-          `SELECT task_id, report_en, report_ar FROM ai_reports WHERE task_id = ANY($1)`,
-          [ids],
-        )
-      : { rows: [] };
-    const connRes = ids.length
-      ? await pool.query(
-          `SELECT id, task_id, event, offline_since, duration_secs, detected_at
-           FROM task_connectivity_events WHERE task_id = ANY($1) ORDER BY id`,
-          [ids],
-        )
-      : { rows: [] };
 
     const attByTask = new Map<number, typeof attRes.rows>();
     for (const a of attRes.rows) {

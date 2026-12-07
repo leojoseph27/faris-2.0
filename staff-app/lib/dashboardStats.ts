@@ -90,16 +90,11 @@ export async function getDashboardStats(
     deptFilter = " AND d.id = $1";
   }
 
-  const scopeRes = scope.all
-    ? { rows: [] as Record<string, unknown>[] }
-    : await pool.query(`SELECT id, name FROM departments WHERE id = $1`, [scope.departmentId]);
-  const scopeName = scope.all
-    ? null
-    : scopeRes.rows[0]
-      ? String(scopeRes.rows[0].name)
-      : null;
-
-  const [staffRes, taskRes, mediaRes, dailyRes, activityRes, deptRes] = await Promise.all([
+  // The scope's name is read together with the statistics (one round trip).
+  const [scopeRes, staffRes, taskRes, mediaRes, dailyRes, activityRes, deptRes] = await Promise.all([
+    scope.all
+      ? Promise.resolve({ rows: [] as Record<string, unknown>[] })
+      : pool.query(`SELECT id, name FROM departments WHERE id = $1`, [scope.departmentId]),
     pool.query(
       `SELECT count(*)::int AS total,
               count(*) FILTER (WHERE u.removed_at IS NULL)::int AS not_removed,
@@ -201,6 +196,12 @@ export async function getDashboardStats(
   // Bucket keys are LOCAL calendar dates (the same strings the SQL buckets
   // produce), so the label is read from the instant shifted back by tz.
   const byDay = new Map<string, { tasks: number; completed: number }>();
+  const scopeName = scope.all
+    ? null
+    : scopeRes.rows[0]
+      ? String(scopeRes.rows[0].name)
+      : null;
+
   for (const r of dailyRes.rows) {
     byDay.set(String(r.day), { tasks: num(r.tasks), completed: num(r.completed) });
   }

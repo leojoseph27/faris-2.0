@@ -1,5 +1,6 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -21,7 +22,7 @@ import {
 import Sidebar from "@/components/Sidebar";
 import AdminStaffRegistration from "@/components/AdminStaffRegistration";
 import { Spinner } from "@/components/super/SuperUI";
-import { fetchStaff, removeStaff, type StaffMember } from "@/lib/api";
+import { fetchStaff, removeStaff, staffKey, type StaffMember } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type Registering = "new" | { id: number; name: string } | null;
@@ -63,6 +64,11 @@ function SettingsContent() {
   const listRef = useRef<HTMLDivElement>(null);
 
   const loadStaff = useCallback(async () => {
+    const seen = peek<StaffMember[]>(staffKey());
+    if (seen) {
+      setStaff(seen);
+      setStaffState("ready");
+    }
     try {
       setStaff(await fetchStaff());
       setStaffState("ready");

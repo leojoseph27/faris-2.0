@@ -1047,17 +1047,20 @@ export async function ticketSummary(scope: DepartmentScope, date?: string | null
     where += ` AND t.scheduled_date = ${q.add(date)}::date`;
   }
   where += scoped(q, scope);
-  const res = await pool.query(
-    `SELECT t.status, count(*)::int AS n
-     FROM task_tickets t JOIN users u ON u.id = t.staff_id${where}
-     GROUP BY t.status`,
-    q.values,
-  );
+  // Independent reads, sent together (one round trip instead of two).
+  const [res, today] = await Promise.all([
+    pool.query(
+      `SELECT t.status, count(*)::int AS n
+       FROM task_tickets t JOIN users u ON u.id = t.staff_id${where}
+       GROUP BY t.status`,
+      q.values,
+    ),
+    pool.query(`SELECT (now() AT TIME ZONE 'Asia/Kuwait')::date::text AS day`),
+  ]);
   const counts: Record<string, number> = {};
   for (const r of res.rows) counts[String(r.status)] = Number(r.n);
   const delayed = counts.delayed ?? 0;
   const overdue = counts.overdue ?? 0;
-  const today = await pool.query(`SELECT (now() AT TIME ZONE 'Asia/Kuwait')::date::text AS day`);
   return {
     kuwaitDate: String(today.rows[0].day),
     scheduled: counts.scheduled ?? 0,

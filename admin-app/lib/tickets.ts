@@ -1,3 +1,4 @@
+import { cached, invalidate } from "@/lib/apiCache";
 import { API_BASE, ApiError } from "./api";
 
 /**
@@ -185,6 +186,8 @@ function isConflict(value: unknown): value is TicketConflict {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Writes clear the read cache first (see lib/apiCache).
+  if (init.method && init.method.toUpperCase() !== "GET") invalidate("");
   const res = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
     ...init,
@@ -236,12 +239,15 @@ export interface TicketListQuery {
 }
 
 /** Tickets of one Kuwait day for the caller's scope, in schedule order. */
+export const ticketsKey = (q: TicketListQuery) => `GET ${BASE}${query(q)}`;
 export const fetchTickets = (q: TicketListQuery) =>
-  call<{ tickets: Ticket[]; kuwaitDate: string }>(`${BASE}${query(q)}`);
+  cached(ticketsKey(q), () => call<{ tickets: Ticket[]; kuwaitDate: string }>(`${BASE}${query(q)}`));
 
 /** Counts of one Kuwait day (the server's today when no date is sent). */
-export const fetchTicketSummary = (date?: string | null, departmentId?: number | null) =>
-  call<TicketSummary>(`${BASE}/summary${query({ date, departmentId })}`);
+export const summaryKey = (date?: string | null, departmentId?: number | null) =>
+  `GET ${BASE}/summary${query({ date, departmentId })}`;
+export const fetchTicketSummary = (date?: string | null, departmentId?: number | null, maxAgeMs = 0) =>
+  cached(summaryKey(date, departmentId), () => call<TicketSummary>(`${BASE}/summary${query({ date, departmentId })}`), maxAgeMs);
 
 export const fetchStaffSchedule = (staffId: number, date: string) =>
   call<StaffSchedule>(`${BASE}/schedule${query({ staffId, date })}`);
@@ -258,8 +264,17 @@ export const cancelTicket = (id: number, reason?: string) =>
   call<{ ticket: Ticket }>(`${BASE}/${id}/cancel`, post(reason ? { reason } : {}));
 
 /** Every active staff member of the scope with their check-in state for one Kuwait day. */
+export const checkinsKey = (date: string, departmentId?: number | null) =>
+  `GET /api/admin/checkins${query({ date, departmentId })}`;
 export const fetchCheckins = (date: string, departmentId?: number | null) =>
-  call<{ date: string; staff: StaffCheckin[] }>(`/api/admin/checkins${query({ date, departmentId })}`);
+  cached(checkinsKey(date, departmentId), () =>
+    call<{ date: string; staff: StaffCheckin[] }>(`/api/admin/checkins${query({ date, departmentId })}`),
+  );
+
+/** Today's calendar day in Kuwait from the browser clock — a first guess only; the server's answer wins. */
+export function kuwaitTodayGuess(): string {
+  return dayOf.format(new Date());
+}
 
 /** Coordinates as a street address, through the staff app's cached geocoder. */
 export const fetchAddress = (lat: number, lng: number) =>

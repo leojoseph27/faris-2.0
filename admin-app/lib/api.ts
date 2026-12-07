@@ -11,6 +11,7 @@ import type { Report, AiSection } from "./data";
  * here would be circular and crash the module graph).
  */
 
+import { cached, invalidate } from "@/lib/apiCache";
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/backend";
 
 /** A backend refusal, carrying the server's own explanation when it sent one. */
@@ -33,6 +34,9 @@ export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  // A write makes every remembered read possibly stale: forget them all,
+  // including reads still in flight, before sending it.
+  if (init.method && init.method.toUpperCase() !== "GET") invalidate("");
   const res = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
     ...init,
@@ -230,10 +234,14 @@ export async function startAudioProcessing(audioLogId: number): Promise<boolean>
  * returns every department.
  * Throws on failure so the UI can show an error/retry state.
  */
+export const reportsKey = (departmentId?: number | null) =>
+  `GET /api/admin/tasks${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`;
 export async function fetchReports(departmentId?: number | null): Promise<Report[]> {
   const query = departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`;
-  const data = await apiFetch<{ reports: AdminApiTask[] }>(`/api/admin/tasks${query}`);
-  return data.reports.map(mapTask);
+  return cached(reportsKey(departmentId), async () => {
+    const data = await apiFetch<{ reports: AdminApiTask[] }>(`/api/admin/tasks${query}`);
+    return data.reports.map(mapTask);
+  });
 }
 
 /** A task as the server reports it right after being stopped. */
@@ -271,10 +279,14 @@ export interface StaffMember {
  * Staff list for Staff Management (admin-guarded endpoint). A Department
  * Admin always gets their own department; the Superadmin may filter.
  */
+export const staffKey = (departmentId?: number | null) =>
+  `GET /api/admin/staff${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`;
 export async function fetchStaff(departmentId?: number | null): Promise<StaffMember[]> {
   const query = departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`;
-  const data = await apiFetch<{ staff: StaffMember[] }>(`/api/admin/staff${query}`);
-  return data.staff ?? [];
+  return cached(staffKey(departmentId), async () => {
+    const data = await apiFetch<{ staff: StaffMember[] }>(`/api/admin/staff${query}`);
+    return data.staff ?? [];
+  });
 }
 
 /** Removes a staff member (admin-guarded endpoint). Their face is cleared; reports are kept. */
@@ -413,8 +425,9 @@ export interface DashboardStats {
 
 const DEPTS = "/api/admin/departments";
 
+export const departmentsKey = `GET ${DEPTS}`;
 export const fetchDepartments = () =>
-  apiFetch<{ departments: Department[] }>(DEPTS).then((d) => d.departments ?? []);
+  cached(departmentsKey, () => apiFetch<{ departments: Department[] }>(DEPTS).then((d) => d.departments ?? []));
 
 export const createDepartment = (input: { name: string; description: string }) =>
   apiFetch<{ department: Department }>(DEPTS, json(input)).then((d) => d.department);
@@ -449,8 +462,9 @@ export const restoreDepartment = (id: number) =>
 
 const ADMINS = "/api/admin/admins";
 
+export const adminsKey = `GET ${ADMINS}`;
 export const fetchAdmins = () =>
-  apiFetch<{ admins: AdminAccount[] }>(ADMINS).then((d) => d.admins ?? []);
+  cached(adminsKey, () => apiFetch<{ admins: AdminAccount[] }>(ADMINS).then((d) => d.admins ?? []));
 
 /** The temporary password comes back once, in this response only. */
 export const createAdmin = (input: {
@@ -492,14 +506,17 @@ export const fetchStats = (departmentId?: number | null) => {
   const tz = -new Date().getTimezoneOffset();
   const query = new URLSearchParams({ tzOffset: String(tz) });
   if (departmentId != null) query.set("departmentId", String(departmentId));
-  return apiFetch<{ stats: DashboardStats }>(`/api/admin/tasks/stats?${query}`).then(
-    (d) => d.stats,
+  // The cache key leaves out the time-zone offset, which never changes in a session.
+  return cached(statsKey(departmentId), () =>
+    apiFetch<{ stats: DashboardStats }>(`/api/admin/tasks/stats?${query}`).then((d) => d.stats),
   );
 };
+export const statsKey = (departmentId?: number | null) => `GET /api/admin/tasks/stats#${departmentId ?? "all"}`;
 
+export const auditKey = (limit = 200) => `GET /api/admin/audit-logs?limit=${limit}`;
 export const fetchAuditLogs = (limit = 200) =>
-  apiFetch<{ logs: AuditLogEntry[]; actionLabels: Record<string, string> }>(
-    `/api/admin/audit-logs?limit=${limit}`,
+  cached(auditKey(limit), () =>
+    apiFetch<{ logs: AuditLogEntry[]; actionLabels: Record<string, string> }>(`/api/admin/audit-logs?limit=${limit}`),
   );
 
 export interface Me {

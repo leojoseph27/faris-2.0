@@ -6,6 +6,7 @@ import { useCamera } from "@/lib/useCamera";
 import { embedFace, grabSquareFrame } from "@/lib/face";
 import { API_BASE } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { invalidate } from "@/lib/apiCache";
 
 type Stage = "name" | "capture" | "saving" | "done" | "error";
 type PosePhase = "instruction" | "live";
@@ -214,6 +215,7 @@ export default function AdminStaffRegistration({
       setStage("saving");
       setError(null);
       try {
+        invalidate(""); // the staff list changes
         const res = await fetch(`${API_BASE}/api/admin/staff/register`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

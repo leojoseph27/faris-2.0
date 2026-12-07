@@ -1,10 +1,11 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, ScrollText, ShieldCheck } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import { Badge, Btn, Card, Notice, PageHeader, Spinner, selectClass } from "@/components/super/SuperUI";
-import { ApiError, fetchAuditLogs, type AuditLogEntry } from "@/lib/api";
+import { ApiError, auditKey, fetchAuditLogs, type AuditLogEntry } from "@/lib/api";
 import { fmtDate, fmtClock, fmtDurLong } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import type { AdminT } from "@/lib/i18n";
@@ -111,6 +112,12 @@ export default function SuperAuditLogPage() {
   const [filter, setFilter] = useState("all");
 
   const load = useCallback(async () => {
+    const seen = peek<Awaited<ReturnType<typeof fetchAuditLogs>>>(auditKey(200));
+    if (seen) {
+      setLogs(seen.logs);
+      setLabels(seen.actionLabels ?? {});
+      setState("ready");
+    }
     try {
       const res = await fetchAuditLogs(200);
       setLogs(res.logs);

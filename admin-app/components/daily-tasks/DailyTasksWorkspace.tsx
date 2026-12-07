@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Ban, CalendarClock, ClipboardList, History, Pencil, Plus, RefreshCw, Search, UserRound } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import { useAdminShell } from "@/components/AdminShell";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { peek } from "@/lib/apiCache";
 import { Badge, Btn, Card, EmptyState, Modal, ModalHeader, Notice, Spinner, inputClass, selectClass } from "@/components/super/SuperUI";
 import { ApiError } from "@/lib/api";
 import {
@@ -18,6 +19,10 @@ import {
   elapsedLabel,
   fetchCheckins,
   fetchTicketSummary,
+  checkinsKey,
+  kuwaitTodayGuess,
+  summaryKey,
+  ticketsKey,
   fetchTickets,
   isCancellable,
   isEditable,
@@ -72,8 +77,10 @@ function searchTerm(text: string): string {
  * department chosen in the header filter. Which tasks may be returned at all
  * is decided by the server on every request.
  *
- * The day is a Kuwait calendar day. Which day is today comes from the
- * server; the page never consults the browser's clock or time zone.
+ * The day is a Kuwait calendar day. The page opens on the browser's guess
+ * of today in Kuwait so it can load at once; the server's own "today"
+ * (sent with the day's counts) is authoritative and replaces the guess
+ * whenever the two differ.
  */
 export default function DailyTasksWorkspace({ basePath }: { basePath: string }) {
   const shell = useAdminShell();
@@ -84,6 +91,10 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
   const departmentId = superadmin ? shell.departmentFilter : null;
 
   const requested = params.get("date");
+  // Start at once on Kuwait's today as the browser sees it; the server's
+  // own "today" (returned with the day's counts) corrects it if needed,
+  // so the page no longer waits one round trip before loading anything.
+  const guessedDay = useRef(!(requested && DAY.test(requested)));
   const [date, setDate] = useState<string | null>(requested && DAY.test(requested) ? requested : null);
   const [today, setToday] = useState("");
   const [staffFilter, setStaffFilter] = useState<"all" | number>("all");
@@ -119,25 +130,15 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
     if (redirect) router.replace("/admin/super/tasks");
   }, [redirect, router]);
 
-  // Which day is today is the server's word (Kuwait), asked for once.
+  // Which day is today: the browser's Kuwait-time guess right after mount
+  // (not during server rendering, so hydration always matches); the
+  // server's answer arrives with the first counts and wins (see loadDay).
   useEffect(() => {
     if (date !== null) return;
-    let cancelled = false;
-    fetchTicketSummary(null, departmentId)
-      .then((s) => {
-        if (cancelled) return;
-        setToday(s.kuwaitDate);
-        setDate(s.kuwaitDate);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setState("error");
-        setError(message(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [date, departmentId]);
+    const guess = kuwaitTodayGuess();
+    setToday(guess);
+    setDate(guess);
+  }, [date]);
 
   // The chosen day stays in the address, so a reload or a shared link keeps it.
   useEffect(() => {
@@ -146,8 +147,24 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
 
   const loadDay = useCallback(async () => {
     if (!date) return;
+    const seenPeople = peek<{ staff: StaffCheckin[] }>(checkinsKey(date, departmentId));
+    const seenCounts = peek<TicketSummary>(summaryKey(date, departmentId));
+    if (seenPeople) {
+      setStaff(seenPeople.staff);
+      setStaffState("ready");
+    }
+    if (seenCounts) setSummary(seenCounts);
     try {
       const [people, counts] = await Promise.all([fetchCheckins(date, departmentId), fetchTicketSummary(date, departmentId)]);
+      if (guessedDay.current) {
+        guessedDay.current = false;
+        // The browser's guess was off (clock or zone): follow the server.
+        if (counts.kuwaitDate !== date) {
+          setToday(counts.kuwaitDate);
+          setDate(counts.kuwaitDate);
+          return;
+        }
+      }
       setStaff(people.staff);
       setStaffState("ready");
       setSummary(counts);
@@ -160,16 +177,23 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
 
   const loadTickets = useCallback(async () => {
     if (!date) return;
-    setState("loading");
+    const q = {
+      date,
+      departmentId,
+      staffId: staffFilter === "all" ? null : staffFilter,
+      status: status === "all" ? undefined : status,
+      search: term || undefined,
+    };
+    const seen = peek<{ tickets: Ticket[] }>(ticketsKey(q));
+    if (seen) {
+      setTickets(seen.tickets);
+      setState("ready");
+    } else {
+      setState("loading");
+    }
     setError(null);
     try {
-      const list = await fetchTickets({
-        date,
-        departmentId,
-        staffId: staffFilter === "all" ? null : staffFilter,
-        status: status === "all" ? undefined : status,
-        search: term || undefined,
-      });
+      const list = await fetchTickets(q);
       setTickets(list.tickets);
       setState("ready");
     } catch (e) {

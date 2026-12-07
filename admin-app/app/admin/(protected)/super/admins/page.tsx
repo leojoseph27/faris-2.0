@@ -1,5 +1,6 @@
 "use client";
 
+import { peek } from "@/lib/apiCache";
 import { useCallback, useEffect, useState } from "react";
 import { KeyRound, Plus, ShieldCheck, UserCog } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
@@ -21,7 +22,8 @@ import {
   AdminStatusBadges,
   ResetPasswordDialog,
 } from "@/components/super/AdminDialogs";
-import { ApiError, fetchAdmins, updateAdmin, type AdminAccount } from "@/lib/api";
+import { ApiError, fetchAdmins,
+  adminsKey, updateAdmin, type AdminAccount } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { fmtDate } from "@/lib/data";
 
@@ -45,6 +47,12 @@ export default function SuperAdminsPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
+    // Revisit: show the last list at once; the request below refreshes it.
+    const seen = peek<AdminAccount[]>(adminsKey);
+    if (seen) {
+      setAdmins(seen);
+      setState("ready");
+    }
     try {
       setAdmins(await fetchAdmins());
       setState("ready");

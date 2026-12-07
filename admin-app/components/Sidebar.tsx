@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "@/lib/api";
-import { fetchTicketSummary } from "@/lib/tickets";
+import { fetchTicketSummary, summaryKey } from "@/lib/tickets";
+import { peek } from "@/lib/apiCache";
 import { useAdminShell } from "@/components/AdminShell";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import AdminLanguageToggle from "@/components/AdminLanguageToggle";
@@ -77,6 +78,7 @@ export default function Sidebar() {
   const aliases = isSuper ? [] : DASHBOARD_ALIASES;
   /** Delayed + overdue ticket count across the caller's scope (Part 18). */
   const [attention, setAttention] = useState<number | null>(null);
+  const scopeForBadge = isSuper ? departmentFilter : null;
 
   // The count follows the department filter (Superadmin) and refreshes
   // every 30 s; it never blocks navigation — a failure just leaves the
@@ -85,21 +87,26 @@ export default function Sidebar() {
     let cancelled = false;
     const ready = !isSuper || filterReady;
     if (!ready) return;
-    const load = async () => {
+    // The header is drawn by every page, so it re-mounts on each
+    // navigation: show the last count at once and only ask the server again
+    // when that count is older than 30 s (the timer below refreshes it).
+    const seen = peek<{ needsAttention: number }>(summaryKey(null, scopeForBadge));
+    if (seen) setAttention(seen.needsAttention);
+    const load = async (maxAgeMs: number) => {
       try {
-        const summary = await fetchTicketSummary(null, isSuper ? departmentFilter : null);
+        const summary = await fetchTicketSummary(null, scopeForBadge, maxAgeMs);
         if (!cancelled) setAttention(summary.needsAttention);
       } catch {
         if (!cancelled) setAttention(null);
       }
     };
-    void load();
-    const id = setInterval(load, 30_000);
+    void load(30_000);
+    const id = setInterval(() => void load(0), 30_000);
     return () => {
       cancelled = true;
       clearInterval(id);
     };
-  }, [isSuper, departmentFilter, filterReady, departmentsState, departments]);
+  }, [isSuper, scopeForBadge, filterReady]);
 
   // Close the drawer whenever the route changes (e.g. after selecting).
   useEffect(() => {

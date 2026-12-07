@@ -122,6 +122,21 @@ export async function recordHeartbeat(taskId: number): Promise<HeartbeatFailure>
  * incorrect data.
  */
 export async function detectExpiredHeartbeats(): Promise<number> {
+  // Fast path: one read without a transaction. When no active task has an
+  // expired heartbeat (the usual case) there is nothing to lock or record,
+  // and the BEGIN / SELECT FOR UPDATE / COMMIT round trips are skipped.
+  // A task that expires just after this check is caught by the next poll,
+  // exactly as one that expires just after the transaction would be.
+  const any = await pool.query(
+    `SELECT 1 FROM tasks
+     WHERE status = 'active'
+       AND last_heartbeat_at IS NOT NULL
+       AND last_heartbeat_at < now() - ($1 || ' seconds')::interval
+     LIMIT 1`,
+    [String(OFFLINE_THRESHOLD_SECS)],
+  );
+  if (any.rowCount === 0) return 0;
+
   const client = await pool.connect();
   let written = 0;
   try {
