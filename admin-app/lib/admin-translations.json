@@ -1,0 +1,2186 @@
+{
+  "common": {
+    "save": {
+      "en": "Save",
+      "ar": "حفظ"
+    },
+    "saveChanges": {
+      "en": "Save changes",
+      "ar": "حفظ التغييرات"
+    },
+    "saveFace": {
+      "en": "Save Face",
+      "ar": "حفظ الوجه"
+    },
+    "saveStaffMember": {
+      "en": "Save Staff Member",
+      "ar": "حفظ بيانات الموظف"
+    },
+    "cancel": {
+      "en": "Cancel",
+      "ar": "إلغاء"
+    },
+    "close": {
+      "en": "Close",
+      "ar": "إغلاق"
+    },
+    "back": {
+      "en": "Back",
+      "ar": "رجوع"
+    },
+    "goBack": {
+      "en": "Go back",
+      "ar": "العودة"
+    },
+    "continue": {
+      "en": "Continue",
+      "ar": "متابعة"
+    },
+    "apply": {
+      "en": "Apply",
+      "ar": "تطبيق"
+    },
+    "edit": {
+      "en": "Edit",
+      "ar": "تعديل"
+    },
+    "delete": {
+      "en": "Delete",
+      "ar": "حذف"
+    },
+    "remove": {
+      "en": "Remove",
+      "ar": "إزالة"
+    },
+    "restore": {
+      "en": "Restore",
+      "ar": "استعادة"
+    },
+    "activate": {
+      "en": "Activate",
+      "ar": "تنشيط"
+    },
+    "deactivate": {
+      "en": "Deactivate",
+      "ar": "تعطيل"
+    },
+    "retry": {
+      "en": "Retry",
+      "ar": "إعادة المحاولة"
+    },
+    "tryAgain": {
+      "en": "Try again",
+      "ar": "حاول مرة أخرى"
+    },
+    "trySavingAgain": {
+      "en": "Try saving again",
+      "ar": "حاول الحفظ مرة أخرى"
+    },
+    "refresh": {
+      "en": "Refresh",
+      "ar": "تحديث"
+    },
+    "clearFilters": {
+      "en": "Clear Filters",
+      "ar": "مسح عوامل التصفية"
+    },
+    "copy": {
+      "en": "Copy",
+      "ar": "نسخ"
+    },
+    "copied": {
+      "en": "Copied",
+      "ar": "تم النسخ"
+    },
+    "loading": {
+      "en": "Loading…",
+      "ar": "جارٍ التحميل…"
+    },
+    "loadingStaff": {
+      "en": "Loading staff…",
+      "ar": "جارٍ تحميل الموظفين…"
+    },
+    "loadingCheckins": {
+      "en": "Loading check-ins…",
+      "ar": "جارٍ تحميل تسجيلات الحضور…"
+    },
+    "loadingHistory": {
+      "en": "Loading the history…",
+      "ar": "جارٍ تحميل السجل…"
+    },
+    "loadingTasks": {
+      "en": "Loading the tasks…",
+      "ar": "جارٍ تحميل المهام…"
+    },
+    "loadingDay": {
+      "en": "Loading the day…",
+      "ar": "جارٍ تحميل اليوم…"
+    },
+    "loadingOverview": {
+      "en": "Loading overview…",
+      "ar": "جارٍ تحميل النظرة العامة…"
+    },
+    "loadingDepartments": {
+      "en": "Loading departments…",
+      "ar": "جارٍ تحميل الأقسام…"
+    },
+    "loadingAdmins": {
+      "en": "Loading admins…",
+      "ar": "جارٍ تحميل المسؤولين…"
+    },
+    "loadingAuditLog": {
+      "en": "Loading the audit log…",
+      "ar": "جارٍ تحميل سجل التدقيق…"
+    },
+    "checkingName": {
+      "en": "Checking name…",
+      "ar": "جارٍ التحقق من الاسم…"
+    },
+    "optional": {
+      "en": "optional",
+      "ar": "اختياري"
+    },
+    "done": {
+      "en": "Done",
+      "ar": "تم"
+    },
+    "viewReports": {
+      "en": "View reports",
+      "ar": "عرض التقارير"
+    },
+    "actions": {
+      "en": "Actions",
+      "ar": "الإجراءات"
+    },
+    "status": {
+      "en": "Status",
+      "ar": "الحالة"
+    },
+    "staffMember": {
+      "en": "Staff member",
+      "ar": "الموظف"
+    },
+    "department": {
+      "en": "Department",
+      "ar": "القسم"
+    },
+    "date": {
+      "en": "Date",
+      "ar": "التاريخ"
+    },
+    "scheduled": {
+      "en": "Scheduled",
+      "ar": "الموعد المحدد"
+    },
+    "expectedDuration": {
+      "en": "Expected duration",
+      "ar": "المدة المتوقعة"
+    },
+    "actualStart": {
+      "en": "Actual start",
+      "ar": "البدء الفعلي"
+    },
+    "actualEnd": {
+      "en": "Actual end",
+      "ar": "الانتهاء الفعلي"
+    },
+    "actualDuration": {
+      "en": "Actual duration",
+      "ar": "المدة الفعلية"
+    },
+    "running": {
+      "en": "Running",
+      "ar": "قيد التنفيذ"
+    },
+    "inProgress": {
+      "en": "In progress",
+      "ar": "قيد التنفيذ"
+    },
+    "search": {
+      "en": "Search",
+      "ar": "بحث"
+    },
+    "started": {
+      "en": "Started",
+      "ar": "بدأ"
+    },
+    "ended": {
+      "en": "Ended",
+      "ar": "انتهى"
+    },
+    "notRecorded": {
+      "en": "Not recorded",
+      "ar": "غير مسجل"
+    },
+    "redirecting": {
+      "en": "Redirecting to Reports…",
+      "ar": "جارٍ التحويل إلى التقارير…"
+    },
+    "history": {
+      "en": "History",
+      "ar": "السجل"
+    },
+    "description": {
+      "en": "Description",
+      "ar": "الوصف"
+    },
+    "name": {
+      "en": "Name",
+      "ar": "الاسم"
+    },
+    "openTasks": {
+      "en": "Open tasks",
+      "ar": "المهام المفتوحة"
+    },
+    "showOpenTasks": {
+      "en": "Show the open tasks",
+      "ar": "عرض المهام المفتوحة"
+    }
+  },
+  "navigation": {
+    "appNameTitle": {
+      "en": "BLK Users — Admin Dashboard",
+      "ar": "BLK Users — لوحة تحكم المسؤول"
+    },
+    "appMetaDescription": {
+      "en": "Admin dashboard for the staff field reporting system",
+      "ar": "لوحة تحكم المسؤول لنظام تقارير أعمال الموظفين الميدانية"
+    },
+    "brandName": {
+      "en": "BLK Users",
+      "ar": "BLK Users"
+    },
+    "systemFullName": {
+      "en": "Field Activity Reporting & Intelligence System",
+      "ar": "نظام الإبلاغ عن الأنشطة الميدانية والاستخبارات"
+    },
+    "dashboard": {
+      "en": "Dashboard",
+      "ar": "لوحة التحكم"
+    },
+    "dailyTasks": {
+      "en": "Daily Tasks",
+      "ar": "المهام اليومية"
+    },
+    "settings": {
+      "en": "Settings",
+      "ar": "الإعدادات"
+    },
+    "overview": {
+      "en": "Overview",
+      "ar": "نظرة عامة"
+    },
+    "departments": {
+      "en": "Departments",
+      "ar": "الأقسام"
+    },
+    "admins": {
+      "en": "Admins",
+      "ar": "المسؤولون"
+    },
+    "staff": {
+      "en": "Staff",
+      "ar": "الموظفون"
+    },
+    "reports": {
+      "en": "Reports",
+      "ar": "التقارير"
+    },
+    "auditLog": {
+      "en": "Audit Log",
+      "ar": "سجل التدقيق"
+    },
+    "superadminBreadcrumb": {
+      "en": "Superadmin",
+      "ar": "المسؤول الأعلى"
+    },
+    "adminBreadcrumb": {
+      "en": "Admin",
+      "ar": "المسؤول"
+    },
+    "logout": {
+      "en": "Logout",
+      "ar": "تسجيل الخروج"
+    },
+    "adminSections": {
+      "en": "Admin sections",
+      "ar": "أقسام المسؤول"
+    },
+    "openNavigationMenu": {
+      "en": "Open navigation menu",
+      "ar": "فتح قائمة التنقل"
+    },
+    "breadcrumb": {
+      "en": "Breadcrumb",
+      "ar": "مسار التنقل"
+    }
+  },
+  "authentication": {
+    "adminLogin": {
+      "en": "Admin Login",
+      "ar": "تسجيل دخول المسؤول"
+    },
+    "loginSubtitle": {
+      "en": "Restricted to authorised administrators.",
+      "ar": "مقتصر على المسؤولين المصرح لهم."
+    },
+    "emailAddress": {
+      "en": "Email address",
+      "ar": "البريد الإلكتروني"
+    },
+    "password": {
+      "en": "Password",
+      "ar": "كلمة المرور"
+    },
+    "enterPassword": {
+      "en": "Enter your password",
+      "ar": "أدخل كلمة المرور الخاصة بك"
+    },
+    "showPassword": {
+      "en": "Show password",
+      "ar": "إظهار كلمة المرور"
+    },
+    "hidePassword": {
+      "en": "Hide password",
+      "ar": "إخفاء كلمة المرور"
+    },
+    "showPasswords": {
+      "en": "Show passwords",
+      "ar": "إظهار كلمتي المرور"
+    },
+    "loginFailed": {
+      "en": "Login failed.",
+      "ar": "فشل تسجيل الدخول."
+    },
+    "changeYourPassword": {
+      "en": "Change Your Password",
+      "ar": "تغيير كلمة المرور الخاصة بك"
+    },
+    "currentPassword": {
+      "en": "Current password",
+      "ar": "كلمة المرور الحالية"
+    },
+    "newPassword": {
+      "en": "New password",
+      "ar": "كلمة المرور الجديدة"
+    },
+    "confirmNewPassword": {
+      "en": "Confirm new password",
+      "ar": "تأكيد كلمة المرور الجديدة"
+    },
+    "changeFailed": {
+      "en": "Change failed.",
+      "ar": "فشل التغيير."
+    },
+    "temporaryPassword": {
+      "en": "Temporary password",
+      "ar": "كلمة مرور مؤقتة"
+    },
+    "generateSecurePassword": {
+      "en": "Generate a secure password",
+      "ar": "إنشاء كلمة مرور آمنة"
+    },
+    "setOneMyself": {
+      "en": "Set one myself",
+      "ar": "سأحددها بنفسي"
+    },
+    "passwordMinLength": {
+      "en": "At least {min} characters",
+      "ar": "{min} أحرف على الأقل"
+    },
+    "passwordMinLengthError": {
+      "en": "Password must be at least {min} characters.",
+      "ar": "يجب ألا تقل كلمة المرور عن {min} أحرف."
+    },
+    "newPasswordMinError": {
+      "en": "New password must be at least 8 characters.",
+      "ar": "يجب ألا تقل كلمة المرور الجديدة عن 8 أحرف."
+    },
+    "passwordsDoNotMatch": {
+      "en": "New password and confirmation do not match.",
+      "ar": "كلمة المرور الجديدة وتأكيدها غير متطابقين."
+    },
+    "authSecretMissing": {
+      "en": "AUTH_SECRET is missing or too short.",
+      "ar": "AUTH_SECRET مفقود أو قصير جدًا."
+    },
+    "doneSavedPassword": {
+      "en": "Done — I have saved the password",
+      "ar": "تم — لقد حفظت كلمة المرور"
+    }
+  },
+  "statuses": {
+    "scheduledStatus": {
+      "en": "Scheduled",
+      "ar": "مجدول"
+    },
+    "inProgressStatus": {
+      "en": "In Progress",
+      "ar": "قيد التنفيذ"
+    },
+    "completedStatus": {
+      "en": "Completed",
+      "ar": "مكتمل"
+    },
+    "delayedStatus": {
+      "en": "Delayed",
+      "ar": "متأخر"
+    },
+    "overdueStatus": {
+      "en": "Overdue",
+      "ar": "تجاوز الموعد"
+    },
+    "cancelledStatus": {
+      "en": "Cancelled",
+      "ar": "ملغى"
+    },
+    "checkedIn": {
+      "en": "Checked in",
+      "ar": "سجّل الحضور"
+    },
+    "signedOut": {
+      "en": "Signed out",
+      "ar": "سجّل الخروج"
+    },
+    "notCheckedIn": {
+      "en": "Not checked in",
+      "ar": "لم يسجّل الحضور"
+    },
+    "active": {
+      "en": "Active",
+      "ar": "نشط"
+    },
+    "deactivated": {
+      "en": "Deactivated",
+      "ar": "معطّل"
+    },
+    "deleted": {
+      "en": "Deleted",
+      "ar": "محذوف"
+    },
+    "failed": {
+      "en": "Failed",
+      "ar": "فشل"
+    },
+    "pending": {
+      "en": "Pending",
+      "ar": "قيد الانتظار"
+    },
+    "notRegistered": {
+      "en": "Not Registered",
+      "ar": "غير مسجل"
+    },
+    "notRegisteredLower": {
+      "en": "Not registered",
+      "ar": "غير مسجل"
+    },
+    "faceRegistered": {
+      "en": "Face Registered",
+      "ar": "الوجه مسجل"
+    },
+    "faceRegisteredLower": {
+      "en": "Face registered",
+      "ar": "الوجه مسجل"
+    },
+    "noDepartment": {
+      "en": "No department",
+      "ar": "بدون قسم"
+    },
+    "noAdminAssigned": {
+      "en": "No Admin assigned to this department",
+      "ar": "لا يوجد مسؤول معيّن لهذا القسم"
+    },
+    "noAdminYet": {
+      "en": "No Admin yet",
+      "ar": "لا يوجد مسؤول بعد"
+    },
+    "departmentDeletedBadge": {
+      "en": "Department deleted — cannot start tasks",
+      "ar": "القسم محذوف — لا يمكن بدء المهام"
+    },
+    "noTasksYet": {
+      "en": "No tasks yet",
+      "ar": "لا توجد مهام بعد"
+    },
+    "onTaskNow": {
+      "en": "On task now",
+      "ar": "في مهمة الآن"
+    },
+    "idle": {
+      "en": "Idle",
+      "ar": "متوقف"
+    },
+    "reportAvailable": {
+      "en": "Report available",
+      "ar": "التقرير متاح"
+    },
+    "reportPending": {
+      "en": "Report pending",
+      "ar": "التقرير قيد الانتظار"
+    },
+    "noReportYet": {
+      "en": "No report yet",
+      "ar": "لا يوجد تقرير بعد"
+    },
+    "simulated": {
+      "en": "SIMULATED",
+      "ar": "محاكاة"
+    },
+    "departmentDeletedInfo": {
+      "en": "Department deleted",
+      "ar": "القسم محذوف"
+    }
+  },
+  "dashboard": {
+    "adminDashboardSubtitle": {
+      "en": "Manage staff access, face registration and account security.",
+      "ar": "إدارة صلاحية وصول الموظفين وتسجيل الوجوه وأمان الحساب."
+    },
+    "staffManagementTitle": {
+      "en": "Staff Management",
+      "ar": "إدارة الموظفين"
+    },
+    "manageStaffProfiles": {
+      "en": "Manage staff profiles and face verification.",
+      "ar": "إدارة ملفات الموظفين والتحقق من الوجوه."
+    },
+    "adminManagementTitle": {
+      "en": "Admin Management",
+      "ar": "إدارة المسؤولين"
+    },
+    "departmentManagementTitle": {
+      "en": "Department Management",
+      "ar": "إدارة الأقسام"
+    },
+    "security": {
+      "en": "Security",
+      "ar": "الأمان"
+    },
+    "changePasswordAction": {
+      "en": "Change Password",
+      "ar": "تغيير كلمة المرور"
+    },
+    "updatePasswordHelp": {
+      "en": "Update your admin account password.",
+      "ar": "حدّث كلمة مرور حساب المسؤول الخاص بك."
+    },
+    "totalStaff": {
+      "en": "Total staff",
+      "ar": "إجمالي الموظفين"
+    },
+    "activeStaff": {
+      "en": "Active staff",
+      "ar": "الموظفون النشطون"
+    },
+    "totalTasks": {
+      "en": "Total tasks",
+      "ar": "إجمالي المهام"
+    },
+    "tasksInProgress": {
+      "en": "{count} in progress",
+      "ar": "{count} قيد التنفيذ"
+    },
+    "completedTasks": {
+      "en": "Completed tasks",
+      "ar": "المهام المكتملة"
+    },
+    "percentOfTasks": {
+      "en": "{percent}% of tasks",
+      "ar": "{percent}% من المهام"
+    },
+    "averageTask": {
+      "en": "Average task",
+      "ar": "متوسط المهمة"
+    },
+    "longestDuration": {
+      "en": "longest {duration}",
+      "ar": "الأطول {duration}"
+    },
+    "tasksStartedLast14Days": {
+      "en": "Tasks started — last 14 days",
+      "ar": "المهام التي بدأت — آخر 14 يومًا"
+    },
+    "byLocalDayOfStart": {
+      "en": "By local day of start",
+      "ar": "حسب اليوم المحلي للبدء"
+    },
+    "barChartAria": {
+      "en": "Bar chart of tasks started per day for the last 14 days",
+      "ar": "مخطط أعمدة للمهام التي بدأت يوميًا خلال آخر 14 يومًا"
+    },
+    "everyDepartmentLiveTotals": {
+      "en": "Every department, with its live totals",
+      "ar": "كل قسم مع إجمالياته الحية"
+    },
+    "theSelectedDepartment": {
+      "en": "The selected department",
+      "ar": "القسم المحدد"
+    },
+    "noDepartmentsYet": {
+      "en": "No departments yet.",
+      "ar": "لا توجد أقسام بعد."
+    },
+    "staffActivity": {
+      "en": "Staff activity",
+      "ar": "نشاط الموظفين"
+    },
+    "staffActivitySubtitle": {
+      "en": "Most recently active members — who is on a task now, and when each member last worked",
+      "ar": "أحدث الموظفين نشاطًا — من في مهمة الآن، ومتى عمل كل موظف آخر مرة"
+    },
+    "noStaffActivity": {
+      "en": "No staff activity in this scope yet.",
+      "ar": "لا يوجد نشاط للموظفين في هذا النطاق بعد."
+    },
+    "couldNotLoadStatistics": {
+      "en": "Could not load statistics.",
+      "ar": "تعذر تحميل الإحصائيات."
+    },
+    "lastTask": {
+      "en": "Last task",
+      "ar": "آخر مهمة"
+    },
+    "completedCount": {
+      "en": "Completed",
+      "ar": "مكتملة"
+    },
+    "activeCount": {
+      "en": "{count} active",
+      "ar": "{count} نشط"
+    }
+  },
+  "staff": {
+    "registerNewStaff": {
+      "en": "Register New Staff",
+      "ar": "تسجيل موظف جديد"
+    },
+    "registerStaff": {
+      "en": "Register Staff",
+      "ar": "تسجيل موظف"
+    },
+    "registerInto": {
+      "en": "Register into",
+      "ar": "التسجيل في"
+    },
+    "registerFace": {
+      "en": "Register Face",
+      "ar": "تسجيل الوجه"
+    },
+    "selectStaffToRegisterFace": {
+      "en": "Select a staff member to register their face",
+      "ar": "اختر موظفًا لتسجيل وجهه"
+    },
+    "searchStaffByName": {
+      "en": "Search staff by name...",
+      "ar": "ابحث عن موظف بالاسم..."
+    },
+    "searchStaffByNameAria": {
+      "en": "Search staff by name",
+      "ar": "البحث عن موظف بالاسم"
+    },
+    "departmentForNewStaff": {
+      "en": "Department for the new staff member",
+      "ar": "قسم الموظف الجديد"
+    },
+    "inSelectedDepartment": {
+      "en": "In the selected department",
+      "ar": "في القسم المحدد"
+    },
+    "allDepartments": {
+      "en": "All departments",
+      "ar": "جميع الأقسام"
+    },
+    "allDepartmentsTitle": {
+      "en": "All Departments",
+      "ar": "جميع الأقسام"
+    },
+    "faceStatus": {
+      "en": "Face status",
+      "ar": "حالة الوجه"
+    },
+    "faceStatusLabel": {
+      "en": "Face Status",
+      "ar": "حالة الوجه"
+    },
+    "staffMemberHeader": {
+      "en": "Staff Member",
+      "ar": "الموظف"
+    },
+    "removeStaffTitle": {
+      "en": "Remove staff member?",
+      "ar": "إزالة الموظف؟"
+    },
+    "removeStaffAria": {
+      "en": "Remove staff member",
+      "ar": "إزالة الموظف"
+    },
+    "removeConfirmBody": {
+      "en": "{name} was removed. They can no longer start tasks; their past reports are kept.",
+      "ar": "تمت إزالة {name}. لن يتمكن من بدء المهام بعد الآن؛ وتُحفظ تقاريره السابقة."
+    },
+    "moveStaffTitle": {
+      "en": "Move staff member?",
+      "ar": "نقل الموظف؟"
+    },
+    "moveStaffLabel": {
+      "en": "Move staff member",
+      "ar": "نقل الموظف"
+    },
+    "staffMoved": {
+      "en": "{name} was moved to {department}. Their earlier reports stay with their previous department.",
+      "ar": "تم نقل {name} إلى {department}. تظل تقاريره السابقة مرتبطة بقسمه السابق."
+    },
+    "staffRegisteredSuccess": {
+      "en": "{name} was registered successfully.",
+      "ar": "تم تسجيل {name} بنجاح."
+    },
+    "departmentForStaff": {
+      "en": "Department for {name}",
+      "ar": "قسم {name}"
+    },
+    "selectDepartment": {
+      "en": "Select a department",
+      "ar": "اختر قسمًا"
+    },
+    "deletedDepartmentOption": {
+      "en": "{name} (deleted)",
+      "ar": "{name} (محذوف)"
+    },
+    "deletedHistoryOnly": {
+      "en": "Deleted (history only)",
+      "ar": "محذوف (للسجل فقط)"
+    },
+    "noStaffMatch": {
+      "en": "No staff match “{query}”.",
+      "ar": "لا يوجد موظف مطابق لـ «{query}»."
+    },
+    "noStaffInDepartment": {
+      "en": "No staff members in the selected department.",
+      "ar": "لا يوجد موظفون في القسم المحدد."
+    },
+    "noStaffYet": {
+      "en": "No staff members yet — use “Register New Staff” to add the first one.",
+      "ar": "لا يوجد موظفون بعد — استخدم «تسجيل موظف جديد» لإضافة أول موظف."
+    },
+    "couldNotLoadStaffList": {
+      "en": "Could not load the staff list.",
+      "ar": "تعذر تحميل قائمة الموظفين."
+    },
+    "noStaffInScope": {
+      "en": "There is no active staff member in this scope.",
+      "ar": "لا يوجد موظف نشط في هذا النطاق."
+    }
+  },
+  "faceCapture": {
+    "staffNameLabel": {
+      "en": "Staff member name",
+      "ar": "اسم الموظف"
+    },
+    "namePlaceholder": {
+      "en": "e.g. Ahmed Ali",
+      "ar": "مثال: أحمد علي"
+    },
+    "nameRequired": {
+      "en": "Name is required.",
+      "ar": "الاسم مطلوب."
+    },
+    "threeCapturesRequired": {
+      "en": "All three face captures are required.",
+      "ar": "اللقطات الثلاثة للوجه مطلوبة."
+    },
+    "continueToFaceCapture": {
+      "en": "Continue to Face Capture",
+      "ar": "المتابعة إلى التقاط الوجه"
+    },
+    "lookAtCamera": {
+      "en": "Look at the camera…",
+      "ar": "انظر إلى الكاميرا…"
+    },
+    "centreFaceOval": {
+      "en": "Centre your face in the oval…",
+      "ar": "اجعل وجهك في منتصف الشكل البيضاوي…"
+    },
+    "holdStill": {
+      "en": "Hold still…",
+      "ar": "ابقَ ثابتًا…"
+    },
+    "allCapturesDone": {
+      "en": "All captures done!",
+      "ar": "تمت جميع الالتقاطات!"
+    },
+    "poseStraight": {
+      "en": "Straight",
+      "ar": "مباشرة"
+    },
+    "poseSlightlyLeft": {
+      "en": "Slightly left",
+      "ar": "إلى اليسار قليلًا"
+    },
+    "poseSlightlyRight": {
+      "en": "Slightly right",
+      "ar": "إلى اليمين قليلًا"
+    },
+    "poseN": {
+      "en": "Pose {n}",
+      "ar": "وضعية {n}"
+    },
+    "instructionAria": {
+      "en": "Instruction: {pose}",
+      "ar": "التعليمات: {pose}"
+    },
+    "capturedImages": {
+      "en": "Captured images ({count}/3)",
+      "ar": "الصور الملتقطة ({count}/3)"
+    },
+    "faceN": {
+      "en": "Face {n}",
+      "ar": "الوجه {n}"
+    },
+    "retakeCapture": {
+      "en": "Retake capture {n}",
+      "ar": "إعادة التقاط الصورة {n}"
+    },
+    "startingCamera": {
+      "en": "Starting camera…",
+      "ar": "جارٍ تشغيل الكاميرا…"
+    },
+    "cameraUnavailable": {
+      "en": "Camera unavailable.",
+      "ar": "الكاميرا غير متاحة."
+    },
+    "savingProfile": {
+      "en": "Saving staff profile and face embeddings…",
+      "ar": "جارٍ حفظ ملف الموظف وبصمات الوجه…"
+    },
+    "thankYouRegistering": {
+      "en": "Thank you for registering",
+      "ar": "شكرًا لإكمال التسجيل"
+    },
+    "staffAlreadyExists": {
+      "en": "Staff already exists.",
+      "ar": "الموظف موجود بالفعل."
+    },
+    "onlyAuthenticatedAdmin": {
+      "en": "Only an authenticated Admin can register staff.",
+      "ar": "يمكن للمسؤول المصادق عليه فقط تسجيل الموظفين."
+    },
+    "registrationFailedServer": {
+      "en": "Registration failed on the server.",
+      "ar": "فشل التسجيل على الخادم."
+    },
+    "couldNotReachServerConnection": {
+      "en": "Could not reach the server. Check the connection and try again.",
+      "ar": "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى."
+    },
+    "couldNotCheckName": {
+      "en": "Could not check the name.",
+      "ar": "تعذر التحقق من الاسم."
+    },
+    "backToDetails": {
+      "en": "Back to details",
+      "ar": "العودة إلى التفاصيل"
+    },
+    "cameraDenied": {
+      "en": "Camera access was denied. Allow camera access in Settings → Safari → Camera, then try again.",
+      "ar": "تم رفض الوصول إلى الكاميرا. اسمح بالوصول في الإعدادات ← Safari ← الكاميرا، ثم حاول مرة أخرى."
+    },
+    "noCameraDetected": {
+      "en": "No camera was detected on this device.",
+      "ar": "لم يتم العثور على كاميرا في هذا الجهاز."
+    },
+    "cameraInUse": {
+      "en": "The camera is already in use. Close other apps and try again.",
+      "ar": "الكاميرا قيد الاستخدام بالفعل. أغلق التطبيقات الأخرى وحاول مرة أخرى."
+    },
+    "cameraInsecure": {
+      "en": "Camera blocked on an insecure connection. Open the app over HTTPS and try again.",
+      "ar": "تم حجب الكاميرا بسبب اتصال غير آمن. افتح التطبيق عبر HTTPS وحاول مرة أخرى."
+    },
+    "cameraUnsupported": {
+      "en": "This browser does not support camera access.",
+      "ar": "هذا المتصفح لا يدعم الوصول إلى الكاميرا."
+    },
+    "cameraTimeout": {
+      "en": "The camera did not start in time. Tap this message to try again.",
+      "ar": "لم تبدأ الكاميرا في الوقت المناسب. انقر على هذه الرسالة للمحاولة مرة أخرى."
+    },
+    "cameraFailedStart": {
+      "en": "The camera failed to start. Tap this message to try again.",
+      "ar": "فشل تشغيل الكاميرا. انقر على هذه الرسالة للمحاولة مرة أخرى."
+    },
+    "canvasEncodeFailed": {
+      "en": "Canvas encode failed.",
+      "ar": "فشل ترميز الصورة."
+    },
+    "faceServiceError": {
+      "en": "Face service responded {status}.",
+      "ar": "أعادت خدمة التعرف على الوجه الحالة {status}."
+    },
+    "noLiveVideoTrack": {
+      "en": "No live video track",
+      "ar": "لا يوجد بث فيديو مباشر"
+    }
+  },
+  "departments": {
+    "newDepartment": {
+      "en": "New Department",
+      "ar": "قسم جديد"
+    },
+    "newDepartmentDialog": {
+      "en": "New department",
+      "ar": "قسم جديد"
+    },
+    "editDepartment": {
+      "en": "Edit department",
+      "ar": "تعديل القسم"
+    },
+    "departmentNameRequired": {
+      "en": "Department name is required.",
+      "ar": "اسم القسم مطلوب."
+    },
+    "departmentNameLabel": {
+      "en": "Department name",
+      "ar": "اسم القسم"
+    },
+    "namePlaceholderEgSales": {
+      "en": "e.g. Sales",
+      "ar": "مثال: المبيعات"
+    },
+    "departmentCreated": {
+      "en": "“{name}” was created.",
+      "ar": "تم إنشاء «{name}»."
+    },
+    "departmentUpdated": {
+      "en": "“{name}” was updated.",
+      "ar": "تم تحديث «{name}»."
+    },
+    "createDepartment": {
+      "en": "Create department",
+      "ar": "إنشاء قسم"
+    },
+    "whatDepartmentDoes": {
+      "en": "What this department does — shown only here.",
+      "ar": "ما يقوم به هذا القسم — يظهر هنا فقط."
+    },
+    "deleteDepartmentLabel": {
+      "en": "Delete department",
+      "ar": "حذف القسم"
+    },
+    "deleteDepartmentTitle": {
+      "en": "Delete department?",
+      "ar": "حذف القسم؟"
+    },
+    "confirmDeletionTitle": {
+      "en": "Confirm deletion",
+      "ar": "تأكيد الحذف"
+    },
+    "whoIsAffected": {
+      "en": "Who is affected",
+      "ar": "من يتأثر"
+    },
+    "whatHappensNext": {
+      "en": "What happens next",
+      "ar": "ماذا يحدث بعد ذلك"
+    },
+    "historicalDataKept": {
+      "en": "Historical data is kept.",
+      "ar": "تُحفظ البيانات التاريخية."
+    },
+    "historicalData": {
+      "en": "Historical data",
+      "ar": "البيانات التاريخية"
+    },
+    "confirmationPhrase": {
+      "en": "Confirmation phrase",
+      "ar": "عبارة التأكيد"
+    },
+    "toConfirmTypeExactly": {
+      "en": "To confirm, type exactly:",
+      "ar": "للتأكيد، اكتب تمامًا:"
+    },
+    "phraseMatches": {
+      "en": "The phrase matches — the department can now be deleted.",
+      "ar": "العبارة مطابقة — يمكن الآن حذف القسم."
+    },
+    "phraseSpacingNote": {
+      "en": "Only spaces at the start or end are ignored. Case must match.",
+      "ar": "يتم تجاهل المسافات في البداية والنهاية فقط. يجب مطابقة حالة الأحرف."
+    },
+    "deleteUnavailableUntilPhrase": {
+      "en": "Delete is unavailable until the phrase matches exactly.",
+      "ar": "الحذف غير متاح حتى تتطابق العبارة تمامًا."
+    },
+    "deleteConfirmPlaceholder": {
+      "en": "I want to delete {name}",
+      "ar": "أريد حذف {name}"
+    },
+    "membersRemain": {
+      "en": "{count} member remains",
+      "ar": "يتبقى {count} عضو"
+    },
+    "membersRemainPlural": {
+      "en": "{count} members remain",
+      "ar": "يتبقى {count} عضوًا"
+    },
+    "theyLoseAccessUntilReassigned": {
+      "en": "(they lose access until reassigned)",
+      "ar": "(يفقدون الوصول حتى إعادة تعيينهم)"
+    },
+    "moveMembersToDepartment": {
+      "en": "Move members to department",
+      "ar": "نقل الأعضاء إلى قسم"
+    },
+    "moveAllTo": {
+      "en": "Move all of them to",
+      "ar": "نقلهم جميعًا إلى"
+    },
+    "staffMemberLower": {
+      "en": "staff member",
+      "ar": "موظف"
+    },
+    "staffMembersLower": {
+      "en": "staff members",
+      "ar": "موظفون"
+    },
+    "staffActiveNote": {
+      "en": "· {count} staff still assigned",
+      "ar": "· لا يزال {count} موظفًا معينًا"
+    },
+    "adminsStillAssigned": {
+      "en": "· {count} Admin(s) still assigned",
+      "ar": "· لا يزال {count} مسؤولًا معينًا"
+    },
+    "restoreDepartmentLabel": {
+      "en": "Restore department",
+      "ar": "استعادة القسم"
+    },
+    "restoreDepartmentTitle": {
+      "en": "Restore {name}?",
+      "ar": "استعادة {name}؟"
+    },
+    "departmentRestored": {
+      "en": "“{name}” was restored and is available for assignment again.",
+      "ar": "تمت استعادة «{name}» وهو متاح للتعيين مرة أخرى."
+    },
+    "couldNotLoadDetails": {
+      "en": "Could not load the department's details. Close and try again.",
+      "ar": "تعذر تحميل تفاصيل القسم. أغلق وحاول مرة أخرى."
+    },
+    "couldNotLoadDepartments": {
+      "en": "Could not load departments.",
+      "ar": "تعذر تحميل الأقسام."
+    },
+    "deletedDepartmentsTitle": {
+      "en": "Deleted departments",
+      "ar": "الأقسام المحذوفة"
+    },
+    "deletedDepartmentsSubtitle": {
+      "en": "Kept for their history — reports, recordings and transcriptions remain available",
+      "ar": "مُبقاة لأجل سجلها — تظل التقارير والتسجيلات والنصوص المفرّغة متاحة"
+    },
+    "moreCount": {
+      "en": "+{count} more",
+      "ar": "+{count} أخرى"
+    },
+    "memberWasMoved": {
+      "en": "{count} member moved to {department}",
+      "ar": "تم نقل {count} عضو إلى {department}"
+    },
+    "membersWereMoved": {
+      "en": "{count} members moved to {department}",
+      "ar": "تم نقل {count} عضوًا إلى {department}"
+    }
+  },
+  "admins": {
+    "newAdmin": {
+      "en": "New Admin",
+      "ar": "مسؤول جديد"
+    },
+    "createAdmin": {
+      "en": "Create Admin",
+      "ar": "إنشاء مسؤول"
+    },
+    "emailUsedToSignIn": {
+      "en": "Email address (used to sign in)",
+      "ar": "البريد الإلكتروني (يُستخدم لتسجيل الدخول)"
+    },
+    "namePlaceholderEgSara": {
+      "en": "e.g. Sara Ahmed",
+      "ar": "مثال: سارة أحمد"
+    },
+    "sameDepartmentNote": {
+      "en": "Several Admins may belong to the same department. Only you can change an Admin's department.",
+      "ar": "يمكن أن ينتمي عدة مسؤولين إلى القسم نفسه. فقط أنت تستطيع تغيير قسم المسؤول."
+    },
+    "noActiveDepartments": {
+      "en": "No active departments — create one first",
+      "ar": "لا توجد أقسام نشطة — أنشئ قسمًا أولًا"
+    },
+    "accountCreatedHeading": {
+      "en": "The Admin account was created.",
+      "ar": "تم إنشاء حساب المسؤول."
+    },
+    "accountCreatedInfo": {
+      "en": "{email} can now sign in and will be asked to change the temporary password.",
+      "ar": "يمكن لـ {email} تسجيل الدخول الآن، وسيُطلب منه تغيير كلمة المرور المؤقتة."
+    },
+    "resetPassword": {
+      "en": "Reset password",
+      "ar": "إعادة تعيين كلمة المرور"
+    },
+    "passwordResetSuccess": {
+      "en": "The password for {email} was reset. They must change it at their next login.",
+      "ar": "تمت إعادة تعيين كلمة المرور الخاصة بـ {email}. يجب عليه تغييرها عند تسجيل الدخول التالي."
+    },
+    "deactivateAdminLabel": {
+      "en": "Deactivate Admin",
+      "ar": "تعطيل المسؤول"
+    },
+    "deactivateAdminTitle": {
+      "en": "Deactivate Admin?",
+      "ar": "تعطيل المسؤول؟"
+    },
+    "adminDeactivated": {
+      "en": "{email} was deactivated and can no longer sign in.",
+      "ar": "تم تعطيل {email} ولم يعد بإمكانه تسجيل الدخول."
+    },
+    "adminActivated": {
+      "en": "{email} was activated and can sign in again.",
+      "ar": "تم تنشيط {email} ويمكنه تسجيل الدخول مرة أخرى."
+    },
+    "adminDepartmentChanged": {
+      "en": "{email} is now in {department} — from now on they only see that department.",
+      "ar": "أصبح {email} الآن في {department} — ومن الآن فصاعدًا سيطّلع على هذا القسم فقط."
+    },
+    "allDepartmentsDropdownHint": {
+      "en": "All departments — change a department with the dropdown",
+      "ar": "جميع الأقسام — يمكنك تغيير القسم من القائمة المنسدلة"
+    },
+    "couldNotLoadAdmins": {
+      "en": "Could not load admins.",
+      "ar": "تعذر تحميل المسؤولين."
+    },
+    "noAdminsInDepartment": {
+      "en": "No Admins in the selected department.",
+      "ar": "لا يوجد مسؤولون في القسم المحدد."
+    },
+    "noAdminAccountsYet": {
+      "en": "No Admin accounts yet — create the first one with “New Admin”.",
+      "ar": "لا توجد حسابات مسؤولين بعد — أنشئ أول حساب باستخدام «مسؤول جديد»."
+    },
+    "selectDepartmentForAdmin": {
+      "en": "Select a department for this Admin.",
+      "ar": "اختر قسمًا لهذا المسؤول."
+    },
+    "enterValidEmail": {
+      "en": "Enter a valid email address.",
+      "ar": "أدخل بريدًا إلكترونيًا صالحًا."
+    },
+    "allSessionsEnded": {
+      "en": "all sessions ended",
+      "ar": "انتهت جميع الجلسات"
+    },
+    "canSignInAgain": {
+      "en": "account can sign in again",
+      "ar": "يمكن للحساب تسجيل الدخول مرة أخرى"
+    },
+    "signedOutCannotSignIn": {
+      "en": "signed out · cannot sign in until reactivated",
+      "ar": "تم تسجيل الخروج · لا يمكن تسجيل الدخول حتى إعادة التنشيط"
+    },
+    "temporaryPasswordGenerated": {
+      "en": "· temporary password generated",
+      "ar": "· تم إنشاء كلمة مرور مؤقتة"
+    },
+    "assignedToDepartment": {
+      "en": "assigned to {department}",
+      "ar": "معيّن إلى {department}"
+    },
+    "passwordGeneratedOrSet": {
+      "en": "temporary password {state} · all sessions ended",
+      "ar": "كلمة المرور المؤقتة {state} · انتهت جميع الجلسات"
+    }
+  },
+  "tasks": {
+    "dailyTasksSubtitle": {
+      "en": "Assign each staff member's day. A task can be changed until the staff member starts it from their phone; times are Kuwait time.",
+      "ar": "عيّن مهام يوم كل موظف. يمكن تعديل المهمة حتى يبدأها الموظف من هاتفه؛ والأوقات بتوقيت الكويت."
+    },
+    "tasksTitle": {
+      "en": "Tasks",
+      "ar": "المهام"
+    },
+    "tasksFor": {
+      "en": "Tasks for {date}",
+      "ar": "مهام يوم {date}"
+    },
+    "tasksCountAndDay": {
+      "en": "{count} · {day}",
+      "ar": "{count} · {day}"
+    },
+    "oneTask": {
+      "en": "1 task",
+      "ar": "مهمة واحدة"
+    },
+    "manyTasks": {
+      "en": "{count} tasks",
+      "ar": "{count} مهمة"
+    },
+    "newTask": {
+      "en": "New task",
+      "ar": "مهمة جديدة"
+    },
+    "editTask": {
+      "en": "Edit task #{seq}",
+      "ar": "تعديل المهمة رقم {seq}"
+    },
+    "taskNumberLabel": {
+      "en": "Task #{seq}",
+      "ar": "المهمة رقم {seq}"
+    },
+    "assignTask": {
+      "en": "Assign task",
+      "ar": "تعيين مهمة"
+    },
+    "chooseStaffMember": {
+      "en": "Choose the staff member.",
+      "ar": "اختر الموظف."
+    },
+    "describeTask": {
+      "en": "Describe the task.",
+      "ar": "صف المهمة."
+    },
+    "chooseStartAndEndTime": {
+      "en": "Choose the start time and the end.",
+      "ar": "اختر وقت البدء ووقت الانتهاء."
+    },
+    "minDuration": {
+      "en": "The duration must be at least 5 minutes.",
+      "ar": "يجب ألا تقل المدة عن 5 دقائق."
+    },
+    "endAfterStart": {
+      "en": "The end time must be after the start time, on the same day.",
+      "ar": "يجب أن يكون وقت الانتهاء بعد وقت البدء، وفي اليوم نفسه."
+    },
+    "endAfterMidnight": {
+      "en": "The task would end after midnight. Shorten it or start earlier.",
+      "ar": "ستنتهي المهمة بعد منتصف الليل. قصّرها أو ابدأها مبكرًا."
+    },
+    "taskSaved": {
+      "en": "Task #{seq} saved.",
+      "ar": "تم حفظ المهمة رقم {seq}."
+    },
+    "taskAssigned": {
+      "en": "Task #{seq} assigned to {name}.",
+      "ar": "تم تعيين المهمة رقم {seq} إلى {name}."
+    },
+    "overlapChangedByOther": {
+      "en": "This task was changed by someone else in the meantime. Close this dialog and open it again to see the latest version.",
+      "ar": "تم تغيير هذه المهمة من قبل شخص آخر في هذه الأثناء. أغلق هذا الحوار وافتحه مرة أخرى لعرض أحدث إصدار."
+    },
+    "nothingSavedTryAgain": {
+      "en": "Could not reach the server. Nothing was saved — try again.",
+      "ar": "تعذر الاتصال بالخادم. لم يُحفظ أي شيء — حاول مرة أخرى."
+    },
+    "startTime": {
+      "en": "Start time",
+      "ar": "وقت البدء"
+    },
+    "duration": {
+      "en": "Duration",
+      "ar": "المدة"
+    },
+    "endTime": {
+      "en": "End time",
+      "ar": "وقت الانتهاء"
+    },
+    "lengthOfTaskAria": {
+      "en": "Length of the task",
+      "ar": "مدة المهمة"
+    },
+    "durationHoursAria": {
+      "en": "Duration hours",
+      "ar": "ساعات المدة"
+    },
+    "durationMinutesAria": {
+      "en": "Duration minutes",
+      "ar": "دقائق المدة"
+    },
+    "descriptionLabel": {
+      "en": "Description",
+      "ar": "الوصف"
+    },
+    "whatHasToBeDone": {
+      "en": "What has to be done?",
+      "ar": "ما المطلوب تنفيذه؟"
+    },
+    "forDayKuwaitTime": {
+      "en": "For {date} (Kuwait time)",
+      "ar": "ليوم {date} (بتوقيت الكويت)"
+    },
+    "searchTasksAria": {
+      "en": "Search by task number or description",
+      "ar": "البحث برقم المهمة أو الوصف"
+    },
+    "filterByStaffAria": {
+      "en": "Filter by staff member",
+      "ar": "تصفية حسب الموظف"
+    },
+    "filterByStatusAria": {
+      "en": "Filter by status",
+      "ar": "تصفية حسب الحالة"
+    },
+    "allStaff": {
+      "en": "All staff",
+      "ar": "جميع الموظفين"
+    },
+    "allStatuses": {
+      "en": "All statuses",
+      "ar": "جميع الحالات"
+    },
+    "couldNotLoadTasks": {
+      "en": "Could not load the tasks.",
+      "ar": "تعذر تحميل المهام."
+    },
+    "noTasksWithFilters": {
+      "en": "No tasks with these filters",
+      "ar": "لا توجد مهام بهذه عوامل التصفية"
+    },
+    "assignFirstOne": {
+      "en": "Assign the first one with New task.",
+      "ar": "عيّن المهمة الأولى باستخدام «مهمة جديدة»."
+    },
+    "cancelTask": {
+      "en": "Cancel task",
+      "ar": "إلغاء المهمة"
+    },
+    "cancelTaskN": {
+      "en": "Cancel task #{seq}",
+      "ar": "إلغاء المهمة رقم {seq}"
+    },
+    "cancelTaskConfirm": {
+      "en": "Cancel task #{seq}?",
+      "ar": "إلغاء المهمة رقم {seq}؟"
+    },
+    "taskCancelled": {
+      "en": "Task #{seq} cancelled.",
+      "ar": "تم إلغاء المهمة رقم {seq}."
+    },
+    "cancellationReasonLabel": {
+      "en": "Reason for cancelling",
+      "ar": "سبب الإلغاء"
+    },
+    "keepTask": {
+      "en": "Keep task",
+      "ar": "الاحتفاظ بالمهمة"
+    },
+    "needsAttentionSuffix": {
+      "en": "needs",
+      "ar": "تحتاج إلى انتباه"
+    },
+    "thisTask": {
+      "en": "This task",
+      "ar": "هذه المهمة"
+    },
+    "thisIsFirstTask": {
+      "en": "First task of the day.",
+      "ar": "هذه أول مهمة في اليوم."
+    },
+    "nthTaskOfDay": {
+      "en": "This will be the {ordinal} task of the day.",
+      "ar": "ستكون هذه المهمة رقم {ordinal} في اليوم."
+    },
+    "noTasksOnThisDay": {
+      "en": "No tasks on this day yet.",
+      "ar": "لا توجد مهام في هذا اليوم بعد."
+    },
+    "tasksOnThisDay": {
+      "en": "{count} on this day.",
+      "ar": "{count} في هذا اليوم."
+    },
+    "nextTaskAt": {
+      "en": "Next: Task #{seq} at {time}.",
+      "ar": "التالي: المهمة رقم {seq} في {time}."
+    },
+    "noUpcomingTask": {
+      "en": "No upcoming task.",
+      "ar": "لا توجد مهمة قادمة."
+    },
+    "backToBack": {
+      "en": "Back to back",
+      "ar": "متعاقبتان مباشرة"
+    },
+    "overlapping": {
+      "en": "Overlapping",
+      "ar": "متداخلتان"
+    },
+    "freeGap": {
+      "en": "{duration} free",
+      "ar": "فاصل حر {duration}"
+    },
+    "noTaskOnThisDay": {
+      "en": "No task on this day.",
+      "ar": "لا توجد مهمة في هذا اليوم."
+    },
+    "twelvePM": {
+      "en": "12 PM",
+      "ar": "12 ظهرًا"
+    },
+    "amSuffix": {
+      "en": "{hour} AM",
+      "ar": "{hour} صباحًا"
+    },
+    "pmSuffix": {
+      "en": "{hour} PM",
+      "ar": "{hour} مساءً"
+    },
+    "scheduleCouldNotLoad": {
+      "en": "The schedule could not be loaded. You can still save; the server checks the time.",
+      "ar": "تعذر تحميل الجدول. يمكنك الحفظ مع ذلك؛ الخادم يتحقق من الوقت."
+    },
+    "chooseStaffAndDay": {
+      "en": "Choose a staff member and a day to see their schedule.",
+      "ar": "اختر موظفًا ويومًا لعرض جدوله."
+    },
+    "hourLabel": {
+      "en": "{label} hour",
+      "ar": "{label} — الساعة"
+    },
+    "minutesLabel": {
+      "en": "{label} minutes",
+      "ar": "{label} — الدقائق"
+    },
+    "amPmLabel": {
+      "en": "{label} AM or PM",
+      "ar": "{label} — صباحًا أو مساءً"
+    }
+  },
+  "ticketHistory": {
+    "historyOfTask": {
+      "en": "History of task #{seq}",
+      "ar": "سجل المهمة رقم {seq}"
+    },
+    "historyTaskN": {
+      "en": "History · Task #{seq}",
+      "ar": "السجل · المهمة رقم {seq}"
+    },
+    "eventCreated": {
+      "en": "Created",
+      "ar": "تم الإنشاء"
+    },
+    "eventRescheduled": {
+      "en": "Rescheduled",
+      "ar": "تمت إعادة الجدولة"
+    },
+    "eventReassigned": {
+      "en": "Reassigned",
+      "ar": "تمت إعادة التعيين"
+    },
+    "eventTimeEdited": {
+      "en": "Time edited",
+      "ar": "تم تعديل الوقت"
+    },
+    "eventDescriptionEdited": {
+      "en": "Description edited",
+      "ar": "تم تعديل الوصف"
+    },
+    "eventStarted": {
+      "en": "Started",
+      "ar": "بدأت"
+    },
+    "eventCompleted": {
+      "en": "Completed",
+      "ar": "اكتملت"
+    },
+    "eventCancelled": {
+      "en": "Cancelled",
+      "ar": "ألغيت"
+    },
+    "rescheduledSeq": {
+      "en": "Task #{from} → #{to}",
+      "ar": "المهمة رقم {from} ← رقم {to}"
+    },
+    "rescheduledDate": {
+      "en": "{from} → {to}",
+      "ar": "{from} ← {to}"
+    },
+    "reassignedTo": {
+      "en": "For {name}",
+      "ar": "إلى {name}"
+    },
+    "fromStaffApp": {
+      "en": "From the staff app",
+      "ar": "من تطبيق الموظف"
+    },
+    "fromStaffAppNumber": {
+      "en": "From the staff app · {number}",
+      "ar": "من تطبيق الموظف · {number}"
+    },
+    "endedBySuperadmin": {
+      "en": "Ended by a Superadmin",
+      "ar": "انتهت بواسطة مسؤول أعلى"
+    },
+    "endedByStaffMember": {
+      "en": "Ended by the staff member",
+      "ar": "انتهت بواسطة الموظف"
+    },
+    "noReasonGiven": {
+      "en": "No reason given",
+      "ar": "لم يُذكر سبب"
+    },
+    "reasonLabel": {
+      "en": "Reason: {reason}",
+      "ar": "السبب: {reason}"
+    },
+    "aSuperadmin": {
+      "en": "a Superadmin",
+      "ar": "مسؤول أعلى"
+    },
+    "anAdmin": {
+      "en": "an Admin",
+      "ar": "مسؤول"
+    },
+    "historyCouldNotLoad": {
+      "en": "The history could not be loaded.",
+      "ar": "تعذر تحميل السجل."
+    },
+    "nothingRecorded": {
+      "en": "Nothing has been recorded for this task.",
+      "ar": "لم يُسجل أي شيء لهذه المهمة."
+    }
+  },
+  "checkins": {
+    "staffCheckinsTitle": {
+      "en": "Staff check-ins",
+      "ar": "تسجيلات حضور الموظفين"
+    },
+    "checkedInCount": {
+      "en": "{day} · {checked} of {total} checked in",
+      "ar": "{day} · سجّل الحضور {checked} من {total}"
+    },
+    "location": {
+      "en": "Location",
+      "ar": "الموقع"
+    },
+    "locations": {
+      "en": "Locations",
+      "ar": "المواقع"
+    },
+    "lookingUpAddress": {
+      "en": " — looking up the address…",
+      "ar": " — جارٍ البحث عن العنوان…"
+    },
+    "assignedTasks": {
+      "en": "Assigned tasks",
+      "ar": "المهام المعينة"
+    },
+    "noTasksAssigned": {
+      "en": "No tasks assigned",
+      "ar": "لا توجد مهام معينة"
+    },
+    "oneRunning": {
+      "en": "1 running",
+      "ar": "1 قيد التنفيذ"
+    },
+    "couldNotLoadCheckins": {
+      "en": "Could not load the check-ins.",
+      "ar": "تعذر تحميل تسجيلات الحضور."
+    },
+    "startLocation": {
+      "en": "Start Location",
+      "ar": "موقع البدء"
+    },
+    "endLocation": {
+      "en": "End Location",
+      "ar": "موقع الانتهاء"
+    },
+    "reasonAnotherAccount": {
+      "en": "another account on the device",
+      "ar": "حساب آخر على الجهاز"
+    },
+    "reasonCheckedInAgain": {
+      "en": "checked in again",
+      "ar": "سجّل الحضور مرة أخرى"
+    },
+    "reasonSessionExpired": {
+      "en": "session expired",
+      "ar": "انتهت صلاحية الجلسة"
+    },
+    "reasonAccountRemoved": {
+      "en": "account removed",
+      "ar": "تمت إزالة الحساب"
+    },
+    "reasonDepartmentDeleted": {
+      "en": "department deleted",
+      "ar": "تم حذف القسم"
+    },
+    "departmentOfStaffAria": {
+      "en": "Department of the staff member",
+      "ar": "قسم الموظف"
+    },
+    "staffMembersAria": {
+      "en": "Staff members",
+      "ar": "الموظفون"
+    },
+    "searchStaffPlaceholder": {
+      "en": "Search staff by name",
+      "ar": "ابحث عن موظف بالاسم"
+    },
+    "noStaffAssignable": {
+      "en": "No staff member can be assigned yet.",
+      "ar": "لا يوجد موظف يمكن تعيينه بعد."
+    },
+    "noStaffOfThatName": {
+      "en": "No staff member of that name.",
+      "ar": "لا يوجد موظف بهذا الاسم."
+    },
+    "clickToEnlargeMap": {
+      "en": "Click to enlarge map",
+      "ar": "انقر لتكبير الخريطة"
+    },
+    "closeMap": {
+      "en": "Close map",
+      "ar": "إغلاق الخريطة"
+    }
+  },
+  "reports": {
+    "report": {
+      "en": "Report",
+      "ar": "التقرير"
+    },
+    "fieldReport": {
+      "en": "Field Report",
+      "ar": "تقرير ميداني"
+    },
+    "reportCompleted": {
+      "en": "Report Completed",
+      "ar": "اكتمل التقرير"
+    },
+    "searchPlaceholder": {
+      "en": "Search staff name or task number...",
+      "ar": "ابحث باسم الموظف أو رقم المهمة..."
+    },
+    "staffCountHeader": {
+      "en": "Staff ({count})",
+      "ar": "الموظفون ({count})"
+    },
+    "taskCountSuffix": {
+      "en": "{count} task(s)",
+      "ar": "{count} مهمة"
+    },
+    "tasksOldestFirst": {
+      "en": "{count} tasks (oldest first)",
+      "ar": "{count} مهمة (الأقدم أولًا)"
+    },
+    "offlineDevice": {
+      "en": "1 device offline",
+      "ar": "جهاز واحد غير متصل"
+    },
+    "offlineDevices": {
+      "en": "{count} devices offline",
+      "ar": "{count} أجهزة غير متصلة"
+    },
+    "staffOfflineFor": {
+      "en": "{name} — offline for {minutes} min",
+      "ar": "{name} — غير متصل منذ {minutes} دقيقة"
+    },
+    "startedAtLabel": {
+      "en": "Started: {date}, {time}",
+      "ar": "بدأت: {date}، {time}"
+    },
+    "endedAtLabel": {
+      "en": "Ended: {time}",
+      "ar": "انتهت: {time}"
+    },
+    "scheduledRange": {
+      "en": "{start} – {end}",
+      "ar": "{start} – {end}"
+    },
+    "assignmentCompletedNoSession": {
+      "en": "This assignment was completed, but no work session was recorded for it, so no report exists.",
+      "ar": "اكتمل هذا التعيين، لكن لم تُسجل جلسة عمل له، لذلك لا يوجد تقرير."
+    },
+    "taskNotStartedYet": {
+      "en": "This task has not been started by the staff member yet. A report becomes available here once work begins.",
+      "ar": "لم يبدأ الموظف هذه المهمة بعد. سيصبح التقرير متاحًا هنا بمجرد بدء العمل."
+    },
+    "reportNoLongerAvailable": {
+      "en": "This report is no longer available.",
+      "ar": "هذا التقرير لم يعد متاحًا."
+    },
+    "couldNotReachBackend": {
+      "en": "Could not reach the backend.",
+      "ar": "تعذر الاتصال بالخدمة الخلفية."
+    },
+    "noStaffTasksDateRange": {
+      "en": "No staff members have tasks in the selected date range.",
+      "ar": "لا يوجد موظفون لديهم مهام في نطاق التاريخ المحدد."
+    },
+    "noStaffTasksMatchSearch": {
+      "en": "No staff members or tasks match this search or date range.",
+      "ar": "لا يوجد موظفون أو مهام مطابقة لهذا البحث أو نطاق التاريخ."
+    },
+    "noTasksForStaffInRange": {
+      "en": "No tasks for this staff member in the selected date range.",
+      "ar": "لا توجد مهام لهذا الموظف في نطاق التاريخ المحدد."
+    },
+    "couldNotReachServerTryAgain": {
+      "en": "Could not reach the server. Try again.",
+      "ar": "تعذر الاتصال بالخادم. حاول مرة أخرى."
+    },
+    "backToTaskList": {
+      "en": "Back to task list",
+      "ar": "العودة إلى قائمة المهام"
+    },
+    "backToStaffList": {
+      "en": "Back to staff list",
+      "ar": "العودة إلى قائمة الموظفين"
+    },
+    "departmentN": {
+      "en": "Department #{id}",
+      "ar": "القسم رقم {id}"
+    },
+    "ticketSeq": {
+      "en": "#{seq}",
+      "ar": "#{seq}"
+    },
+    "staffDetailNotRecorded": {
+      "en": "Not recorded — the task was stopped from the dashboard",
+      "ar": "غير مسجل — تم إيقاف المهمة من لوحة التحكم"
+    },
+    "stoppedBySuperadmin": {
+      "en": "Stopped by Superadmin",
+      "ar": "أوقفها المسؤول الأعلى"
+    },
+    "taskActive": {
+      "en": "Task Active",
+      "ar": "المهمة نشطة"
+    },
+    "stopTask": {
+      "en": "Stop Task",
+      "ar": "إيقاف المهمة"
+    },
+    "stopThisTaskTitle": {
+      "en": "Stop this task?",
+      "ar": "إيقاف هذه المهمة؟"
+    },
+    "taskStoppedSuccess": {
+      "en": "{label} was stopped at {time} and is recorded as completed ({duration}).",
+      "ar": "تم إيقاف {label} في {time} وسُجّل كمكتمل ({duration})."
+    },
+    "taskAlreadyEnded": {
+      "en": "This task had already ended, so it was not stopped again. The report shows its recorded end.",
+      "ar": "كانت هذه المهمة قد انتهت بالفعل، لذلك لم تُوقف مرة أخرى. يعرض التقرير وقت الانتهاء المسجل."
+    },
+    "taskNumberHeading": {
+      "en": "Task number",
+      "ar": "رقم المهمة"
+    },
+    "startedHeading": {
+      "en": "Started",
+      "ar": "البدء"
+    },
+    "offlineForDuration": {
+      "en": "· {duration}",
+      "ar": "· {duration}"
+    }
+  },
+  "aiReport": {
+    "aiGeneratedReport": {
+      "en": "AI Generated Report",
+      "ar": "تقرير مُنشأ بالذكاء الاصطناعي"
+    },
+    "aiGeneratedReportEn": {
+      "en": "AI Generated Report — English (UK)",
+      "ar": "تقرير مُنشأ بالذكاء الاصطناعي — الإنجليزية (بريطانيا)"
+    },
+    "aiGeneratedReportAr": {
+      "en": "AI Generated Report — العربية",
+      "ar": "تقرير مُنشأ بالذكاء الاصطناعي — العربية"
+    },
+    "completeTaskAudioSummary": {
+      "en": "Complete Task Audio Summary",
+      "ar": "ملخص صوتي كامل للمهمة"
+    },
+    "noAudioRecordings": {
+      "en": "No audio recordings were attached to this task.",
+      "ar": "لم تُرفق أي تسجيلات صوتية بهذه المهمة."
+    },
+    "summaryGenerationServerError": {
+      "en": "The server could not generate the summary ({status}).",
+      "ar": "لم يتمكن الخادم من إنشاء الملخص ({status})."
+    },
+    "summaryNetworkError": {
+      "en": "Could not reach the server while generating the summary.",
+      "ar": "تعذر الاتصال بالخادم أثناء إنشاء الملخص."
+    },
+    "englishUk": {
+      "en": "English (UK)",
+      "ar": "الإنجليزية (بريطانيا)"
+    },
+    "arabicLanguage": {
+      "en": "Arabic (العربية)",
+      "ar": "العربية (العربية)"
+    }
+  },
+  "transcriptions": {
+    "audioLogs": {
+      "en": "Audio Logs",
+      "ar": "السجلات الصوتية"
+    },
+    "perRecordingSubtitle": {
+      "en": "Per-recording transcriptions, translations and AI reports.",
+      "ar": "نصوص مفرّغة لكل تسجيل مع الترجمات وتقارير الذكاء الاصطناعي."
+    },
+    "uploadingAudio": {
+      "en": "Uploading audio…",
+      "ar": "جارٍ رفع الصوت…"
+    },
+    "transcribing": {
+      "en": "Transcribing…",
+      "ar": "جارٍ التفريغ النصي…"
+    },
+    "identifyingLanguage": {
+      "en": "Identifying language…",
+      "ar": "جارٍ تحديد اللغة…"
+    },
+    "translating": {
+      "en": "Translating…",
+      "ar": "جارٍ الترجمة…"
+    },
+    "generatingAiReport": {
+      "en": "Generating AI report…",
+      "ar": "جارٍ إنشاء تقرير الذكاء الاصطناعي…"
+    },
+    "multipleLanguages": {
+      "en": "(multiple languages)",
+      "ar": "(لغات متعددة)"
+    },
+    "googleGemini": {
+      "en": "Google Gemini",
+      "ar": "Google Gemini"
+    },
+    "cloudflareWhisper": {
+      "en": "Cloudflare Whisper",
+      "ar": "Cloudflare Whisper"
+    },
+    "hideOriginalTranscription": {
+      "en": "Hide Original Transcription",
+      "ar": "إخفاء النص الأصلي"
+    },
+    "viewOriginalTranscription": {
+      "en": "View Original Transcription",
+      "ar": "عرض النص الأصلي"
+    },
+    "originalTranscription": {
+      "en": "Original transcription",
+      "ar": "النص الأصلي"
+    },
+    "translation": {
+      "en": "Translation",
+      "ar": "الترجمة"
+    },
+    "englishTranslationPending": {
+      "en": "— English translation pending —",
+      "ar": "— الترجمة الإنجليزية قيد الانتظار —"
+    },
+    "originalLabel": {
+      "en": "Original:",
+      "ar": "الأصل:"
+    },
+    "audioN": {
+      "en": "Audio {n}",
+      "ar": "التسجيل {n}"
+    },
+    "startLabel": {
+      "en": "Start:",
+      "ar": "البدء:"
+    },
+    "endLabel": {
+      "en": "End:",
+      "ar": "الانتهاء:"
+    },
+    "taskDurationLabel": {
+      "en": "Task duration:",
+      "ar": "مدة المهمة:"
+    },
+    "photosVideos": {
+      "en": "Photos & Videos",
+      "ar": "الصور ومقاطع الفيديو"
+    },
+    "audioRecordings": {
+      "en": "Audio Recordings",
+      "ar": "التسجيلات الصوتية"
+    },
+    "completeTranscriptions": {
+      "en": "Complete Transcriptions",
+      "ar": "النصوص المفرّغة الكاملة"
+    },
+    "notRecordedStoppedBySuperadmin": {
+      "en": "Not recorded (task stopped by the Superadmin)",
+      "ar": "غير مسجل (أُوقفت المهمة بواسطة المسؤول الأعلى)"
+    }
+  },
+  "media": {
+    "attachments": {
+      "en": "Attachments",
+      "ar": "المرفقات"
+    },
+    "mediaTab": {
+      "en": "Media",
+      "ar": "الوسائط"
+    },
+    "audioTab": {
+      "en": "Audio",
+      "ar": "الصوت"
+    },
+    "photo": {
+      "en": "Photo",
+      "ar": "صورة"
+    },
+    "video": {
+      "en": "Video",
+      "ar": "فيديو"
+    },
+    "previewKind": {
+      "en": "Preview {kind}",
+      "ar": "معاينة {kind}"
+    },
+    "play": {
+      "en": "Play",
+      "ar": "تشغيل"
+    },
+    "pause": {
+      "en": "Pause",
+      "ar": "إيقاف مؤقت"
+    },
+    "closePreview": {
+      "en": "Close preview",
+      "ar": "إغلاق المعاينة"
+    }
+  },
+  "filters": {
+    "filterByDepartment": {
+      "en": "Filter by department",
+      "ar": "تصفية حسب القسم"
+    },
+    "selectDateRange": {
+      "en": "Select Date Range",
+      "ar": "اختيار نطاق التاريخ"
+    },
+    "from": {
+      "en": "From",
+      "ar": "من"
+    },
+    "to": {
+      "en": "To",
+      "ar": "إلى"
+    },
+    "fromTime": {
+      "en": "From Time",
+      "ar": "من الساعة"
+    },
+    "toTime": {
+      "en": "To Time",
+      "ar": "إلى الساعة"
+    },
+    "timeWindow": {
+      "en": "Time window",
+      "ar": "النطاق الزمني"
+    },
+    "clearTime": {
+      "en": "Clear time",
+      "ar": "مسح الوقت"
+    },
+    "fromTimeAria": {
+      "en": "From time",
+      "ar": "من الساعة"
+    },
+    "toTimeAria": {
+      "en": "To time",
+      "ar": "إلى الساعة"
+    },
+    "previousMonth": {
+      "en": "Previous month",
+      "ar": "الشهر السابق"
+    },
+    "nextMonth": {
+      "en": "Next month",
+      "ar": "الشهر التالي"
+    },
+    "chooseDay": {
+      "en": "Choose a day",
+      "ar": "اختر يومًا"
+    }
+  },
+  "dateTime": {
+    "today": {
+      "en": "Today",
+      "ar": "اليوم"
+    },
+    "yesterday": {
+      "en": "Yesterday",
+      "ar": "أمس"
+    },
+    "tomorrow": {
+      "en": "Tomorrow",
+      "ar": "غدًا"
+    },
+    "last7Days": {
+      "en": "Last 7 Days",
+      "ar": "آخر 7 أيام"
+    },
+    "last30Days": {
+      "en": "Last 30 Days",
+      "ar": "آخر 30 يومًا"
+    },
+    "thisMonth": {
+      "en": "This Month",
+      "ar": "هذا الشهر"
+    },
+    "lastMonth": {
+      "en": "Last Month",
+      "ar": "الشهر الماضي"
+    },
+    "customRange": {
+      "en": "Custom Range",
+      "ar": "نطاق مخصص"
+    },
+    "localeNote": {
+      "en": "Weekday and month names come from Intl.DateTimeFormat (English) — format with an Arabic locale when Arabic is active.",
+      "ar": "تأتي أسماء أيام الأسبوع والشهور من Intl.DateTimeFormat (بالإنجليزية) — استخدم الإعدادات المحلية العربية عند تفعيل العربية."
+    }
+  },
+  "notifications": {
+    "success": {
+      "en": "Success",
+      "ar": "نجاح"
+    },
+    "error": {
+      "en": "Error",
+      "ar": "خطأ"
+    },
+    "warning": {
+      "en": "Warning",
+      "ar": "تحذير"
+    },
+    "information": {
+      "en": "Information",
+      "ar": "معلومة"
+    },
+    "alert": {
+      "en": "Alert",
+      "ar": "تنبيه"
+    }
+  },
+  "audit": {
+    "auditLogSubtitle": {
+      "en": "Administrative actions on departments, Admin accounts and staff assignments — who did what, to what, and when. Passwords and tokens are never recorded.",
+      "ar": "الإجراءات الإدارية على الأقسام وحسابات المسؤولين وتعيينات الموظفين — من فعل ماذا، وعلى ماذا، ومتى. لا تُسجل كلمات المرور أو الرموز أبدًا."
+    },
+    "administrativeActionsTitle": {
+      "en": "Administrative actions",
+      "ar": "الإجراءات الإدارية"
+    },
+    "latestOfTotal": {
+      "en": "Latest {count} of {total}",
+      "ar": "أحدث {count} من {total}"
+    },
+    "allActions": {
+      "en": "All actions",
+      "ar": "جميع الإجراءات"
+    },
+    "filterByActionAria": {
+      "en": "Filter by action",
+      "ar": "تصفية حسب الإجراء"
+    },
+    "couldNotLoadAuditLog": {
+      "en": "Could not load the audit log.",
+      "ar": "تعذر تحميل سجل التدقيق."
+    },
+    "noActionsRecorded": {
+      "en": "No administrative actions have been recorded yet.",
+      "ar": "لم تُسجل أي إجراءات إدارية بعد."
+    },
+    "noEntriesOfType": {
+      "en": "No entries of this type.",
+      "ar": "لا توجد إدخالات من هذا النوع."
+    },
+    "noDescription": {
+      "en": "No description",
+      "ar": "لا يوجد وصف"
+    },
+    "descriptionQuoted": {
+      "en": "Description: “{description}”",
+      "ar": "الوصف: «{description}»"
+    },
+    "renamed": {
+      "en": "renamed “{before}” → “{after}”",
+      "ar": "أعاد التسمية من «{before}» إلى «{after}»"
+    },
+    "descriptionChanged": {
+      "en": "description changed",
+      "ar": "تغيير الوصف"
+    },
+    "noVisibleChange": {
+      "en": "no visible change",
+      "ar": "لا يوجد تغيير ظاهر"
+    },
+    "confirmedByTypedPhrase": {
+      "en": "confirmed by typed phrase",
+      "ar": "تم التأكيد بكتابة العبارة"
+    },
+    "leftInPlace": {
+      "en": "{count} left in place (reassign later)",
+      "ar": "تُرك {count} في مكانه (إعادة التعيين لاحقًا)"
+    },
+    "noMembersLeftBehind": {
+      "en": "no members left behind",
+      "ar": "لم يُترك أي أعضاء"
+    },
+    "departmentActiveAgain": {
+      "en": "department is active again",
+      "ar": "أصبح القسم نشطًا مرة أخرى"
+    },
+    "aTaskSubject": {
+      "en": "A task",
+      "ar": "مهمة"
+    },
+    "aStaffMemberSubject": {
+      "en": "a staff member",
+      "ar": "موظف"
+    },
+    "taskEndedAfter": {
+      "en": "{name} · {task} · ended after {duration}",
+      "ar": "{name} · {task} · انتهت بعد {duration}"
+    },
+    "earlierReportsStayNote": {
+      "en": "· earlier reports stay with the original department",
+      "ar": "· تظل التقارير السابقة مرتبطة بالقسم الأصلي"
+    },
+    "targetIdLabel": {
+      "en": "#{id}",
+      "ar": "#{id}"
+    }
+  },
+  "errors": {
+    "serverResponded": {
+      "en": "The server responded {status}.",
+      "ar": "أعاد الخادم الحالة {status}."
+    },
+    "couldNotReachServer": {
+      "en": "Could not reach the server.",
+      "ar": "تعذر الاتصال بالخادم."
+    }
+  },
+  "permissions": {
+    "onlyAdminCanRemoveStaff": {
+      "en": "Only an authenticated Admin can remove staff.",
+      "ar": "يمكن للمسؤول المصادق عليه فقط إزالة الموظفين."
+    },
+    "superadminOnlyArea": {
+      "en": "Superadmin area",
+      "ar": "منطقة المسؤول الأعلى"
+    }
+  }
+}

@@ -20,27 +20,30 @@ import { useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import { fetchTicketSummary } from "@/lib/tickets";
 import { useAdminShell } from "@/components/AdminShell";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import AdminLanguageToggle from "@/components/AdminLanguageToggle";
 import DepartmentFilter from "@/components/DepartmentFilter";
 
 const SYSTEM_NAME = "Field Activity Reporting & Intelligence System";
 
 // /admin/reports is the same screen as /admin/dashboard (it re-renders the
 // dashboard page), so it is not listed separately — see DASHBOARD_ALIASES.
+// `key` points at the navigation.* entry in admin-translations.json.
 const ADMIN_NAV = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/tasks", label: "Daily Tasks", icon: CalendarCheck },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/dashboard", label: "Dashboard", key: "navigation.dashboard", icon: LayoutDashboard },
+  { href: "/admin/tasks", label: "Daily Tasks", key: "navigation.dailyTasks", icon: CalendarCheck },
+  { href: "/admin/settings", label: "Settings", key: "navigation.settings", icon: Settings },
 ] as const;
 
 /** Superadmin console — one entry per section of the Superadmin dashboard. */
 const SUPER_NAV = [
-  { href: "/admin/super/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/super/tasks", label: "Daily Tasks", icon: CalendarCheck },
-  { href: "/admin/super/departments", label: "Departments", icon: Building2 },
-  { href: "/admin/super/admins", label: "Admins", icon: UserCog },
-  { href: "/admin/super/staff", label: "Staff", icon: Users },
-  { href: "/admin/super/reports", label: "Reports", icon: FileText },
-  { href: "/admin/super/audit-log", label: "Audit Log", icon: ScrollText },
+  { href: "/admin/super/dashboard", label: "Overview", key: "navigation.overview", icon: LayoutDashboard },
+  { href: "/admin/super/tasks", label: "Daily Tasks", key: "navigation.dailyTasks", icon: CalendarCheck },
+  { href: "/admin/super/departments", label: "Departments", key: "navigation.departments", icon: Building2 },
+  { href: "/admin/super/admins", label: "Admins", key: "navigation.admins", icon: UserCog },
+  { href: "/admin/super/staff", label: "Staff", key: "navigation.staff", icon: Users },
+  { href: "/admin/super/reports", label: "Reports", key: "navigation.reports", icon: FileText },
+  { href: "/admin/super/audit-log", label: "Audit Log", key: "navigation.auditLog", icon: ScrollText },
 ] as const;
 
 /** Extra paths that should light up a nav item as the current section. */
@@ -67,6 +70,7 @@ export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const { role, email, departmentFilter, departments, departmentsState, filterReady } = useAdminShell();
+  const { t, rtl } = useAdminI18n();
   const [navOpen, setNavOpen] = useState(false);
   const isSuper = role === "superadmin";
   const items = isSuper ? SUPER_NAV : ADMIN_NAV;
@@ -133,8 +137,8 @@ export default function Sidebar() {
     ) : null;
 
   const desktopNav = (
-    <nav aria-label="Admin sections" className="hidden shrink-0 items-center gap-[6px] md:flex">
-      {items.map(({ href, label, icon: Icon }) => (
+    <nav aria-label={t("navigation.adminSections")} className="hidden shrink-0 items-center gap-[6px] md:flex">
+      {items.map(({ href, label, key: navKey, icon: Icon }) => (
         <button
           key={href}
           type="button"
@@ -143,7 +147,7 @@ export default function Sidebar() {
           className={`${linkClass(isCurrent(pathname, href, aliases))} min-h-[38px]`}
         >
           <Icon className="h-[17px] w-[17px]" strokeWidth={2} />
-          {label}
+          {t(navKey)}
           {badge(href)}
         </button>
       ))}
@@ -157,7 +161,7 @@ export default function Sidebar() {
           {/* Mobile-only hamburger (desktop header layout untouched) */}
           <button
             type="button"
-            aria-label="Open navigation menu"
+            aria-label={t("navigation.openNavigationMenu")}
             aria-expanded={navOpen}
             onClick={() => setNavOpen((v) => !v)}
             className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] text-white transition hover:bg-white/10 active:scale-95 md:hidden"
@@ -191,14 +195,15 @@ export default function Sidebar() {
             </span>
           )}
 
-          {/* Logout — compact red button, far right (never wraps) */}
+          {/* Language toggle (English ⇄ العربية) + Logout */}
+          <AdminLanguageToggle variant="onDark" />
           <button
             type="button"
             onClick={handleLogout}
             className="flex shrink-0 items-center gap-[6px] rounded-[12px] bg-[#E5231B] px-[14px] py-[8px] text-[15px] font-semibold text-white transition hover:bg-[#c92017] active:scale-[0.98]"
           >
             <LogOut className="h-[16px] w-[16px]" strokeWidth={2.1} />
-            Logout
+            {t("navigation.logout")}
           </button>
         </div>
 
@@ -229,10 +234,10 @@ export default function Sidebar() {
             onClick={() => setNavOpen(false)}
           />
           <nav
-            aria-label="Admin sections"
+            aria-label={t("navigation.adminSections")}
             className="absolute inset-x-[12px] top-[58px] rounded-[18px] border border-[#E7E9F1] bg-white p-[10px] shadow-[0_16px_50px_rgba(20,26,46,0.30)]"
           >
-            {items.map(({ href, label, icon: Icon }) => {
+            {items.map(({ href, label, key: navKey, icon: Icon }) => {
               const active = isCurrent(pathname, href, aliases);
               return (
                 <button
@@ -246,7 +251,7 @@ export default function Sidebar() {
                   }`}
                 >
                   <Icon className="h-[20px] w-[20px]" strokeWidth={2} />
-                  {label}
+                  {t(navKey)}
                   {badge(href)}
                 </button>
               );

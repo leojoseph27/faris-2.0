@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { API_BASE } from "@/lib/api";
+import { useAdminI18n } from "@/components/AdminI18nProvider";
+import AdminLanguageToggle from "@/components/AdminLanguageToggle";
 import { Eye, EyeOff, Loader2, LogIn, ShieldCheck } from "lucide-react";
 
 /**
@@ -15,6 +17,7 @@ import { Eye, EyeOff, Loader2, LogIn, ShieldCheck } from "lucide-react";
  */
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { t } = useAdminI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -39,7 +42,7 @@ export default function AdminLoginPage() {
         mustChangePassword?: boolean;
       };
       if (!res.ok) {
-        setError(data.error ?? "Login failed.");
+        setError(data.error ?? t("authentication.loginFailed"));
         return;
       }
       // A temporary password must be replaced before anything else opens.
@@ -51,7 +54,7 @@ export default function AdminLoginPage() {
         data.role === "superadmin" ? "/admin/super/dashboard" : "/admin/dashboard",
       );
     } catch {
-      setError("Could not reach the server. Try again.");
+      setError(t("errors.couldNotReachServer"));
     } finally {
       setBusy(false);
     }
@@ -60,22 +63,25 @@ export default function AdminLoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#F7F8FF] to-[#EDF1FF] px-5">
       <div className="w-full max-w-[400px] rounded-[24px] bg-white p-7 shadow-[0_18px_50px_rgba(20,26,46,0.15)]">
+        <div className="mb-3 flex justify-end">
+          <AdminLanguageToggle />
+        </div>
         <div className="flex items-center justify-center gap-2">
           <ShieldCheck className="h-7 w-7 text-accent" strokeWidth={2} />
-          <span className="text-[20px] font-bold text-charcoal">BLK Users</span>
+          <span className="text-[20px] font-bold text-charcoal">{t("navigation.brandName")}</span>
         </div>
         <h1 className="mt-5 text-center text-[22px] font-bold text-charcoal">
-          Admin Login
+          {t("authentication.adminLogin")}
         </h1>
         <p className="mt-1 text-center text-[13px] text-charcoal/55">
-          Restricted to authorised administrators.
+          {t("authentication.loginSubtitle")}
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           {/* Email */}
           <div>
             <label htmlFor="admin-email" className="mb-1 block text-[14px] font-semibold text-charcoal">
-              Email address
+              {t("authentication.emailAddress")}
             </label>
             <input
               id="admin-email"
@@ -92,7 +98,7 @@ export default function AdminLoginPage() {
           {/* Password with show/hide */}
           <div>
             <label htmlFor="admin-password" className="mb-1 block text-[14px] font-semibold text-charcoal">
-              Password
+              {t("authentication.password")}
             </label>
             <div className="relative">
               <input
@@ -102,12 +108,12 @@ export default function AdminLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t("authentication.enterPassword")}
                 className="h-[48px] w-full rounded-[12px] border border-[#D8DCE8] px-4 pr-12 text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <button
                 type="button"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
                 onClick={() => setShowPassword((s) => !s)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
               >
@@ -136,7 +142,7 @@ export default function AdminLoginPage() {
             ) : (
               <LogIn className="h-5 w-5" strokeWidth={2.2} />
             )}
-            Login
+            {t("authentication.adminLogin")}
           </button>
         </form>
       </div>
