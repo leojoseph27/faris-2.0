@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{margin:0;font-family:Arial;background:#fff;padding:12px}
+.note{font-size:12px;color:#555;margin-bottom:8px}
+.frame{position:relative;width:100%;height:300px;overflow:hidden;border-radius:24px;background:#B9BCC2;box-shadow:0 6px 18px rgba(30,41,82,.10)}
+#map{height:300px;width:100%}
+.legend{position:absolute;bottom:8px;left:10px;display:flex;gap:12px;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:8px;font-size:11px;font-weight:bold;color:#1C2030;z-index:500}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}</style></head><body>
+<p class="note">Marker preview — green = start, red = end, blue = live position.</p>
+<div class="frame"><div id="map"></div>
+<div class="legend"><span><i style="background:#1FA33A"></i>Start</span><span><i style="background:#E5231B"></i>End</span><span><i style="background:#1D6FE0"></i>You (live)</span></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:false}).setView([29.2578,47.9354],16);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+function pin(c){return L.divIcon({className:'',html:'<svg width="30" height="42" viewBox="0 0 30 42" xmlns="http://www.w3.org/2000/svg" style="display:block"><path d="M15 0 C6.7 0 0 6.7 0 15 C0 26 15 42 15 42 C15 42 30 26 30 15 C30 6.7 23.3 0 15 0 Z" fill="'+c+'"/><circle cx="15" cy="15" r="6" fill="#fff"/></svg>',iconSize:[30,42],iconAnchor:[15,42]})}
+L.marker([29.257798,47.935364],{icon:pin('#1FA33A')}).addTo(map);
+L.marker([29.25788,47.93550],{icon:pin('#E5231B')}).addTo(map);
+L.circleMarker([29.25795,47.93543],{radius:9,color:'#fff',weight:3,fillColor:'#1D6FE0',fillOpacity:1}).addTo(map);
+</script></body></html>

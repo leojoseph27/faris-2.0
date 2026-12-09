@@ -1,0 +1,503 @@
+@import "tailwindcss";
+
+/*
+  Staff Task App — design tokens derived from the reference image.
+  Reference viewport: 393 × 852. All main-screen metrics map the measured
+  reference proportions onto that viewport.
+*/
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-bg-start: #f7f8ff;
+  --color-bg-end: #edf1ff;
+  --color-wave-back: #dde4fb;
+  --color-wave-front: #edf1fc;
+
+  --color-green-start: #32d74b;
+  --color-green-end: #00a52b;
+  --color-blue-start: #0a84ff;
+  --color-blue-end: #0066e8;
+  --color-end-red: #ff3b30;
+  --color-charcoal: #1c1c1e;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------ */
+/* Global multilingual typography (set once, applies everywhere).      */
+/* `document.documentElement.lang` (driven by I18nProvider) selects     */
+/* the script font; English keeps the existing UI font.                 */
+/* ------------------------------------------------------------------ */
+
+html[lang="ml"] body {
+  font-family: var(--font-ml), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[lang="hi"] body {
+  font-family: var(--font-hi), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[lang="ta"] body {
+  font-family: var(--font-ta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[lang="ar"] body {
+  font-family: var(--font-ar), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+html[lang="te"] body {
+  font-family: var(--font-te), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Script metrics: tall glyphs (Malayalam vowel signs, Tamil/Telugu
+   combining marks, Devanagari matras) get clipped by leading-none /
+   leading-tight. Give tight-leading text a script-safe floor while
+   leaving English untouched. */
+html[lang="ml"] .leading-none { line-height: 1.35; }
+html[lang="ml"] .leading-tight { line-height: 1.35; }
+html[lang="ta"] .leading-none { line-height: 1.4; }
+html[lang="ta"] .leading-tight { line-height: 1.4; }
+html[lang="te"] .leading-none { line-height: 1.35; }
+html[lang="te"] .leading-tight { line-height: 1.35; }
+html[lang="hi"] .leading-none { line-height: 1.3; }
+html[lang="hi"] .leading-tight { line-height: 1.3; }
+html[lang="ar"] .leading-none { line-height: 1.35; }
+
+/* Buttons with translated labels: allow growth instead of clipping.
+   Keeps heights visually consistent because the minimum equals the
+   original fixed height. */
+.btn-adaptive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding-inline: 16px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Text containment utilities.                                         */
+/* ------------------------------------------------------------------ */
+
+.nowrap-safe {
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Wrapping text: break at spaces only — a word is never split across
+   lines (per requirement, shrink the font instead). keep-all forbids
+   mid-word breaks in every supported script while still wrapping
+   normally between words. */
+.anywhere {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Prevent flex/grid children from being blown out by long translations. */
+.min-w-safe {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Inputs: never overlap leading icons; keep readable metrics. */
+.input-adaptive {
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+/* Circular action buttons (Start / Record) */
+.action-circle {
+  position: relative;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.12s ease, filter 0.12s ease;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.action-circle:active {
+  transform: scale(0.97);
+  filter: brightness(0.96);
+}
+
+/* Glossy top highlight shared by the two circles, as in the reference */
+.action-circle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    58% 46% at 50% 24%,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.10) 46%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  pointer-events: none;
+}
+
+/* Translucent pill buttons (Add Attachments / End) */
+.action-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 18px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  border: 1px solid rgba(226, 230, 240, 0.7);
+  box-shadow:
+    0 6px 16px rgba(30, 41, 82, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.action-pill:active {
+  transform: scale(0.98);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0.65) 100%
+  );
+}
+
+@keyframes wave-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-14px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion utilities (subtle, Apple-inspired).                          */
+/* ------------------------------------------------------------------ */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 22px 50px rgba(1, 150, 40, 0.42); }
+  50% { box-shadow: 0 26px 62px rgba(1, 150, 40, 0.55); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animate-rise-in {
+  animation: rise-in 0.35s ease-out both;
+}
+
+.animate-glow {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Active-task timer pill — responsive sizing. Wide screens keep the   */
+/* reference 44px metrics; narrow phones scale icon+divider+digits     */
+/* down proportionally so HH:MM:SS never wraps or touches the edges.   */
+/* ------------------------------------------------------------------ */
+
+.task-timer-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 4vw, 16px);
+  height: clamp(72px, 26vw, 100px);
+  min-width: min(281px, 76vw);
+  max-width: 92vw;
+  padding-inline: clamp(16px, 7vw, 28px);
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.task-timer-icon {
+  width: clamp(26px, 11vw, 44px);
+  height: clamp(26px, 11vw, 44px);
+  flex-shrink: 0;
+}
+
+.task-timer-divider {
+  width: 2px;
+  height: clamp(26px, 11vw, 44px);
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+.task-timer-value {
+  /* tabular-nums keeps digits from shifting as the timer updates */
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-size: clamp(24px, 10.5vw, 44px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Universal text-containment utilities.                               */
+/* ------------------------------------------------------------------ */
+
+/* Inner label zone of circular buttons (Start / Record): keeps the text
+   within a ~74% chord of the circle so long translations keep a
+   comfortable margin from the round edge instead of touching it. */
+.circle-label-safe {
+  width: 100%;
+  max-width: 74%;
+}
+
+/* RTL safety: never let foreign-script labels overflow their pills. */
+.nowrap-safe {
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Face-registration guide: gentle looping float on the active step illustration. */
+@keyframes guideFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Selfie verification — styles extracted from the code.html design    */
+/* (bundled locally so the overlay does not wait on any CDN).          */
+/* ------------------------------------------------------------------ */
+
+/* Selfie design tokens (code.html tailwind.config extension) */
+:root {
+  --selfie-brand-dark: #12131c;
+  --selfie-accent-purple: #b8b5ff;
+  --selfie-sheet-bg: rgba(23, 24, 38, 0.88);
+  --selfie-ring: #b8b3f8;
+  --selfie-panel-bg: rgba(27, 28, 43, 0.8);
+}
+
+/* Retain mobile viewport standards */
+.selfie-view {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Subtle camera vignette effect */
+.camera-vignette {
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(0, 0, 0, 0.05) 0%,
+    rgba(13, 16, 27, 0.45) 80%,
+    rgba(9, 11, 20, 0.75) 100%
+  );
+}
+
+/* Face tracking oval frame */
+.face-oval-frame {
+  border-radius: 50% / 46%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 0 8px rgba(255, 255, 255, 0.15);
+}
+
+/* Bottom translucent control sheet (rounded top, blurred panel) */
+.selfie-sheet {
+  background: var(--selfie-panel-bg);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-left-radius: 42px;
+  border-top-right-radius: 42px;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Live detection status pill (replaces the capture shutter) */
+.selfie-status {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.selfie-status-hold {
+  border-color: var(--selfie-ring);
+  box-shadow: 0 0 18px rgba(184, 179, 248, 0.35);
+}
+
+/* Close button (frosted circle) */
+.selfie-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.selfie-close:active {
+  transform: scale(0.95);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Capture flash feedback */
+@keyframes selfie-flash {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.selfie-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  z-index: 50;
+  pointer-events: none;
+  animation: selfie-flash 0.3s ease-out both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Selfie responsive sizing — everything scales with the real          */
+/* available height so nothing is cropped or overlaps on short phones. */
+/* ------------------------------------------------------------------ */
+
+/* Middle zone: must be allowed to shrink (min-height: 0) */
+.selfie-guide-area {
+  min-height: 0;
+}
+
+/* Face guide fills the space left by header + sheet, keeps the
+   design's 13:17 frame ratio, and never exceeds the design size. */
+.selfie-guide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-height: 340px;
+  max-width: min(70vw, 260px);
+  aspect-ratio: 13 / 17;
+  margin: 14px; /* room for the corner brackets outside the frame */
+}
+
+/* Title / subtitle / shutter sizes live here so one media query can
+   retune them on short screens without fighting utility classes. */
+.selfie-title {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.selfie-subtitle {
+  font-size: 16px;
+  line-height: 1.3;
+  margin-top: 6px;
+}
+.selfie-sheet-inner {
+  padding-top: 20px;
+}
+
+/* Short phones (landscape, small devices): compact everything so the
+   header, guide and sheet always fit inside 100dvh together. */
+@media (max-height: 700px) {
+  .selfie-title {
+    font-size: 22px;
+  }
+  .selfie-subtitle {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .selfie-close {
+    width: 38px;
+    height: 38px;
+  }
+  .selfie-sheet-inner {
+    padding-top: 12px;
+  }
+}
+
+@media (max-height: 480px) {
+  .selfie-title {
+    font-size: 18px;
+  }
+  .selfie-subtitle {
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .selfie-close {
+    width: 32px;
+    height: 32px;
+  }
+  .selfie-guide {
+    max-height: 240px;
+    margin: 10px;
+  }
+}
+
+/* End Task confirmation dialog only: narrower pill side padding so the
+   fixed 310px card's buttons use their width efficiently. English keeps
+   its size and look; long translations (Malayalam/Tamil/Telugu) get the
+   extra room before FitText has to step the font down for that language.
+   Scoped to .end-dialog-actions — no other button is affected. */
+.end-dialog-actions .end-dialog-btn.btn-adaptive {
+  padding-inline: 8px;
+}

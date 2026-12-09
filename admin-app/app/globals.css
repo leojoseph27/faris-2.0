@@ -1,0 +1,512 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-navy: #141a2e;
+  --color-navy-deep: #10152a;
+  --color-accent: #7c5cff;
+  --color-accent-soft: #ece6ff;
+  --color-charcoal: #1c2030;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-charcoal);
+  /* Every page paints its own `min-h-screen` wrapper, but the sticky header
+     sits above that wrapper in the flow, so the document is always slightly
+     taller than one viewport. Without a colour here, that strip renders as
+     an unwanted WHITE band at the bottom of every Admin/Superadmin page
+     (the body's default). Painting the body with the standard page
+     background fixes it once, at the root, for every page and viewport
+     height — no per-page patches, no stretched panels. */
+  background-color: var(--g-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ================================================================== */
+/* FARIS glass design system (Admin + Super Admin)                     */
+/* One set of tokens for every surface, control and transition.        */
+/* Blur is reserved for surfaces that float over moving content (nav,  */
+/* menus, dialogs); resting cards use translucent white over the soft  */
+/* background instead, which keeps scrolling cheap on office PCs.      */
+/* ================================================================== */
+:root {
+  /* Background */
+  --g-bg: #f1f2f9;
+  /* Surfaces */
+  --g-surface: rgba(255, 255, 255, 0.78);
+  --g-surface-strong: rgba(255, 255, 255, 0.9);
+  --g-surface-inset: rgba(246, 247, 252, 0.8);
+  --g-hover: rgba(255, 255, 255, 0.92);
+  /* Lines */
+  --g-hairline: rgba(20, 26, 46, 0.07);
+  --g-line: rgba(20, 26, 46, 0.1);
+  --g-line-strong: rgba(20, 26, 46, 0.16);
+  --g-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  /* Depth */
+  --g-shadow: 0 1px 2px rgba(20, 26, 46, 0.04), 0 10px 30px -12px rgba(20, 26, 46, 0.12);
+  --g-shadow-lift: 0 2px 6px rgba(20, 26, 46, 0.05), 0 18px 40px -14px rgba(20, 26, 46, 0.2);
+  --g-shadow-pop: 0 4px 12px rgba(20, 26, 46, 0.08), 0 28px 64px -18px rgba(20, 26, 46, 0.32);
+  /* Blur */
+  --g-blur: saturate(180%) blur(20px);
+  /* Radius */
+  --g-r-sm: 10px;
+  --g-r-md: 14px;
+  --g-r-lg: 20px;
+  /* Accent */
+  --g-accent-grad: linear-gradient(180deg, #8a6dff 0%, #7155f5 100%);
+  --g-focus: 0 0 0 4px rgba(124, 92, 255, 0.18);
+  /* Motion */
+  --g-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --g-fast: 150ms;
+  --g-med: 220ms;
+}
+
+/* Ambient background: three soft light pools, fixed, no animation. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 36rem at 8% -6%, rgba(160, 140, 255, 0.22), transparent 60%),
+    radial-gradient(52rem 32rem at 100% 8%, rgba(120, 170, 255, 0.16), transparent 62%),
+    radial-gradient(48rem 40rem at 50% 110%, rgba(196, 204, 232, 0.35), transparent 60%),
+    var(--g-bg);
+}
+
+/* Visible keyboard focus everywhere, never on mouse click. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgba(124, 92, 255, 0.7);
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* ---- Surfaces ---------------------------------------------------- */
+  .surface {
+    border-radius: var(--g-r-lg);
+    background: var(--g-surface);
+    border: 1px solid var(--g-hairline);
+    box-shadow: var(--g-highlight), var(--g-shadow);
+  }
+  .surface-inset {
+    border-radius: var(--g-r-md);
+    background: var(--g-surface-inset);
+    border: 1px solid var(--g-hairline);
+  }
+  .surface-interactive {
+    transition:
+      transform var(--g-med) var(--g-ease),
+      box-shadow var(--g-med) var(--g-ease),
+      background-color var(--g-med) var(--g-ease),
+      border-color var(--g-med) var(--g-ease);
+  }
+  .surface-interactive:hover {
+    transform: translateY(-1px);
+    background: var(--g-hover);
+    box-shadow: var(--g-highlight), var(--g-shadow-lift);
+  }
+  /* Floating glass: header, menus, dialogs. */
+  .glass-bar {
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: var(--g-blur);
+    backdrop-filter: var(--g-blur);
+    border-bottom: 1px solid var(--g-hairline);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 24px -16px rgba(20, 26, 46, 0.18);
+  }
+  .glass-pop {
+    border-radius: var(--g-r-lg);
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: var(--g-blur);
+    backdrop-filter: var(--g-blur);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 1px var(--g-hairline), var(--g-shadow-pop);
+  }
+  .icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: #6a4be6;
+    background: linear-gradient(180deg, rgba(236, 230, 255, 0.95), rgba(224, 216, 255, 0.85));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(124, 92, 255, 0.1);
+  }
+
+  /* ---- Buttons ----------------------------------------------------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    transition:
+      background-color var(--g-fast) var(--g-ease),
+      box-shadow var(--g-fast) var(--g-ease),
+      border-color var(--g-fast) var(--g-ease),
+      color var(--g-fast) var(--g-ease),
+      transform var(--g-fast) var(--g-ease),
+      filter var(--g-fast) var(--g-ease);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-lg {
+    height: 46px;
+    padding-inline: 20px;
+    font-size: 15px;
+  }
+  .btn-md {
+    height: 40px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .btn-sm {
+    height: 34px;
+    padding-inline: 12px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  .btn-primary {
+    color: #fff;
+    background: var(--g-accent-grad);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 1px 2px rgba(80, 50, 200, 0.25),
+      0 6px 16px -6px rgba(124, 92, 255, 0.55);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 1px 2px rgba(80, 50, 200, 0.25),
+      0 10px 22px -8px rgba(124, 92, 255, 0.65);
+  }
+  .btn-secondary {
+    color: var(--color-charcoal);
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid var(--g-line);
+    box-shadow: var(--g-highlight), 0 1px 2px rgba(20, 26, 46, 0.05);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #fff;
+    border-color: var(--g-line-strong);
+  }
+  .btn-ghost {
+    color: rgba(28, 32, 48, 0.75);
+    background: transparent;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-charcoal);
+    background: rgba(20, 26, 46, 0.05);
+  }
+  .btn-danger {
+    color: #fff;
+    background: linear-gradient(180deg, #ef3b33, #d9241c);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(217, 36, 28, 0.6);
+  }
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+  .btn-danger-soft {
+    color: #c21c12;
+    background: rgba(253, 238, 238, 0.85);
+    border: 1px solid rgba(194, 28, 18, 0.16);
+  }
+  .btn-danger-soft:hover:not(:disabled) {
+    background: #fbdcdc;
+  }
+
+  /* ---- Fields ------------------------------------------------------ */
+  .field {
+    height: 44px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--g-line);
+    background: rgba(255, 255, 255, 0.88);
+    padding-inline: 14px;
+    font-size: 15px;
+    color: var(--color-charcoal);
+    box-shadow: inset 0 1px 2px rgba(20, 26, 46, 0.04);
+    transition:
+      border-color var(--g-fast) var(--g-ease),
+      box-shadow var(--g-fast) var(--g-ease),
+      background-color var(--g-fast) var(--g-ease);
+  }
+  .field::placeholder {
+    color: rgba(28, 32, 48, 0.38);
+  }
+  .field:hover:not(:disabled) {
+    border-color: var(--g-line-strong);
+  }
+  .field:focus {
+    outline: none;
+    background: #fff;
+    border-color: rgba(124, 92, 255, 0.6);
+    box-shadow: var(--g-focus);
+  }
+  .field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  textarea.field {
+    height: auto;
+    padding-block: 10px;
+  }
+  /* Selects draw their own chevron (logical side, RTL-safe). */
+  select.field {
+    cursor: pointer;
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231c2030' stroke-opacity='0.5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  [dir="rtl"] select.field {
+    background-position: left 12px center;
+  }
+
+  /* ---- Segmented control (tabs, language pills, view switches) ----- */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(20, 26, 46, 0.055);
+  }
+  .segmented > button {
+    border-radius: 9px;
+    padding: 7px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(28, 32, 48, 0.62);
+    transition:
+      background-color var(--g-fast) var(--g-ease),
+      color var(--g-fast) var(--g-ease),
+      box-shadow var(--g-fast) var(--g-ease);
+  }
+  .segmented > button:hover {
+    color: var(--color-charcoal);
+  }
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"] {
+    color: var(--color-charcoal);
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(20, 26, 46, 0.1), 0 2px 8px -2px rgba(20, 26, 46, 0.12);
+  }
+
+  /* ---- Skeleton ---------------------------------------------------- */
+  .skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(20, 26, 46, 0.06) 0%, rgba(20, 26, 46, 0.1) 50%, rgba(20, 26, 46, 0.06) 100%);
+    background-size: 200% 100%;
+    animation: g-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+/* ---- Motion -------------------------------------------------------- */
+@keyframes g-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes g-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes g-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes g-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes g-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+/* Page content settles in once, on mount. Short and transform/opacity
+   only, so it never holds back content that is already there. */
+.anim-page {
+  animation: g-fade-in-quick 160ms var(--g-ease) both;
+}
+@keyframes g-fade-in-quick {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-pop {
+  animation: g-pop 180ms var(--g-ease) both;
+  transform-origin: top;
+}
+.anim-dialog {
+  animation: g-dialog 220ms var(--g-ease) both;
+}
+.anim-fade {
+  animation: g-fade 200ms var(--g-ease) both;
+}
+/* Notices and banners appear without jumping. */
+.anim-notice {
+  animation: g-fade-up 240ms var(--g-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .surface-interactive:hover {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Arabic (العربية) — typography and RTL refinements                   */
+/* `html[lang]`/`dir` are driven by AdminI18nProvider. English keeps    */
+/* the existing UI font and metrics untouched.                          */
+/* ------------------------------------------------------------------ */
+html[lang="ar"] body {
+  font-family: var(--font-ar), -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+}
+/* Arabic glyphs carry tall ascenders and dots/diacritics below the
+   baseline: give tight line boxes room so nothing is clipped. */
+html[lang="ar"] .leading-none {
+  line-height: 1.35;
+}
+html[lang="ar"] .leading-tight {
+  line-height: 1.4;
+}
+html[lang="ar"] .leading-snug {
+  line-height: 1.55;
+}
+/* Letter-spacing breaks Arabic joining; uppercase is meaningless. */
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: 0;
+}
+html[lang="ar"] .uppercase {
+  text-transform: none;
+}
+/* Truncated single lines: keep descenders visible. */
+html[lang="ar"] .truncate {
+  padding-block: 0.06em;
+}
+/* Mixed content: e-mails, task numbers, coordinates, URLs and codes keep
+   their own left-to-right order inside RTL sentences. */
+.ltr-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Directional icons (back arrows, "next" chevrons) point the reading
+   way in RTL. Non-directional icons are never mirrored. */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Leaflet map container needs an explicit height. */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: 14px;
+  z-index: 0;
+  font-family: inherit;
+}
+
+/* Native audio controls hidden; the custom row controls playback. */
+audio.hidden-audio {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+  }
+}
+
+/* Settings → Staff Management table.
+   ONE grid definition, applied to the header and to every staff row, so the
+   Staff Member / Face Status / Actions columns can never drift apart. The
+   Actions column has a fixed width that fits Register Face + Remove, so the
+   header label and the buttons share exactly the same column. Below the md
+   breakpoint each row stacks into a single labelled column.
+   (In the components layer so Tailwind utilities such as `hidden` still apply.) */
+@layer components {
+  .staff-table-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 250px;
+    align-items: center;
+    column-gap: 24px;
+  }
+  @media (max-width: 767px) {
+    .staff-table-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 12px;
+    }
+  }
+}
+
+/* Horizontal scroller without a visible scrollbar (nav overflow). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
