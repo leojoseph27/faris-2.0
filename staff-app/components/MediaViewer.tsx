@@ -111,7 +111,10 @@ export default function MediaViewer({
         >
           <X className="h-6 w-6" strokeWidth={2.2} />
         </button>
-        <span className="absolute inset-x-0 text-center text-[15px] font-semibold text-white/80">
+        {/* pointer-events-none: the counter spans the full bar width and
+            would otherwise sit on top of the close button and swallow its
+            taps, leaving the viewer impossible to dismiss. */}
+        <span className="pointer-events-none absolute inset-x-0 text-center text-[15px] font-semibold text-white/80">
           {index + 1} / {items.length}
         </span>
       </div>

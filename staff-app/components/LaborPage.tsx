@@ -1622,7 +1622,7 @@ export default function LaborPage({
               {/* Dark-red progress fill, growing from the left edge and
                   clipped by the pill's rounded overflow container. */}
               <span
-                className="absolute inset-y-0 left-0 rounded-r-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] transition-[width] duration-200 ease-out"
+                className="absolute inset-y-0 left-0 rounded-r-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] transition-[width] duration-700 ease-out"
                 style={{ width: `${Math.round(mediaProgress.percent * 100)}%` }}
                 aria-hidden="true"
               />
@@ -1643,7 +1643,7 @@ export default function LaborPage({
                 {!mediaProgress.failed && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
+                    className="absolute inset-0 flex items-center justify-center transition-[clip-path] duration-700 ease-out"
                     style={{
                       clipPath: `inset(0 ${100 - Math.round(mediaProgress.percent * 100)}% 0 0 round 9999px)`,
                     }}
