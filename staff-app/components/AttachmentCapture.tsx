@@ -8,6 +8,7 @@ import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
 import type { Attachment } from "@/lib/types";
 import { enqueuePendingItem, removePendingItem } from "@/lib/pendingMedia";
+import type { CompressPhotoResult } from "@/lib/imageCompress";
 import { DOCUMENT_ACCEPT, MAX_UPLOAD_BYTES, kindForPickedFile } from "@/lib/mediaTypes";
 
 export type CapturePayload = {
@@ -24,9 +25,33 @@ export type CapturePayload = {
    * sent with every upload attempt, so a retry never duplicates the row.
    */
   uploadId?: string;
+  /** Photo only: compression has started (nothing is uploaded yet). */
+  onCompressing?: () => void;
+  /** Photo only: compression finished; `info.blob` is what gets uploaded. */
+  onCompressed?: (info: CompressPhotoResult) => void;
 };
 
+/** "1.9 MB" / "640 KB" — the two sizes shown under the queue pill. */
+function fmtSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 type Mode = "photo" | "video";
+
+/**
+ * Target video bitrate for a recording of the given height. Chosen for
+ * H.264 (what iPhone Safari records) — the least efficient codec in use —
+ * so the result is safe on every platform: comfortably sharp for faces,
+ * plates, paperwork and site conditions at each size. VP8/VP9 recordings
+ * (Chrome, Android, Firefox) come out at least as good at these rates.
+ */
+function videoBitsPerSecond(height: number): number {
+  if (height >= 1440) return 6_000_000;
+  if (height >= 1080) return 4_000_000;
+  if (height >= 720) return 2_500_000;
+  return 1_200_000;
+}
 
 /**
  * Add Attachment → live capture camera (photos + videos).
@@ -68,6 +93,14 @@ export default function AttachmentCapture({
   const [uploadQueue, setUploadQueue] = useState<CapturePayload[]>([]);
   /** Upload progress (0–100) of the item currently being uploaded. */
   const [progress, setProgress] = useState<number | null>(null);
+  /**
+   * Compression status of the item at the head of the queue — kept apart
+   * from `progress`, which is upload progress. Photos only.
+   */
+  const [compressing, setCompressing] = useState<{
+    stage: "compressing" | "done";
+    info?: CompressPhotoResult;
+  } | null>(null);
   const processingRef = useRef(false);
   /** Automatic retry: up to 3 attempts per item before surfacing an error. */
   const attemptsRef = useRef(0);
@@ -110,9 +143,12 @@ export default function AttachmentCapture({
     processingRef.current = true;
     const payload = uploadQueue[0];
     void (async () => {
+      setCompressing(null);
       const saved = await onSaveCapture({
         ...payload,
         onProgress: (percent) => setProgress(percent),
+        onCompressing: () => setCompressing({ stage: "compressing" }),
+        onCompressed: (info) => setCompressing({ stage: "done", info }),
       });
       processingRef.current = false;
       setProgress(null);
@@ -234,7 +270,16 @@ export default function AttachmentCapture({
           }
           chunksRef.current = [];
           const mimeType = pickVideoMime();
-          const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+          // Explicit bitrates: MediaRecorder's defaults spend far more
+          // than field evidence needs. Scaled to what the camera actually
+          // delivers — resolution is never reduced — and both streams stay
+          // in the one recorder, so audio and video cannot drift apart.
+          const trackHeight = stream.getVideoTracks()[0]?.getSettings().height ?? 720;
+          const recorder = new MediaRecorder(stream, {
+            ...(mimeType ? { mimeType } : {}),
+            videoBitsPerSecond: videoBitsPerSecond(trackHeight),
+            audioBitsPerSecond: 64_000,
+          });
           recorderRef.current = recorder;
           recorder.ondataavailable = (e) => {
             if (e.data.size > 0) chunksRef.current.push(e.data);
@@ -366,7 +411,7 @@ export default function AttachmentCapture({
       {flash && <div className="absolute inset-0 z-10 animate-pulse bg-white/80" />}
       {/* Non-blocking queue indicator with live upload progress */}
       {uploadQueue.length > 0 && (
-        <div className="absolute left-1/2 top-[96px] z-20 flex max-w-[86vw] -translate-x-1/2 items-center gap-[8px] rounded-full bg-black/60 px-[16px] py-[8px] backdrop-blur-sm">
+        <div className="absolute left-1/2 top-[172px] z-20 flex max-w-[86vw] -translate-x-1/2 items-center gap-[8px] rounded-full bg-black/60 px-[16px] py-[8px] backdrop-blur-sm">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
           <FitText
             max={14}
@@ -374,9 +419,21 @@ export default function AttachmentCapture({
             nowrap
             className="text-center font-semibold text-white"
           >
-            {attemptsRef.current > 0
-              ? `${t("retrying")} (${uploadQueue.length})`
-              : `${t("saving")} (${uploadQueue.length})${progress !== null ? ` ${progress}%` : ""}`}
+            {compressing?.stage === "compressing"
+              ? `${t("compressing")} (${uploadQueue.length})`
+              : attemptsRef.current > 0
+                ? `${t("retrying")} (${uploadQueue.length})`
+                : `${t("saving")} (${uploadQueue.length})${progress !== null ? ` ${progress}%` : ""}`}
+          </FitText>
+        </div>
+      )}
+      {/* What compression did to the photo being uploaded: original →
+          compressed size and the saving. Shown apart from the upload
+          percentage so the two are never confused. */}
+      {uploadQueue.length > 0 && compressing?.stage === "done" && compressing.info?.changed && (
+        <div className="absolute left-1/2 top-[218px] z-20 max-w-[86vw] -translate-x-1/2 rounded-full bg-black/50 px-[14px] py-[6px] backdrop-blur-sm">
+          <FitText max={12} min={10} nowrap className="text-center font-semibold text-white/85">
+            {`${fmtSize(compressing.info.originalBytes)} → ${fmtSize(compressing.info.compressedBytes)} · −${compressing.info.savedPercent}%`}
           </FitText>
         </div>
       )}

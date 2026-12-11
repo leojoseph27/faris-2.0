@@ -172,11 +172,23 @@ async function makeLosslessDerivative(
     /image\/(jpeg|png|webp)/i.test(mime) ||
     /\.(jpe?g|png|webp)$/i.test(originalPath);
   if (!canOptimise) return null; // HEIC/HEIF etc: keep original untouched
+  // Already WebP: the staff app compressed it before upload. A lossless
+  // re-encode of lossy WebP is never smaller, and encoding 12 MP losslessly
+  // costs the server ~10 s per photo.
+  if (/image\/webp/i.test(mime) || /\.webp$/i.test(originalPath)) return null;
   const abs = path.join(UPLOAD_DIR, path.basename(originalPath));
   try {
     const stat = await fs.stat(abs);
     if (stat.size < 20 * 1024) return null; // too small to matter
     const sharp = (await import("sharp")).default;
+    // A lossy photo of at most 8 bits per pixel is already past what a
+    // lossless re-encode can beat: skip the 12 MP lossless encode (about
+    // 10 s of CPU each) instead of discovering that afterwards. PNG
+    // sources (screenshots, documents) are lossless already and often do
+    // shrink, so they always get their try.
+    const { width, height } = await sharp(abs).metadata();
+    const pixels = (width ?? 0) * (height ?? 0);
+    if (!/image\/png/i.test(mime) && pixels > 0 && stat.size < pixels) return null;
     // rotate() without args = lossless EXIF-orientation normalisation.
     const buf = await sharp(abs)
       .rotate()

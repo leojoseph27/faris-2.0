@@ -49,6 +49,7 @@ import {
 } from "@/lib/actions";
 import type { TKey } from "@/lib/i18n";
 import { uploadMedia } from "@/lib/uploadClient";
+import { compressPhoto, type CompressPhotoResult } from "@/lib/imageCompress";
 import { extensionFor } from "@/lib/mediaTypes";
 import {
   enqueuePendingItem,
@@ -186,9 +187,10 @@ export default function LaborPage({
   const [endedByAdminNotice, setEndedByAdminNotice] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
-  /** 1 → 75 → 100% bar of the End Task progress card. It lives outside
-      the dialog because the location step unmounts it, and 100% is
-      reached only through the server's confirmation. */
+  /** The End Task pill's 1 → 75 → 100% counter (lib/endProgress). It
+      lives outside the pill so the value survives the confirm and
+      location dialogs, and 100% is reached only on the server's
+      confirmation. */
   const endProgressRef = useRef<EndProgress | null>(null);
   if (endProgressRef.current === null) endProgressRef.current = createEndProgress();
   const endProgress = endProgressRef.current;
@@ -198,6 +200,8 @@ export default function LaborPage({
   useEffect(() => {
     if (!ending) endProgress.reset();
   }, [ending, endProgress]);
+  // Leaving the screen mid-end: stop the counter (unmount only).
+  useEffect(() => () => endProgress.reset(), [endProgress]);
   /** "Yes, End Task" was confirmed: the location dialog is showing. */
   const [endLocationPrompt, setEndLocationPrompt] = useState(false);
   /** A camera screen the user asked to open, waiting for the camera-permission step. */
@@ -734,9 +738,10 @@ export default function LaborPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: session.taskId }),
       }).catch(() => undefined);
-      // Confirmed: let the bar finish its run to 100% before the
-      // completed view replaces it.
-      await endProgress.finish();
+      // Confirmed: the counter finishes its run (to 75% first if it is
+      // still loading, then to 100%) before the completed view replaces
+      // the pill. `false` means the end was abandoned meanwhile.
+      if (!(await endProgress.finish())) return;
       const endedAt = body.endedAt ?? new Date().toISOString();
       const finalSeconds = Math.max(
         0,
@@ -752,7 +757,7 @@ export default function LaborPage({
       setOverlay("none");
       setPhase("completed");
     } catch {
-      setEndError(t("locationError"));
+      setEndError(t("endError"));
       // The task screen stays: the End Task pill is back to normal and
       // the message sits under it.
       setOverlay("none");
@@ -802,6 +807,10 @@ export default function LaborPage({
       poster?: string;
       uploadId?: string;
       onProgress?: (percent: number) => void;
+      /** The photo is being compressed (before any byte is uploaded). */
+      onCompressing?: () => void;
+      /** The photo was compressed — or deliberately left as it was. */
+      onCompressed?: (info: CompressPhotoResult) => void;
     }): Promise<Attachment | null> => {
       if (!session || session.status !== "active") return null;
       // Track this file's REAL byte progress for the End button pill.
@@ -824,6 +833,27 @@ export default function LaborPage({
         });
         payload.onProgress?.(percent);
       };
+
+      // Photos are re-encoded (WebP, metadata stripped) before upload; the
+      // compressed file is what travels and what is stored. Anything that
+      // fails here leaves the original untouched.
+      let uploadBlob = payload.blob;
+      let uploadMime = payload.mime;
+      if (payload.kind === "photo") {
+        payload.onCompressing?.();
+        const compressed = await compressPhoto(payload.blob);
+        if (compressed.changed) {
+          uploadBlob = compressed.blob;
+          uploadMime = compressed.mime;
+          // Progress is measured against the bytes that will really be sent.
+          setMediaTracks((prev) => ({
+            ...prev,
+            [trackKey]: { ...prev[trackKey], total: Math.max(1, uploadBlob.size) },
+          }));
+        }
+        payload.onCompressed?.(compressed);
+      }
+
       // Never a Server Action: in production the file goes straight to
       // private Blob storage (no 4.5 MB function body limit) and is then
       // registered; locally it is streamed to the upload route. The upload
@@ -842,8 +872,8 @@ export default function LaborPage({
       }>({
         taskId: session.taskId,
         kind: payload.kind,
-        blob: payload.blob,
-        mime: payload.mime,
+        blob: uploadBlob,
+        mime: uploadMime,
         fileName: payload.fileName,
         duration: payload.duration,
         clientUploadId: payload.uploadId,
@@ -2007,9 +2037,8 @@ export default function LaborPage({
           onGranted={(pos) => {
             setEndLocationPrompt(false);
             // The request runs with the task screen showing: the End Task
-            // pill's own fill eases to its 75% ceiling and holds there
-            // until the server answers.
-            endProgress.waiting();
+            // pill's own counter (started at confirm) holds at 75% until
+            // the server answers.
             setOverlay("none");
             void completeTask(pos);
           }}
@@ -2127,7 +2156,8 @@ function EndTaskButton({
             {label}
           </FitText>
           {percent && (
-            <span className="ml-[6px] whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-end-red">
+            <span className="whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-end-red">
+              {" "}
               {percent}
             </span>
           )}
@@ -2146,7 +2176,8 @@ function EndTaskButton({
                 {label}
               </FitText>
               {percent && (
-                <span className="ml-[6px] whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-white">
+                <span className="whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-white">
+                  {" "}
                   {percent}
                 </span>
               )}

@@ -1,43 +1,54 @@
 /**
- * Progress value of the End Task indicator (1% → 75% → 100%).
+ * Progress value of the End Task pill: a sequential 1% → 75% → 100%
+ * counter that runs on its own clock and is gated by the real end
+ * request.
  *
- * The indicator follows the real end lifecycle instead of a timer, so it
- * can never claim a completion the server has not confirmed:
+ *   Phase 1  loading     1%, 2%, 3% … 75%      about PHASE1_MS, one whole
+ *                                               percent at a time
+ *   Phase 2  holding     75%                   for as long as the server takes
+ *   Phase 3  completing  76%, 77% … 100%       about PHASE3_MS, ONLY after
+ *                                               finish() — the server's
+ *                                               confirmation
  *
- *   start()     1%   "Yes, End Task" confirmed
- *   waiting()  75%   completion request sent to the server
- *   finish()  100%   server confirmed — the only caller allowed there
+ * The animation never depends on the request, and the request can never
+ * push it past 75% by itself:
  *
- * Each step eases from wherever the bar currently is, so a request that
- * answers mid-animation continues smoothly to 100%. Once 75% is reached
- * the value holds there for as long as the server takes: there is no
- * timeout and nothing moves on its own.
+ *   - server confirms while still loading → Phase 1 runs on to 75% first,
+ *     then Phase 3 starts at once;
+ *   - server confirms while holding → Phase 3 starts at once;
+ *   - server slow or never answering → the counter stays at 75%. There is
+ *     no timeout, and nothing moves on without finish().
  *
- * reset() drops back to 1% for the next attempt (a failed or cancelled end
- * never reaches 100%).
+ * reset() (failure, cancel, unmount) stops everything and returns to 1%.
+ * A pending finish() then resolves `false`, so its caller does not go on
+ * to the completed view.
  *
- * The value lives outside React state on purpose: only the End Task
- * button's fill subscribes (useSyncExternalStore), so the animation does
- * not re-render the whole task screen on every frame. It is the only
- * writer of the fill's width — nothing in CSS moves it on its own.
+ * Each tick recomputes the value from elapsed time rather than adding a
+ * step per tick, so a delayed or skipped tick cannot stall or slow the
+ * counter.
+ *
+ * The value lives outside React state on purpose: only the End Task pill
+ * subscribes (useSyncExternalStore), so the counter re-renders the pill,
+ * not the whole task screen.
  */
 
 export interface EndProgressSnapshot {
-  /** 1–100, already eased. */
+  /** Whole percent, 1–100. */
   value: number;
-  /** The value has reached 100% after finish(). */
+  /** 100% has been reached after the server's confirmation. */
   done: boolean;
 }
 
 export interface EndProgress {
   subscribe(listener: () => void): () => void;
   getSnapshot(): EndProgressSnapshot;
-  /** Begin at 1%. */
+  /** Begin at 1% and start counting towards 75%. */
   start(): void;
-  /** Ease towards the 75% ceiling and hold there. */
-  waiting(): void;
-  /** Eases to 100%; resolves once the bar has arrived. */
-  finish(): Promise<void>;
+  /**
+   * The server confirmed the end. Resolves `true` once the counter has
+   * run to 100% and shown it; `false` if the end was abandoned first.
+   */
+  finish(): Promise<boolean>;
   reset(): void;
 }
 
@@ -46,107 +57,104 @@ const START_AT = 1;
 const HOLD_AT = 75;
 const COMPLETE_AT = 100;
 
-/** The run from 1% to the 75% ceiling: slow enough to read as "working",
-    and it holds there for as long as the server takes. */
-const WAITING_MS = 5000;
-const FINAL_MS = 800;
-/** finish() also lands on 100% after this if animation frames are not
-    being delivered (a backgrounded tab), so the confirmed completion
-    still navigates on. */
-const FINAL_FALLBACK_MS = FINAL_MS + 600;
-/** How long the full bar stays on screen once the server has confirmed. */
-const DONE_HOLD_MS = 250;
+/** Phase 1: 1% → 75% (≈ 80ms per percent). */
+const PHASE1_MS = 6000;
+/** Phase 3: 75% → 100% (≈ 60ms per percent). */
+const PHASE3_MS = 1500;
+/** How long the full pill stays on screen before the completed view. */
+const DONE_HOLD_MS = 300;
+/** Well under the fastest step, so no percent is ever skipped. */
+const TICK_MS = 40;
 
-const easeInOutCubic = (p: number) =>
-  p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+type Phase = "idle" | "loading" | "holding" | "completing" | "done";
 
 export function createEndProgress(): EndProgress {
   let value = START_AT;
-  let done = false;
-  let snapshot: EndProgressSnapshot = { value, done };
+  let phase: Phase = "idle";
+  let confirmed = false;
+  let snapshot: EndProgressSnapshot = { value, done: false };
   const listeners = new Set<() => void>();
 
-  let frame = 0;
-  let tweenFrom = value;
-  let target = value;
-  let durationMs = 0;
-  let startedAt = 0;
-  let settle: (() => void) | null = null;
-  let finishPromise: Promise<void> | null = null;
-  let settleTimer = 0;
+  let ticker: ReturnType<typeof setInterval> | null = null;
+  let doneTimer: ReturnType<typeof setTimeout> | null = null;
+  let phaseStartedAt = 0;
+  let settle: ((completed: boolean) => void) | null = null;
+  let finishPromise: Promise<boolean> | null = null;
 
+  /** Notifies subscribers; one that throws must not take the counter
+      down with it. */
   const emit = () => {
-    snapshot = { value, done };
-    listeners.forEach((listener) => listener());
+    snapshot = { value, done: phase === "done" };
+    listeners.forEach((listener) => {
+      try {
+        listener();
+      } catch {
+        /* keep counting */
+      }
+    });
   };
 
-  /** Ends finish(): called once — by the arrival's hold timer or the
-      no-animation-frames fallback. */
-  const resolveSettled = () => {
+  const stopTimers = () => {
+    if (ticker !== null) clearInterval(ticker);
+    if (doneTimer !== null) clearTimeout(doneTimer);
+    ticker = null;
+    doneTimer = null;
+  };
+
+  /** Ends a pending finish(): once, by arrival or by abandonment. */
+  const resolveFinish = (completed: boolean) => {
     const resolve = settle;
     settle = null;
     finishPromise = null;
-    clearTimeout(settleTimer);
-    resolve?.();
+    resolve?.(completed);
   };
 
-  const stopFrames = () => {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-  };
-
-  /** The bar has reached 100%: show it there for a moment before the
-      caller swaps in the completed view, which would otherwise replace
-      the card in the same frame and nobody would ever see it full. */
-  const arrive = () => {
-    stopFrames();
-    value = COMPLETE_AT;
-    done = true;
-    emit();
-    // Drop the no-frames fallback, so arrival happens only once.
-    clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(resolveSettled, DONE_HOLD_MS);
-  };
-
-  const tick = (now: number) => {
-    frame = 0;
-    const p = durationMs <= 0 ? 1 : Math.min(1, (now - startedAt) / durationMs);
-    value = p >= 1 ? target : tweenFrom + (target - tweenFrom) * easeInOutCubic(p);
-    if (p >= 1 && target === COMPLETE_AT && settle) {
-      arrive();
+  /** The counter has reached 75%: wait for the server, or go on if it
+      has already confirmed. */
+  const reachedHold = () => {
+    if (!confirmed) {
+      phase = "holding";
       return;
     }
+    phase = "completing";
+    phaseStartedAt = performance.now();
+  };
+
+  /** 100%: show it briefly, then let the caller show the completed view. */
+  const arrive = () => {
+    stopTimers();
+    phase = "done";
+    value = COMPLETE_AT;
     emit();
-    if (p < 1) frame = requestAnimationFrame(tick);
+    doneTimer = setTimeout(() => {
+      doneTimer = null;
+      resolveFinish(true);
+    }, DONE_HOLD_MS);
   };
 
-  const tweenTo = (next: number, ms: number) => {
-    stopFrames();
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    tweenFrom = value;
-    target = next;
-    durationMs = reduceMotion ? 0 : ms;
-    startedAt = performance.now();
-    frame = requestAnimationFrame(tick);
-  };
-
-  /** A cancelled or failed end abandons a pending finish(): it never
-      resolves, which is right — its caller must not go on to the
-      completed view. */
-  const clearSettlement = () => {
-    settle = null;
-    finishPromise = null;
-    clearTimeout(settleTimer);
-  };
-
-  const backToStart = () => {
-    clearSettlement();
-    stopFrames();
-    value = START_AT;
-    done = false;
-    emit();
+  const tick = () => {
+    const elapsed = performance.now() - phaseStartedAt;
+    if (phase === "loading") {
+      const next = Math.min(
+        HOLD_AT,
+        START_AT + Math.floor((elapsed / PHASE1_MS) * (HOLD_AT - START_AT)),
+      );
+      if (next > value) {
+        value = next;
+        emit();
+      }
+      if (value >= HOLD_AT) reachedHold();
+    } else if (phase === "completing") {
+      const next = Math.min(
+        COMPLETE_AT,
+        HOLD_AT + Math.floor((elapsed / PHASE3_MS) * (COMPLETE_AT - HOLD_AT)),
+      );
+      if (next > value) {
+        value = next;
+        emit();
+      }
+      if (value >= COMPLETE_AT) arrive();
+    }
   };
 
   return {
@@ -157,21 +165,36 @@ export function createEndProgress(): EndProgress {
       };
     },
     getSnapshot: () => snapshot,
-    start: backToStart,
-    waiting() {
-      if (done) return;
-      tweenTo(HOLD_AT, WAITING_MS);
+    start() {
+      stopTimers();
+      resolveFinish(false);
+      confirmed = false;
+      value = START_AT;
+      phase = "loading";
+      phaseStartedAt = performance.now();
+      emit();
+      ticker = setInterval(tick, TICK_MS);
     },
     finish() {
       if (finishPromise) return finishPromise;
-      finishPromise = new Promise<void>((resolve) => {
+      if (phase === "idle") return Promise.resolve(false);
+      finishPromise = new Promise<boolean>((resolve) => {
         settle = resolve;
       });
-      // Guard against animation frames never arriving.
-      settleTimer = window.setTimeout(arrive, FINAL_FALLBACK_MS);
-      tweenTo(COMPLETE_AT, FINAL_MS);
+      confirmed = true;
+      if (phase === "holding") {
+        phase = "completing";
+        phaseStartedAt = performance.now();
+      }
       return finishPromise;
     },
-    reset: backToStart,
+    reset() {
+      stopTimers();
+      resolveFinish(false);
+      confirmed = false;
+      value = START_AT;
+      phase = "idle";
+      emit();
+    },
   };
 }

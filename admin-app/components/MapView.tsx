@@ -184,8 +184,14 @@ function RouteMap({
       // MapLibre v6 locates its worker relative to the main module, which
       // Next.js bundling breaks (the browser then receives the HTML 404
       // page as the "worker script"). Serve the worker from /public and
-      // point at it explicitly.
-      maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+      // point at it explicitly — under the app's assetPrefix, because on
+      // the shared production domain this app's static assets are served
+      // from /admin-assets/* (see next.config.mjs and the root
+      // vercel.json): a bare /maplibre-gl-worker.mjs hits the Staff
+      // service there and 404s ("Worker failed to load"). In dev the
+      // beforeFiles rewrite maps /admin-assets/* back to this app's own
+      // static handler, so the same URL works in both environments.
+      maplibregl.setWorkerUrl("/admin-assets/maplibre-gl-worker.mjs");
 
       map = new maplibregl.Map({
         container: ref.current,

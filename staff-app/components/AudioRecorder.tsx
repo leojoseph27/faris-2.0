@@ -44,6 +44,14 @@ function pickAudioMime(): string | undefined {
   return candidates.find((t) => MediaRecorder.isTypeSupported(t));
 }
 
+/** Target bitrate for a voice recording in the given format. */
+function audioBitsPerSecond(mimeType: string | undefined): number {
+  // Opus in WebM/Ogg: 32 k/s is transparent for speech.
+  if (!mimeType || /opus|webm|ogg/i.test(mimeType)) return 32_000;
+  // AAC in MP4 (iOS Safari): needs more for the same intelligibility.
+  return 48_000;
+}
+
 /**
  * Inline circular audio recorder (Upgrade 10).
  * Replaces the idle blue Record button while a recording is active:
@@ -135,7 +143,24 @@ export default function AudioRecorder({
         streamRef.current = stream;
 
         const mimeType = pickAudioMime();
-        const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+        // Explicit bitrate — MediaRecorder's default is tuned for music,
+        // not speech. 32 k/s Opus is full-band, mono/stereo, and keeps
+        // every word intelligible; it is what speech codecs are designed
+        // for. AAC (iOS) gets 48 k/s because it is less efficient at low
+        // rates. The format itself is never changed here: Opus stays
+        // Opus, AAC stays AAC, so playback and transcription are
+        // unaffected. No bitrate is forced if the browser cannot record
+        // with one (the take matters more than its size).
+        const bitrate = audioBitsPerSecond(mimeType);
+        let recorder: MediaRecorder;
+        try {
+          recorder = new MediaRecorder(stream, {
+            ...(mimeType ? { mimeType } : {}),
+            ...(bitrate ? { audioBitsPerSecond: bitrate } : {}),
+          });
+        } catch {
+          recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+        }
         chunksRef.current = [];
         // Persistent chunks: the recording exists on the device from its
         // first second on (S3a). A failed first write means "not protected".

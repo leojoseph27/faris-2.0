@@ -188,6 +188,7 @@ export type TKey =
   | "noFaceFrame"
   | "registerFailed"
   | "saving"
+  | "compressing"
   | "progressLabel"
   | "start"
   | "signOutIn"
@@ -406,6 +407,8 @@ const en: Dict = {
   noFaceFrame: "No face detected — centre your face in the frame and try again",
   registerFailed: "Registration failed.",
   saving: "Saving…",
+
+  compressing: "Compressing…",
   retrying: "Retrying upload…",
   progressLabel: "Progress: {n}/3",
   start: "Start",
@@ -581,6 +584,8 @@ const ml: PartialDict = {
   noFaceFrame: "മുഖം കണ്ടെത്തിയില്ല — ഫ്രെയിമിന്റെ നടുവിൽ മുഖം വയ്ക്കുക, വീണ്ടും ശ്രമിക്കുക",
   registerFailed: "രജിസ്ട്രേഷൻ പരാജയപ്പെട്ടു.",
   saving: "സേവ് ചെയ്യുന്നു…",
+
+  compressing: "ചുരുക്കുന്നു…",
   retrying: "വീണ്ടും ശ്രമിക്കുന്നു…",
   progressLabel: "പുരോഗതി: {n}/3",
   registerTitle: "മുഖവും പേരും രജിസ്റ്റർ ചെയ്യുക",
@@ -772,6 +777,8 @@ const hi: PartialDict = {
   noFaceFrame: "चेहरा नहीं मिला — चेहरे को फ्रेम के केंद्र में रखें और पुनः प्रयास करें",
   registerFailed: "पंजीकरण विफल हुआ।",
   saving: "सहेजा जा रहा है…",
+
+  compressing: "संपीड़ित हो रहा है…",
   retrying: "फिर से अपलोड हो रहा है…",
   progressLabel: "प्रगति: {n}/3",
   registerTitle: "चेहरा और नाम पंजीकृत करें",
@@ -963,6 +970,8 @@ const ta: PartialDict = {
   noFaceFrame: "முகம் கண்டறியப்படவில்லை — முகத்தை பிரேமின் நடுவில் வைத்து மீண்டும் முயற்சிக்கவும்",
   registerFailed: "பதிவு தோல்வியுற்றது.",
   saving: "சேமிக்கிறது…",
+
+  compressing: "சுருக்குகிறது…",
   retrying: "மீண்டும் பதிவேற்றுகிறது…",
   progressLabel: "முன்னேற்றம்: {n}/3",
   registerTitle: "முகம் & பெயரை பதிவு செய்க",
@@ -1160,6 +1169,8 @@ const ar: PartialDict = {
   noFaceFrame: "لم يُكتشف وجه — ضع وجهك في منتصف الإطار وحاول مرة أخرى",
   registerFailed: "فشل التسجيل.",
   saving: "جارٍ الحفظ…",
+
+  compressing: "جارٍ الضغط…",
   retrying: "إعادة محاولة الرفع…",
   progressLabel: "التقدم: {n}/3",
   registerTitle: "تسجيل الوجه والاسم",
@@ -1351,6 +1362,8 @@ const te: PartialDict = {
   noFaceFrame: "ముఖం గుర్తించబడలేదు — ముఖాన్ని ఫ్రేమ్ మధ్యలో ఉంచి మళ్లీ ప్రయత్నించండి",
   registerFailed: "నమోదు విఫలమైంది.",
   saving: "సేవ్ చేస్తోంది…",
+
+  compressing: "కుదిస్తోంది…",
   retrying: "అప్‌లోడ్ మళ్లీ ప్రయత్నిస్తోంది…",
   progressLabel: "పురోగతి: {n}/3",
   registerTitle: "ముఖం & పేరు నమోదు చేయండి",
