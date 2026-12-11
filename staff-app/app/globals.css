@@ -31,6 +31,8 @@ body {
   margin: 0;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  /* Standalone PWA: never any horizontal viewport overflow. */
+  overflow-x: hidden;
 }
 
 /* ------------------------------------------------------------------ */

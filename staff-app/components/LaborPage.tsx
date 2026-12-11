@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   Globe,
+  KeyRound,
   Loader2,
   LogOut,
   Play,
@@ -23,6 +24,9 @@ import LocationPermission from "@/components/LocationPermission";
 import AudioRecorderGate from "@/components/AudioRecorderGate";
 import { clearAudioCache, setAudioCacheScope } from "@/lib/audioCache";
 import LanguageSheet from "@/components/LanguageSheet";
+import PinVerificationFlow from "@/components/PinVerificationFlow";
+import ChangePinSheet from "@/components/ChangePinSheet";
+import PwaInstallButton from "@/components/PwaInstallButton";
 import EndDialog from "@/components/EndDialog";
 import ConnectionLostPopup from "@/components/ConnectionLostPopup";
 import TaskListScreen, {
@@ -86,6 +90,7 @@ interface MediaTrack {
 
 type Overlay =
   | "none"
+  | "pin"
   | "selfie"
   | "attachments"
   | "review"
@@ -168,8 +173,11 @@ export default function LaborPage({
   const [mediaTracks, setMediaTracks] = useState<Record<string, MediaTrack>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Why the last Check In or Start was refused server-side. */
-  const [flowError, setFlowError] = useState<string | null>(null);
+  /** Why the last Check In or Start was refused server-side. The
+      translation KEY is stored (never the translated text), so the
+      message follows the active language — including when the member
+      switches language while the notice is on screen. */
+  const [flowError, setFlowError] = useState<TKey | null>(null);
   /**
    * The previous task was stopped by an administrator after its completed
    * view had already passed (device offline): said on the home screen.
@@ -195,6 +203,19 @@ export default function LaborPage({
    * identity and the single-use token until the location fix arrives.
    */
   const [verifyPurpose, setVerifyPurpose] = useState<Purpose | null>(null);
+  /**
+   * Two-step identity: which sensitive action the PIN screen will authorise.
+   * `endVerification` carries the combined token from the PIN+face flow
+   * until the end-location fix arrives; `pinToken` does the same for the
+   * face step of check_in / task_start. Both live in memory only.
+   */
+  const [pinFlow, setPinFlow] = useState<{
+    purpose: "check_in" | "task_start" | "end_task";
+    taskId: number | null;
+  } | null>(null);
+  const [pinToken, setPinToken] = useState<string | null>(null);
+  const [endVerification, setEndVerification] = useState<string | null>(null);
+  const [showChangePin, setShowChangePin] = useState(false);
   const [verified, setVerified] = useState<{
     userId: number;
     name: string;
@@ -221,6 +242,14 @@ export default function LaborPage({
   const [session, setSession] = useState<Session | null>(null);
   const logout = useCallback(() => {
     localStorage.removeItem(USER_KEY);
+    // PWA: drop any other client-side session state (sessionStorage may
+    // hold transient flow data); the httpOnly session cookie is cleared by
+    // /api/staff/signout, and the per-user audio cache is cleared below.
+    try {
+      sessionStorage.clear();
+    } catch {
+      // storage may be unavailable (private mode) — nothing else to do.
+    }
     setPhase("idle");
     setView(null);
     setAttachments([]);
@@ -278,7 +307,8 @@ export default function LaborPage({
         // member out of their work.
         setReauthNeeded(true);
         setVerifyPurpose("check_in");
-        setCameraGate("selfie");
+        setPinFlow({ purpose: "check_in", taskId: null });
+        setOverlay("pin");
         return;
       }
       const wasIn = phaseRef.current !== "idle";
@@ -289,7 +319,7 @@ export default function LaborPage({
       setView(null);
       setSelectedTicket(null);
       setPhase("idle");
-      if (wasIn) setFlowError(t("sessionExpired"));
+      if (wasIn) setFlowError("sessionExpired");
       return;
     }
     setView(next);
@@ -421,7 +451,7 @@ export default function LaborPage({
             setSession(null);
             setView(null);
             setPhase("idle");
-            setFlowError(t("sessionExpired"));
+            setFlowError("sessionExpired");
             return;
           }
           setView(next);
@@ -531,13 +561,13 @@ export default function LaborPage({
         if (body?.code === "token_used" || body?.code === "token_expired" || body?.code === "token_invalid") {
           // The verification token is gone (expired while locating): the
           // face step must be repeated — nothing was recorded.
-          setFlowError(t("verifyAgain"));
+          setFlowError("verifyAgain");
           setVerified(null);
           setVerifyPurpose(null);
           setOverlay("none");
           return;
         }
-        setFlowError(t("checkInFailed"));
+        setFlowError("checkInFailed");
         setOverlay("none");
         return;
       }
@@ -550,7 +580,7 @@ export default function LaborPage({
       await refresh();
     } catch {
       setBusy(false);
-      setFlowError(t("checkInFailed"));
+      setFlowError("checkInFailed");
       setOverlay("none");
     }
   }
@@ -588,17 +618,17 @@ export default function LaborPage({
         setOverlay("none");
         setFlowError(
           body?.code === "token_used" || body?.code === "token_expired" || body?.code === "token_invalid"
-            ? t("verifyAgain")
+            ? "verifyAgain"
             : body?.code === "member_busy"
-              ? t("busyWithTask")
+              ? "busyWithTask"
               : body?.code === "already_started"
-                ? t("alreadyStarted")
+                ? "alreadyStarted"
                 : body?.code === "stale_revision" ||
                     body?.code === "ticket_cancelled" ||
                     body?.code === "not_today" ||
                     body?.code === "already_completed"
-                  ? t("taskChanged")
-                  : t("startFailed"),
+                  ? "taskChanged"
+                  : "startFailed",
         );
         await refresh();
         return;
@@ -634,7 +664,7 @@ export default function LaborPage({
       setVerifyPurpose(null);
       setSelectedTicket(null);
       setOverlay("none");
-      setFlowError(t("startFailed"));
+      setFlowError("startFailed");
     }
   }
 
@@ -651,6 +681,7 @@ export default function LaborPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           location: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          token: endVerification,
         }),
       });
       const body = (await res.json().catch(() => null)) as
@@ -663,6 +694,23 @@ export default function LaborPage({
           setOverlay("none");
           setEnding(false);
           await refresh();
+          return;
+        }
+        if (
+          body?.code === "token_used" ||
+          body?.code === "token_expired" ||
+          body?.code === "token_invalid" ||
+          body?.code === "pin_missing" ||
+          body?.code === "token_purpose" ||
+          body?.code === "token_task" ||
+          body?.code === "token_member"
+        ) {
+          // The verification died (expired while locating, replay, wrong
+          // task): redo the PIN+face flow — nothing was recorded.
+          setFlowError("verifyAgain");
+          setEndVerification(null);
+          setOverlay("none");
+          setEnding(false);
           return;
         }
         throw new Error(body?.error ?? "end failed");
@@ -714,11 +762,11 @@ export default function LaborPage({
         logout();
       } else {
         const body = (await res.json().catch(() => null)) as { code?: string } | null;
-        setFlowError(body?.code === "task_active" ? t("busyWithTask") : t("sessionExpired"));
+        setFlowError(body?.code === "task_active" ? "busyWithTask" : "sessionExpired");
         if (res.status === 401) logout();
       }
     } catch {
-      setFlowError(t("sessionExpired"));
+      setFlowError("sessionExpired");
     } finally {
       setSigningOut(false);
     }
@@ -1024,7 +1072,11 @@ export default function LaborPage({
     setEndError(null);
     setEnding(true);
     setOverlay("none");
-    setEndLocationPrompt(true);
+    setEndVerification(null);
+    // Task completion is a sensitive action: the PIN+face verification
+    // comes first; the location dialog follows only once verified.
+    setPinFlow({ purpose: "end_task", taskId: session.taskId });
+    setOverlay("pin");
   }
 
   const activeSession = session && session.status === "active" ? session : null;
@@ -1194,31 +1246,57 @@ export default function LaborPage({
     <main className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto bg-gradient-to-br from-bg-start to-bg-end">
       <Waves />
 
-      {/* Top-end icon pair: language + account — one row, 12px apart, so
-          the two controls can never overlap on narrow screens (in RTL the
-          row mirrors to the top-left via `end`). */}
-      <div className="absolute end-[16px] top-[16px] z-20 flex items-center gap-[12px]">
-        <button
-          type="button"
-          aria-label={t("selectLanguage")}
-          onClick={() => setOverlay("language")}
-          className="flex h-[44px] w-[44px] items-center justify-center transition active:scale-95"
-        >
-          <Globe className="h-[32px] w-[32px] text-charcoal" strokeWidth={1.8} />
-        </button>
-        {phase === "list" && (
+      {/* Top header controls: globe (+ sign-out) is the FIRST flex child,
+          the PWA install button the LAST. Layout is pinned explicitly:
+          `justify-between` pushes the two groups to opposite screen edges
+          and the physical mapping follows the document direction that
+          I18nProvider sets — LTR: globe left / install right; RTL:
+          install left / globe right. (row-reverse must NOT be used here:
+          flex direction is relative to the writing direction, so it
+          double-flips under dir=rtl.) The safe-area inset keeps both
+          clear of an iPhone notch/status bar in standalone mode. */}
+      <div
+        className="absolute inset-x-[16px] z-20 flex items-center justify-between gap-[12px]"
+        style={{ top: "calc(16px + env(safe-area-inset-top))" }}
+      >
+        <div className="flex items-center gap-[12px]">
           <button
             type="button"
-            aria-label={t("signOut")}
-            onClick={() => void signOutFromList()}
-            className="flex h-[40px] items-center gap-[6px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
+            aria-label={t("selectLanguage")}
+            onClick={() => setOverlay("language")}
+            className="flex h-[44px] w-[44px] items-center justify-center transition active:scale-95"
           >
-            <LogOut className="h-[14px] w-[14px]" strokeWidth={2.1} />
+            <Globe className="h-[32px] w-[32px] text-charcoal" strokeWidth={1.8} />
           </button>
-        )}
+          {phase === "list" && (
+            <button
+              type="button"
+              aria-label={t("changePin")}
+              onClick={() => setShowChangePin(true)}
+              className="flex h-[40px] items-center gap-[6px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
+            >
+              <KeyRound className="h-[14px] w-[14px]" strokeWidth={2.1} />
+            </button>
+          )}
+          {phase === "list" && (
+            <button
+              type="button"
+              aria-label={t("signOut")}
+              onClick={() => void signOutFromList()}
+              className="flex h-[40px] items-center gap-[6px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
+            >
+              <LogOut className="h-[14px] w-[14px]" strokeWidth={2.1} />
+            </button>
+          )}
+        </div>
+        <PwaInstallButton />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[440px] flex-col items-center pb-8">
+      <div
+        className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[440px] flex-col items-center"
+        // Standalone iOS: keep content clear of the home indicator.
+        style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom))" }}
+      >
         {/* Signed-out home: Check In is the only primary action (Part 9). */}
         {phase === "idle" && (
           <>
@@ -1230,7 +1308,9 @@ export default function LaborPage({
                 setFlowError(null);
                 setEndedByAdminNotice(false);
                 setVerifyPurpose("check_in");
-                openCameraOverlay("selfie");
+                setPinToken(null);
+                setPinFlow({ purpose: "check_in", taskId: null });
+                setOverlay("pin");
               }}
               className="action-circle animate-glow mt-[64px] h-[min(254px,66vw)] w-[min(254px,66vw)] bg-[linear-gradient(180deg,#2BD248_0%,#029220_100%)]"
             >
@@ -1364,7 +1444,9 @@ export default function LaborPage({
                 setError(null);
                 setFlowError(null);
                 setVerifyPurpose("task_start");
-                openCameraOverlay("selfie");
+                setPinToken(null);
+                setPinFlow({ purpose: "task_start", taskId: selectedTicket?.id ?? null });
+                setOverlay("pin");
               }}
               className="action-circle animate-glow mx-auto mt-[30px] mb-[28px] block h-[min(254px,66vw)] w-[min(254px,66vw)] bg-[linear-gradient(180deg,#2BD248_0%,#029220_100%)] disabled:opacity-70"
             >
@@ -1400,7 +1482,7 @@ export default function LaborPage({
             dir="auto"
             className="animate-fade-in mt-[22px] max-w-[88vw] rounded-[14px] border border-[#F3C2C2] bg-[#FDEEEE] px-[16px] py-[10px] text-center text-[15px] font-semibold leading-snug text-[#B42318]"
           >
-            {flowError ?? t("taskEndedByAdmin")}
+            {flowError ? t(flowError) : t("taskEndedByAdmin")}
           </p>
         )}
 
@@ -1828,6 +1910,10 @@ export default function LaborPage({
       )}
       {overlay === "location" && verified && locationAction && (
         <LocationPermission
+          // Face + PIN are already done here: the location fix is the last
+          // step, so read it immediately when the browser allows it — no
+          // extra in-app screen between the PIN and the check-in / start.
+          autoPrompt
           onGranted={(pos) => {
             // The fix completes the step the token was issued for: Check In
             // (creates the record + session) or the ticket start (creates
@@ -1858,9 +1944,44 @@ export default function LaborPage({
           }}
         />
       )}
+      {pinFlow && overlay === "pin" && (
+        <PinVerificationFlow
+          purpose={pinFlow.purpose}
+          taskId={pinFlow.taskId}
+          onComplete={(verification) => {
+            if (pinFlow.purpose === "end_task") {
+              setEndVerification(verification.token);
+              setPinFlow(null);
+              setEndLocationPrompt(true);
+              setOverlay("none");
+            } else {
+              // Face+PIN both done: carry the combined token to the
+              // location dialog, which completes the action.
+              setPinToken(null);
+              setPinFlow(null);
+              setVerified({
+                userId: verification.userId,
+                name: verification.name,
+                token: verification.token,
+                tokenExpiresAt: verification.expiresAt,
+              });
+              setOverlay("location");
+            }
+          }}
+          onCancel={() => {
+            const purpose = pinFlow.purpose;
+            setPinFlow(null);
+            setPinToken(null);
+            setOverlay("none");
+            if (purpose === "end_task") setEnding(false);
+            else setVerifyPurpose(null);
+          }}
+        />
+      )}
       {overlay === "selfie" && verifyPurpose && (
         <SelfieVerification
           purpose={verifyPurpose}
+          pinToken={pinToken}
           onClose={() => {
             setVerifyPurpose(null);
             setOverlay("none");
@@ -1894,6 +2015,15 @@ export default function LaborPage({
         />
       )}
       {overlay === "language" && <LanguageSheet onClose={() => setOverlay("none")} />}
+      {showChangePin && (
+        <ChangePinSheet
+          onClose={() => setShowChangePin(false)}
+          onDone={() => {
+            setShowChangePin(false);
+            setFlowError(null);
+          }}
+        />
+      )}
       {endLocationPrompt && activeSession && (
         <LocationPermission
           onGranted={(pos) => {

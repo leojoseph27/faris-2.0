@@ -1,0 +1,17 @@
+{
+  "name": "FARIS — Staff Field Reporting",
+  "short_name": "FARIS",
+  "description": "Face-verified labor task check-in, media attachments and field reporting for BLK staff.",
+  "id": "/staff",
+  "start_url": "/staff",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#10152A",
+  "background_color": "#10152A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

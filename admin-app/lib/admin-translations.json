@@ -330,6 +330,10 @@
       "en": "Settings",
       "ar": "الإعدادات"
     },
+    "registration": {
+      "en": "Registration",
+      "ar": "التسجيل"
+    },
     "overview": {
       "en": "Overview",
       "ar": "نظرة عامة"
@@ -913,6 +917,38 @@
     "moveTo": {
       "en": "Move to {department}",
       "ar": "نقل إلى {department}"
+    },
+    "resetPin": {
+      "en": "Reset PIN",
+      "ar": "إعادة تعيين الرمز"
+    },
+    "resetPinTitle": {
+      "en": "Reset staff PIN",
+      "ar": "إعادة تعيين رمز الموظف"
+    },
+    "resetPinFor": {
+      "en": "Reset the PIN for {name}?",
+      "ar": "إعادة تعيين الرمز لـ {name}؟"
+    },
+    "resetPinNote": {
+      "en": "Enter a new four-digit PIN. The current PIN is never shown and cannot be recovered. All pending verifications are invalidated.",
+      "ar": "أدخل رقماً سرياً جديداً من أربعة أرقام. لا يتم عرض الرمز الحالي أبداً ولا يمكن استرداده. يتم إلغاء جميع عمليات التحقق المعلّقة."
+    },
+    "newPinLabel": {
+      "en": "New PIN (4 digits)",
+      "ar": "الرقم السري الجديد (4 أرقام)"
+    },
+    "confirmPinLabel": {
+      "en": "Confirm new PIN",
+      "ar": "تأكيد الرقم السري الجديد"
+    },
+    "pinMismatch": {
+      "en": "The PINs do not match.",
+      "ar": "الرقمان غير متطابقين."
+    },
+    "pinResetDoneFor": {
+      "en": "The PIN for {name} has been reset.",
+      "ar": "تمت إعادة تعيين الرمز لـ {name}."
     }
   },
   "faceCapture": {
@@ -1079,6 +1115,22 @@
     "canNowStartTasks": {
       "en": "{name} can now start tasks with face verification.",
       "ar": "يمكن لـ {name} الآن بدء المهام مع التحقق من الوجه."
+    },
+    "pinLabel": {
+      "en": "Staff PIN (4 digits)",
+      "ar": "الرقم السري للموظف (4 أرقام)"
+    },
+    "pinConfirmLabel": {
+      "en": "Confirm PIN",
+      "ar": "تأكيد الرقم السري"
+    },
+    "pinRequired": {
+      "en": "A four-digit PIN is required.",
+      "ar": "الرقم السري المكون من أربعة أرقام مطلوب."
+    },
+    "pinMismatch": {
+      "en": "The PINs do not match.",
+      "ar": "الرقمان غير متطابقين."
     }
   },
   "departments": {
@@ -1953,6 +2005,22 @@
     "closeMap": {
       "en": "Close map",
       "ar": "إغلاق الخريطة"
+    },
+    "evidenceHeader": {
+      "en": "ID Capture",
+      "ar": "التقاط الهوية"
+    },
+    "evidenceAlt": {
+      "en": "ID capture",
+      "ar": "التقاط الهوية"
+    },
+    "evidenceEnlarge": {
+      "en": "View ID capture",
+      "ar": "عرض التقاط الهوية"
+    },
+    "evidenceMissing": {
+      "en": "No capture",
+      "ar": "لا يوجد التقاط"
     }
   },
   "reports": {

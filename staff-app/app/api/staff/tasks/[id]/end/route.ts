@@ -8,10 +8,13 @@ import { ticketErrorResponse } from "@/lib/tickets";
 /**
  * Staff API — end a running task from the member's device.
  *
- *   POST { location: { lat, lng } }
+ *   POST { location: { lat, lng }, token }
  *
- * Only the task's owner can end it, and only while it is running: a task
- * the Superadmin already stopped keeps its stored end (409 already_ended).
+ * `token` is the single-use combined PIN+face verification authorization
+ * earned for ending THIS task (purpose end_task) — task completion is a
+ * sensitive action, so the open session alone never authorises it. Only the
+ * task's owner can end it, and only while it is running: a task the
+ * Superadmin already stopped keeps its stored end (409 already_ended).
  * The ticket of the task is completed with the same end time.
  */
 export async function POST(
@@ -25,7 +28,7 @@ export async function POST(
   const body = await readJson(request);
   if (!body) return badRequest("Invalid request body.");
   try {
-    return NextResponse.json({ ok: true, ...(await endTicketTask(auth.staff, taskId, body.location)) });
+    return NextResponse.json({ ok: true, ...(await endTicketTask(auth.staff, taskId, body.location, body.token)) });
   } catch (e) {
     return ticketErrorResponse(e);
   }

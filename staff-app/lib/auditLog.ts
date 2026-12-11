@@ -23,7 +23,8 @@ export type AuditAction =
   | "admin.reassign"
   | "admin.reset_password"
   | "staff.reassign"
-  | "task.stop";
+  | "task.stop"
+  | "staff.pin_reset";
 
 /** Labels shown in the Superadmin's Audit Log. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -38,6 +39,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "admin.reset_password": "Admin password reset",
   "staff.reassign": "Staff reassigned",
   "task.stop": "Task stopped",
+  "staff.pin_reset": "Staff PIN reset",
 };
 
 export interface AuditActor {

@@ -1016,11 +1016,14 @@ export async function listTickets(filter: TicketFilter): Promise<TicketPage> {
   }
   where += scoped(q, filter.scope);
   const limit = Math.min(Math.max(filter.limit ?? 500, 1), 1000);
-  const res = await pool.query(
-    `${TICKET_SELECT}${where} ORDER BY t.scheduled_start, t.seq, t.id LIMIT ${q.add(limit)}`,
-    q.values,
-  );
-  const now = await pool.query(`SELECT (now() AT TIME ZONE 'Asia/Kuwait')::date::text AS day, now() AS now`);
+  // The two reads are independent: send them together (one round trip).
+  const [res, now] = await Promise.all([
+    pool.query(
+      `${TICKET_SELECT}${where} ORDER BY t.scheduled_start, t.seq, t.id LIMIT ${q.add(limit)}`,
+      q.values,
+    ),
+    pool.query(`SELECT (now() AT TIME ZONE 'Asia/Kuwait')::date::text AS day, now() AS now`),
+  ]);
   return {
     tickets: res.rows.map(toTicketView),
     kuwaitDate: String(now.rows[0].day),

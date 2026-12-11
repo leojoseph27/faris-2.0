@@ -22,7 +22,7 @@ import {
 import Sidebar from "@/components/Sidebar";
 import AdminStaffRegistration from "@/components/AdminStaffRegistration";
 import { Spinner } from "@/components/super/SuperUI";
-import { fetchStaff, removeStaff, staffKey, type StaffMember } from "@/lib/api";
+import { fetchStaff, removeStaff, resetStaffPin, staffKey, type StaffMember } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 
 type Registering = "new" | { id: number; name: string } | null;
@@ -55,6 +55,14 @@ function SettingsContent() {
   const [lastRemoved, setLastRemoved] = useState<string | null>(null);
   /** Member pending in the "Remove" confirmation dialog. */
   const [removing, setRemoving] = useState<StaffMember | null>(null);
+  // PIN reset (department-enforced on the server; the existing PIN is never
+  // readable — this only overwrites it).
+  const [pinResetting, setPinResetting] = useState<StaffMember | null>(null);
+  const [pinResetValue, setPinResetValue] = useState("");
+  const [pinResetConfirm, setPinResetConfirm] = useState("");
+  const [pinResetBusy, setPinResetBusy] = useState(false);
+  const [pinResetError, setPinResetError] = useState<string | null>(null);
+  const [pinResetDone, setPinResetDone] = useState<string | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -253,6 +261,22 @@ function SettingsContent() {
                               </button>
                               <button
                                 type="button"
+                                aria-label={t("staff.resetPin")}
+                                title={t("staff.resetPin")}
+                                onClick={() => {
+                                  setPinResetError(null);
+                                  setPinResetValue("");
+                                  setPinResetConfirm("");
+                                  setPinResetDone(null);
+                                  setPinResetting(m);
+                                }}
+                                className="btn btn-md btn-secondary"
+                              >
+                                <KeyRound className="h-[16px] w-[16px]" strokeWidth={2.2} />
+                                {t("staff.resetPin")}
+                              </button>
+                              <button
+                                type="button"
                                 aria-label={t("staff.removeStaffAria")}
                                 title={t("staff.removeStaffAria")}
                                 onClick={() => {
@@ -372,6 +396,106 @@ function SettingsContent() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {pinResetting && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("staff.resetPinTitle")}
+          className="anim-fade fixed inset-0 z-[70] flex items-center justify-center bg-[#14182E]/35 p-[14px] backdrop-blur-[6px] sm:p-[24px]"
+        >
+          <div className="glass-pop anim-dialog bg-white/95 w-full max-w-[420px] rounded-[22px] p-[22px]">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">{t("staff.resetPinTitle")}</h2>
+              <button
+                type="button"
+                aria-label={t("common.close")}
+                disabled={pinResetBusy}
+                onClick={() => setPinResetting(null)}
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
+              >
+                <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
+              </button>
+            </div>
+            <p className="mt-[14px] text-[15px] leading-relaxed text-charcoal">
+              {tn("staff.resetPinFor", { name: <span className="font-bold">{pinResetting.name}</span> })}
+            </p>
+            <p className="mt-[8px] text-[14px] leading-relaxed text-charcoal/60">
+              {t("staff.resetPinNote")}
+            </p>
+            <label className="mt-[14px] block">
+              <span className="text-[13px] font-bold text-charcoal/60">{t("staff.newPinLabel")}</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                value={pinResetValue}
+                onChange={(e) => setPinResetValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+              />
+            </label>
+            <label className="mt-[10px] block">
+              <span className="text-[13px] font-bold text-charcoal/60">{t("staff.confirmPinLabel")}</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                value={pinResetConfirm}
+                onChange={(e) => setPinResetConfirm(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+              />
+            </label>
+            {pinResetError && (
+              <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">{pinResetError}</p>
+            )}
+            <div className="mt-[18px] flex gap-[10px]">
+              <button
+                type="button"
+                disabled={pinResetBusy}
+                onClick={() => setPinResetting(null)}
+                className="btn btn-lg btn-secondary flex-1"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={pinResetBusy || pinResetValue.length !== 4 || pinResetConfirm.length !== 4}
+                onClick={async () => {
+                  if (!pinResetting) return;
+                  if (pinResetValue !== pinResetConfirm) {
+                    setPinResetError(t("staff.pinMismatch"));
+                    return;
+                  }
+                  setPinResetBusy(true);
+                  setPinResetError(null);
+                  const res = await resetStaffPin(pinResetting.id, pinResetValue);
+                  setPinResetBusy(false);
+                  if (!res.ok) {
+                    setPinResetError(res.errorKey ? t(res.errorKey) : res.error);
+                    return;
+                  }
+                  setPinResetDone(pinResetting.name);
+                  setPinResetting(null);
+                }}
+                className="btn btn-lg btn-primary flex-1"
+              >
+                {pinResetBusy ? <Loader2 className="h-[17px] w-[17px] animate-spin" /> : t("staff.resetPin")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pinResetDone && (
+        <div
+          role="status"
+          className="anim-fade fixed inset-x-[14px] bottom-[18px] z-[70] mx-auto max-w-[420px] rounded-[16px] bg-[#E3F6EA] px-[16px] py-[12px] text-center text-[14px] font-semibold text-[#13773A] shadow-[0_10px_28px_rgba(30,41,82,0.18)] sm:left-[24px] sm:right-auto"
+        >
+          {tn("staff.pinResetDoneFor", { name: pinResetDone })}
         </div>
       )}
 

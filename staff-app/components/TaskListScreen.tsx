@@ -66,11 +66,11 @@ export function ticketClock(iso: string): string {
     minute: "2-digit",
     hour12: true,
   }).formatToParts(new Date(iso));
-  const time = parts
-    .filter((p) => p.type === "hour" || p.type === "minute" || p.type === "dayPeriod")
-    .map((p) => p.value)
-    .join("");
-  return time.replace(/^(\d)/, "$1");
+  // h:mm AM/PM — colon between hour and minute, space before AM/PM,
+  // "numeric" hour keeps it free of leading zeros, minutes stay 2-digit.
+  const get = (type: string): string =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("hour")}:${get("minute")} ${get("dayPeriod")}`;
 }
 
 const STATUS_KEY: Record<string, TKey> = {

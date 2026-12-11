@@ -40,6 +40,13 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: "/admin-assets/:path*", destination: "/:path*" },
+        // Local dev only: ID-capture / attachment references are relative
+        // /api/media-source?ref=… URLs — proxy them to the staff app (in
+        // production the shared domain serves them directly).
+        {
+          source: "/api/media-source",
+          destination: `${process.env.STAFF_API_ORIGIN ?? "https://localhost:3300"}/api/media-source`,
+        },
         { source: "/backend/:path*", destination: `${process.env.STAFF_API_ORIGIN ?? "https://localhost:3300"}/:path*` },
       ],
     };

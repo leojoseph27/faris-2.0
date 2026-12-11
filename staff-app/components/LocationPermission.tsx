@@ -17,10 +17,16 @@ type Stage = "explain" | "locating" | "denied" | "error" | "unsupported";
  * geolocation prompt — after successful face verification when a task
  * starts, and again when a task is ended.
  *
- * - Nothing geographic happens until the user taps "Allow Location"
- *   — that tap is what surfaces the native iOS/browser prompt.
- * - Already granted: the explanation is skipped and the position is read
- *   straight away (no native prompt appears for a granted permission).
+ * - With `autoPrompt` (check-in / ticket-start flow): the request fires on
+ *   mount whenever the browser would accept it — "granted", or "prompt"
+ *   where the NATIVE browser prompt appears. The member has just finished
+ *   the PIN step, so no further in-app screen or tap is needed; the native
+ *   prompt (or the silent read) leads straight on to the check-in / start
+ *   API. The explainer stays only for the states that genuinely need it:
+ *   denied, unsupported, insecure, or a failed fix.
+ * - Without `autoPrompt` (task end): nothing geographic happens until the
+ *   user taps "Allow Location" — that tap is what surfaces the native
+ *   iOS/browser prompt.
  * - Previously denied: the dialog opens directly on the blocked message
  *   and the browser is NOT asked again until the user taps Retry — no
  *   repeated native prompting.
@@ -32,9 +38,12 @@ type Stage = "explain" | "locating" | "denied" | "error" | "unsupported";
 export default function LocationPermission({
   onGranted,
   onCancel,
+  autoPrompt = false,
 }: {
   onGranted: (pos: GeolocationPosition) => void;
   onCancel: () => void;
+  /** Request the fix on mount when the browser would accept it (see above). */
+  autoPrompt?: boolean;
 }) {
   const { t } = useI18n();
   const [stage, setStage] = useState<Stage>("explain");
@@ -77,21 +86,24 @@ export default function LocationPermission({
     aliveRef.current = true;
 
     // Reading the stored permission state never shows a prompt. Granted →
-    // skip the explanation and read the position now. Denied → open on the
-    // blocked message without asking the browser again. Anything else
-    // ("prompt", or a browser that cannot report the state) → explain
-    // first; the geolocation request then happens only on the Allow tap.
+    // skip the explanation and read the position now. With `autoPrompt`
+    // (check-in / ticket-start), a "prompt" state ALSO reads the position
+    // straight away: the native browser prompt it surfaces is not an
+    // in-app screen, so the member is not shown another step after the
+    // PIN. Denied → open on the blocked message without asking the
+    // browser again. Anything else without `autoPrompt` → explain first;
+    // the geolocation request then happens only on the Allow tap.
     void locationPermissionState().then((state) => {
       if (!active) return;
       if (state === "denied") setStage("denied");
-      else if (state === "granted") void attempt();
+      else if (state === "granted" || (autoPrompt && state !== "unsupported")) void attempt();
     });
 
     return () => {
       active = false;
       aliveRef.current = false;
     };
-  }, [attempt]);
+  }, [attempt, autoPrompt]);
 
   const body =
     stage === "denied"

@@ -7,6 +7,7 @@ import {
   Noto_Sans_Telugu,
 } from "next/font/google";
 import { I18nProvider } from "@/components/I18nProvider";
+import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
 /**
@@ -44,11 +45,27 @@ const notoTelugu = Noto_Sans_Telugu({
 export const metadata: Metadata = {
   title: "BLK Users – Staff Field Reporting System",
   description: "Face-verified labor task monitoring with local media storage",
+  // PWA: standalone installable app (service worker registered by PwaRegister).
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "FARIS",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // viewportFit=cover lets content reach screen edges in standalone mode;
+  // safe-area insets are applied per layout container (see LaborPage).
   viewportFit: "cover",
   themeColor: "#10152A",
 };
@@ -63,6 +80,7 @@ export default function RootLayout({
     >
       <body>
         <I18nProvider>{children}</I18nProvider>
+        <PwaRegister />
       </body>
     </html>
   );

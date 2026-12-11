@@ -73,11 +73,13 @@ async function postFrame(
   action: "embed" | "verify" | "detect",
   blob: Blob,
   signal?: AbortSignal,
-  purpose?: "check_in" | "task_start",
+  purpose?: string,
+  pinToken?: string | null,
 ): Promise<EmbedResult & VerifyResult & DetectResult> {
   const fd = new FormData();
   fd.append("file", blob, "frame.jpg");
   if (purpose) fd.append("purpose", purpose);
+  if (pinToken) fd.append("pinToken", pinToken);
   const res = await fetch(`/api/face/${action}`, {
     method: "POST",
     body: fd,
@@ -212,7 +214,8 @@ export async function embedFace(canvas: HTMLCanvasElement): Promise<number[] | n
 export async function verifyFaceRemote(
   canvas: HTMLCanvasElement,
   signal?: AbortSignal,
-  purpose?: "check_in" | "task_start",
+  purpose?: string,
+  pinToken?: string | null,
 ): Promise<{
   faceFound: boolean;
   matched: boolean;
@@ -224,7 +227,7 @@ export async function verifyFaceRemote(
   tokenExpiresAt?: string;
 } | null> {
   const blob = await canvasToBlob(canvas);
-  const result = await postFrame("verify", blob, signal, purpose);
+  const result = await postFrame("verify", blob, signal, purpose, pinToken);
   return {
     faceFound: result.faceFound,
     matched: result.matched,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { UserCheck } from "lucide-react";
 import { Card, DataTable, Initials, Notice, Spinner, type Column } from "@/components/super/SuperUI";
 import { CHECKIN_KEY, fetchAddress, kuwaitClock, type CheckinStatus, type StaffCheckin } from "@/lib/tickets";
@@ -120,6 +121,12 @@ export default function StaffCheckinsCard({
       ),
     },
     {
+      key: "evidence",
+      header: t("checkins.evidenceHeader"),
+      width: "110px",
+      render: (s) => <EvidenceThumb checkin={s.checkin} name={s.name} />,
+    },
+    {
       key: "in",
       header: t("statuses.checkedIn"),
       width: "150px",
@@ -227,5 +234,105 @@ export default function StaffCheckinsCard({
         </div>
       )}
     </Card>
+  );
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Face-verification evidence thumbnail + enlarge dialog               */
+/* ------------------------------------------------------------------ */
+
+/** Fullscreen ID-capture preview: portal to document.body, viewport-centred,
+ *  Escape / backdrop / close-button dismissal, page scroll locked while open
+ *  (previous scroll position preserved on close). */
+function EvidenceThumb({
+  checkin,
+  name,
+}: {
+  checkin: StaffCheckin["checkin"];
+  name: string;
+}) {
+  const { t } = useAdminI18n();
+  const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const ref = checkin?.verificationId ? `v${checkin.verificationId}` : null;
+
+  // Escape closes; the page cannot scroll while the preview is open.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  if (!ref || broken) {
+    return (
+      <span
+        title={t("checkins.evidenceMissing")}
+        className="inline-flex h-[48px] items-center rounded-full bg-[#EEF0F6] px-[12px] text-[12px] font-semibold text-charcoal/45"
+      >
+        {t("checkins.evidenceMissing")}
+      </span>
+    );
+  }
+
+  const caption = `${name}${checkin?.checkedInAt ? ` · ${kuwaitClock(checkin.checkedInAt)}` : ""}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t("checkins.evidenceEnlarge")}
+        title={t("checkins.evidenceEnlarge")}
+        onClick={() => setOpen(true)}
+        className="id-capture-thumbnail ring-1 ring-[#D5DBEA] transition hover:ring-2 hover:ring-[#5B3FD1]"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/api/media-source?ref=${ref}`}
+          alt={t("checkins.evidenceAlt")}
+          className="id-capture-thumbnail-img"
+          onError={() => setBroken(true)}
+        />
+      </button>
+
+      {open &&
+        createPortal(
+          <div
+            className="id-capture-preview-overlay anim-fade"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("checkins.evidenceAlt")}
+            onClick={() => setOpen(false)}
+          >
+            {/* top-right close, independent of the image */}
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              onClick={() => setOpen(false)}
+              className="id-capture-preview-close"
+            >
+              ✕
+            </button>
+            {/* clicking the image itself must not close */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/media-source?ref=${ref}`}
+              alt={t("checkins.evidenceAlt")}
+              className="id-capture-preview-image"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <p className="id-capture-preview-caption">{caption}</p>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

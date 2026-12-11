@@ -36,6 +36,7 @@ import {
   adminsKey,
   reassignStaff,
   removeStaff,
+  resetStaffPin,
   type AdminAccount,
   type Department,
   type StaffMember,
@@ -69,6 +70,12 @@ export default function SuperStaffPage() {
   const [registerDept, setRegisterDept] = useState("");
   const [moving, setMoving] = useState<{ member: StaffMember; to: Department } | null>(null);
   const [removing, setRemoving] = useState<StaffMember | null>(null);
+  // PIN reset (server enforces role + never reveals the existing PIN).
+  const [pinResetting, setPinResetting] = useState<StaffMember | null>(null);
+  const [pinResetValue, setPinResetValue] = useState("");
+  const [pinResetConfirm, setPinResetConfirm] = useState("");
+  const [pinResetBusy, setPinResetBusy] = useState(false);
+  const [pinResetError, setPinResetError] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "success" | "info"; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -256,6 +263,20 @@ export default function SuperStaffPage() {
           </button>
           <button
             type="button"
+            aria-label={t("staff.resetPin")}
+            title={t("staff.resetPin")}
+            onClick={() => {
+              setPinResetError(null);
+              setPinResetValue("");
+              setPinResetConfirm("");
+              setPinResetting(m);
+            }}
+            className="btn btn-sm btn-secondary"
+          >
+            {t("staff.resetPin")}
+          </button>
+          <button
+            type="button"
             aria-label={t("staff.removeStaffAria")}
             title={t("staff.removeStaffAria")}
             onClick={() => setRemoving(m)}
@@ -429,6 +450,74 @@ export default function SuperStaffPage() {
             </Btn>
             <Btn variant="danger" busy={busy} onClick={() => void confirmRemove()} className="flex-1">
               {t("common.remove")}
+            </Btn>
+          </div>
+        </Modal>
+      )}
+
+      {pinResetting && (
+        <Modal label={t("staff.resetPinTitle")} onClose={() => setPinResetting(null)} busy={pinResetBusy}>
+          <ModalHeader title={t("staff.resetPinTitle")} onClose={() => setPinResetting(null)} busy={pinResetBusy} />
+          <p className="mt-[16px] text-[15px] leading-relaxed text-charcoal">
+            {tn("staff.resetPinFor", {
+              name: <span className="font-bold">{pinResetting.name}</span>,
+            })}
+          </p>
+          <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
+            {t("staff.resetPinNote")}
+          </p>
+          <label className="mt-[14px] block">
+            <span className="text-[13px] font-bold text-charcoal/60">{t("staff.newPinLabel")}</span>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={pinResetValue}
+              onChange={(e) => setPinResetValue(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+            />
+          </label>
+          <label className="mt-[10px] block">
+            <span className="text-[13px] font-bold text-charcoal/60">{t("staff.confirmPinLabel")}</span>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={pinResetConfirm}
+              onChange={(e) => setPinResetConfirm(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+            />
+          </label>
+          {pinResetError && (
+            <p className="mt-[12px] text-[14px] font-semibold text-[#B42318]">{pinResetError}</p>
+          )}
+          <div className="mt-[20px] flex gap-[10px]">
+            <Btn variant="secondary" onClick={() => setPinResetting(null)} disabled={pinResetBusy} className="flex-1">
+              {t("common.cancel")}
+            </Btn>
+            <Btn
+              busy={pinResetBusy}
+              onClick={async () => {
+                if (!pinResetting) return;
+                if (pinResetValue !== pinResetConfirm) {
+                  setPinResetError(t("staff.pinMismatch"));
+                  return;
+                }
+                setPinResetBusy(true);
+                setPinResetError(null);
+                const res = await resetStaffPin(pinResetting.id, pinResetValue);
+                setPinResetBusy(false);
+                if (!res.ok) {
+                  setPinResetError(res.errorKey ? t(res.errorKey) : res.error);
+                  return;
+                }
+                setPinResetting(null);
+              }}
+              className="flex-1"
+            >
+              {t("staff.resetPin")}
             </Btn>
           </div>
         </Modal>

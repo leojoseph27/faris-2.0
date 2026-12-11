@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import pool from "@/lib/db";
+import { hashPin, isValidPin } from "@/lib/staffPin";
 import {
   DEPARTMENT_MISMATCH_ERROR,
   canAccessDepartment,
@@ -159,11 +160,19 @@ export async function createStaffMember(
   embeddings: number[][],
   photos: string[], // data URLs, in capture order
   departmentId?: number | string | null,
+  pin?: unknown, // required: the member's personal four-digit PIN
 ): Promise<RegisterResult> {
   const trimmed = name.trim();
   if (!trimmed) return { ok: false, error: "Name is required.", status: 400 };
   if (!validCaptures(embeddings, photos)) {
     return { ok: false, error: "All three face images are required.", status: 400 };
+  }
+  // PIN setup is MANDATORY: a member without a PIN can never pass the
+  // two-step identity verification, so registration refuses to finish
+  // without one. Exactly four digits, leading zeroes preserved ("0027");
+  // only the bcrypt hash is stored.
+  if (!isValidPin(pin)) {
+    return { ok: false, error: "A four-digit PIN is required.", status: 400 };
   }
   const target = await departmentForNewStaff(actor, departmentId);
   if (!target.ok) return { ok: false, error: target.error, status: target.status };
@@ -190,9 +199,10 @@ export async function createStaffMember(
       }
       photoPaths.push(saved);
     }
+    const pinHash = await hashPin(String(pin));
     const res = await pool.query(
-      `INSERT INTO users (name, role, face_embedding, face_embeddings, face_images, photo_path, department_id)
-       VALUES ($1, 'labor', $2::jsonb, $3::jsonb, $4::jsonb, $5, $6)
+      `INSERT INTO users (name, role, face_embedding, face_embeddings, face_images, photo_path, department_id, staff_pin_hash, staff_pin_set_at)
+       VALUES ($1, 'labor', $2::jsonb, $3::jsonb, $4::jsonb, $5, $6, $7, now())
        RETURNING id`,
       [
         trimmed,
@@ -201,6 +211,7 @@ export async function createStaffMember(
         JSON.stringify(photoPaths),
         photoPaths[0],
         target.department.id,
+        pinHash,
       ],
     );
     return { ok: true, userId: res.rows[0]?.id as number | undefined };

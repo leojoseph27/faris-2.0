@@ -90,6 +90,9 @@ export default function AdminStaffRegistration({
   const [error, setError] = useState<string | null>(null);
   /** Duplicate-name pre-check in flight (name step Continue button). */
   const [checkingName, setCheckingName] = useState(false);
+  /** Mandatory 4-digit PIN for NEW members (leading zeroes kept). */
+  const [pin, setPin] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
   // The camera is only needed at the capture stage: defer the start until
     // then so the name stage (and an early close) can never leave a
     // pending camera request behind.
@@ -225,6 +228,7 @@ export default function AdminStaffRegistration({
             ...(!member && departmentId != null ? { departmentId } : {}),
             embeddings: finalEmbeddings as number[][],
             photos: finalShots as string[],
+            ...(!member ? { pin } : {}),
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -257,7 +261,7 @@ export default function AdminStaffRegistration({
         setError(t("faceCapture.couldNotReachServerConnection"));
       }
     },
-    [name, member, departmentId, onClose, onRegistered],
+    [name, member, departmentId, pin, onClose, onRegistered],
   );
   // The auto-capture loop (declared above) always submits via the latest
   // `register`, so the name/member changes are never read stale.
@@ -347,6 +351,38 @@ export default function AdminStaffRegistration({
                 />
                 <p className="mt-[8px] text-[13px] leading-snug text-charcoal/55">
                   {t("faceCapture.afterSavingNameNote")}
+                  {!member && (
+                    <>
+                      <label className="mt-[12px] block">
+                        <span className="text-[13px] font-bold text-charcoal/60">
+                          {t("faceCapture.pinLabel")} <span className="text-[#B42318]">*</span>
+                        </span>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          autoComplete="new-password"
+                          maxLength={4}
+                          value={pin}
+                          onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+                          placeholder="&bull;&bull;&bull;&bull;"
+                          className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+                        />
+                      </label>
+                      <label className="mt-[10px] block">
+                        <span className="text-[13px] font-bold text-charcoal/60">{t("faceCapture.pinConfirmLabel")}</span>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          autoComplete="new-password"
+                          maxLength={4}
+                          value={pinConfirm}
+                          onChange={(e) => setPinConfirm(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+                          placeholder="&bull;&bull;&bull;&bull;"
+                          className="mt-[6px] w-full rounded-[14px] border border-[#D5DBEA] bg-white px-[14px] py-[10px] text-center text-[20px] font-bold tracking-[0.4em] text-charcoal outline-none focus:border-[#5B3FD1]"
+                        />
+                      </label>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -359,6 +395,14 @@ export default function AdminStaffRegistration({
               onClick={async () => {
                 if (!name.trim()) {
                   setError(t("faceCapture.nameRequired"));
+                  return;
+                }
+                if (!/^\d{4}$/.test(pin)) {
+                  setError(t("faceCapture.pinRequired"));
+                  return;
+                }
+                if (pin !== pinConfirm) {
+                  setError(t("faceCapture.pinMismatch"));
                   return;
                 }
                 // Pre-check the name BEFORE any face capture: a duplicate

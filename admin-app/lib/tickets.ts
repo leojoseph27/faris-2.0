@@ -141,6 +141,8 @@ export interface StaffCheckin {
   status: CheckinStatus;
   checkin: {
     id: number;
+    /** PIN+face verification authorizing this check-in (evidence photo). */
+    verificationId?: number | null;
     checkedInAt: string;
     signedOutAt: string | null;
     signoutReason: string | null;

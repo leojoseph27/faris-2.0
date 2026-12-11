@@ -22,7 +22,12 @@
 
 import { DOCUMENT_MIME_BY_EXT } from "./mediaTypes";
 
-export type MediaRefKind = "attachment" | "attachment_optimized" | "audio_log" | "staff_photo";
+export type MediaRefKind =
+  | "attachment"
+  | "attachment_optimized"
+  | "audio_log"
+  | "staff_photo"
+  | "verification_evidence";
 
 /** The environment as the validity overrides see it (the real process.env, or a literal in tests). */
 export type EnvLike = Readonly<Record<string, string | undefined>>;
@@ -32,18 +37,20 @@ export interface MediaRef {
   id: number;
 }
 
-const REF_RE = /^(a|o|l|p)([1-9]\d{0,9})$/;
+const REF_RE = /^(a|o|l|p|v)([1-9]\d{0,9})$/;
 const KIND_BY_PREFIX: Record<string, MediaRefKind> = {
   a: "attachment",
   o: "attachment_optimized",
   l: "audio_log",
   p: "staff_photo",
+  v: "verification_evidence",
 };
 const PREFIX_BY_KIND: Record<MediaRefKind, string> = {
   attachment: "a",
   attachment_optimized: "o",
   audio_log: "l",
   staff_photo: "p",
+  verification_evidence: "v",
 };
 
 /** Accepts exactly one reference form; anything else (URL, path, text) is null. */

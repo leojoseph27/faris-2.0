@@ -510,3 +510,110 @@ audio.hidden-audio {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* ID Capture thumbnail (Staff check-ins, Admin + Super Admin).        */
+/* Perfectly centred circular crop: fixed equal dimensions, flex       */
+/* centring, and the image filling the circle via object-fit cover     */
+/* with no inline/baseline spacing or async-load shifting.             */
+/* ------------------------------------------------------------------ */
+.id-capture-thumbnail {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.id-capture-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* ID Capture full-size preview (Admin + Super Admin).                 */
+/* Rendered through a portal to document.body so no parent card,       */
+/* table or scroll container can constrain its fixed positioning.      */
+/* ------------------------------------------------------------------ */
+.id-capture-preview-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.72);
+  padding: 24px;
+}
+
+.id-capture-preview-image {
+  display: block;
+  max-width: min(90vw, 1100px);
+  max-height: 85vh;
+  max-height: 85dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 14px;
+  margin: 0 auto;
+}
+
+.id-capture-preview-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  transition: background-color 150ms ease;
+}
+
+.id-capture-preview-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.id-capture-preview-caption {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .id-capture-preview-overlay {
+    padding: 12px;
+  }
+  .id-capture-preview-image {
+    max-width: 100vw;
+    max-height: 78vh;
+    max-height: 78dvh;
+    border-radius: 10px;
+  }
+}

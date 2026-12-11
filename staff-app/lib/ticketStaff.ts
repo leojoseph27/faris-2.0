@@ -1,7 +1,7 @@
 import pool from "@/lib/db";
 import type { DepartmentScope } from "@/lib/adminGuard";
 import { greetingFor, kuwaitToday, type Greeting, type Queryable } from "@/lib/kuwaitTime";
-import { consumeFaceToken } from "@/lib/faceTokens";
+import { consumeVerification } from "@/lib/staffPin";
 import {
   STARTABLE_LIST,
   TicketError,
@@ -61,7 +61,16 @@ function tokenError(code: string, action: string): TicketError {
   if (code === "member") {
     return new TicketError(403, "token_member", "This verification does not belong to the signed-in member.");
   }
-  return new TicketError(400, "token_invalid", `Verify your face to ${action}.`);
+  if (code === "purpose") {
+    return new TicketError(403, "token_purpose", "This verification is for a different action.");
+  }
+  if (code === "task") {
+    return new TicketError(403, "token_task", "This verification is bound to a different task.");
+  }
+  if (code === "pin_missing" || code === "face_missing") {
+    return new TicketError(403, "pin_missing", "Enter your PIN and verify your face first.");
+  }
+  return new TicketError(400, "token_invalid", `Enter your PIN and verify your face to ${action}.`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -95,7 +104,10 @@ export async function checkIn(input: {
     throw new TicketError(400, "location_required", "A location fix is required to check in.");
   }
   return withTransaction(async (c) => {
-    const token = await consumeFaceToken(c, input.token, "check_in");
+    // Two-step identity: a combined PIN+face authorization (PIN step first,
+    // then the face match of the same member). A face-only or legacy token
+    // is refused — check-in is a sensitive action.
+    const token = await consumeVerification(c, input.token, "check_in");
     if (!token.ok) throw tokenError(token.code, "check in");
 
     const member = await lockMember(c, token.userId);
@@ -115,10 +127,10 @@ export async function checkIn(input: {
       );
     }
     const res = await c.query(
-      `INSERT INTO staff_checkins (user_id, location, session_expires_at)
-       VALUES ($1, $2::jsonb, now() + interval '24 hours')
+      `INSERT INTO staff_checkins (user_id, location, session_expires_at, verification_id)
+       VALUES ($1, $2::jsonb, now() + interval '24 hours', $3)
        RETURNING id, checked_in_at, session_expires_at`,
-      [member.id, JSON.stringify(location)],
+      [member.id, JSON.stringify(location), token.verificationId],
     );
     const row = res.rows[0];
     return {
@@ -282,7 +294,8 @@ export async function startTicket(
     // The verification comes before the busy check: a replayed, foreign or
     // expired token is reported as such, whatever else is true. A valid token
     // is not consumed when the start is refused below (the transaction rolls back).
-    const token = await consumeFaceToken(c, input.token, "task_start", staff.userId);
+    // Two-step identity: combined PIN+face authorization for THIS member.
+    const token = await consumeVerification(c, input.token, "task_start", staff.userId);
     if (!token.ok) throw tokenError(token.code, "start the task");
 
     if (await memberIsBusy(c, staff.userId, ticketId)) {
@@ -291,10 +304,10 @@ export async function startTicket(
 
     const departmentId = member.department_id as number;
     const ins = await c.query(
-      `INSERT INTO tasks (labor_id, status, start_location, start_time, task_number, department_id, ticket_id)
-       VALUES ($1, 'active', $2::jsonb, now(), $3, $4, $5)
+      `INSERT INTO tasks (labor_id, status, start_location, start_time, task_number, department_id, ticket_id, start_verification_id)
+       VALUES ($1, 'active', $2::jsonb, now(), $3, $4, $5, $6)
        RETURNING id, start_time`,
-      [staff.userId, JSON.stringify({ lat: location.lat, lng: location.lng }), String(t.seq), departmentId, ticketId],
+      [staff.userId, JSON.stringify({ lat: location.lat, lng: location.lng }), String(t.seq), departmentId, ticketId, token.verificationId],
     );
     const task = ins.rows[0];
     const upd = await c.query(
@@ -370,6 +383,7 @@ export async function endTicketTask(
   staff: SessionMember,
   taskId: number,
   locationValue: unknown,
+  verificationToken?: unknown,
 ): Promise<{ taskId: number; endedAt: string }> {
   const taskIdNum = Number(taskId);
   if (!Number.isInteger(taskIdNum) || taskIdNum <= 0) {
@@ -395,11 +409,17 @@ export async function endTicketTask(
         endedByAdmin: t.ended_by_admin_id != null,
       });
     }
+    // Two-step identity for task completion: a combined PIN+face
+    // authorization bound to THIS member and THIS task. Without it the end
+    // is refused — another employee's session can never complete a task.
+    const token = await consumeVerification(c, verificationToken, "end_task", staff.userId, taskIdNum);
+    if (!token.ok) throw tokenError(token.code, "end the task");
     const upd = await c.query(
-      `UPDATE tasks SET status = 'completed', end_location = $2::jsonb, end_time = now()
+      `UPDATE tasks SET status = 'completed', end_location = $2::jsonb, end_time = now(),
+         end_verification_id = $3
        WHERE id = $1
        RETURNING end_time`,
-      [taskIdNum, JSON.stringify({ lat: location.lat, lng: location.lng })],
+      [taskIdNum, JSON.stringify({ lat: location.lat, lng: location.lng }), token.verificationId],
     );
     const endedAt = new Date(upd.rows[0].end_time as string);
     await completeTicketForTask(c, taskIdNum, endedAt, { id: staff.userId, role: "staff" });
@@ -421,6 +441,8 @@ export interface StaffCheckinView {
   status: CheckinStatus;
   checkin: {
     id: number;
+    /** The PIN+face verification that authorized this check-in (evidence). */
+    verificationId: number | null;
     checkedInAt: string;
     signedOutAt: string | null;
     signoutReason: string | null;
@@ -448,17 +470,22 @@ export async function checkinsForDay(scope: DepartmentScope, date: string): Prom
   }
   const res = await pool.query(
     `SELECT u.id, u.name, u.department_id, d.name AS department_name,
-            c.id AS checkin_id, c.checked_in_at, c.signed_out_at, c.signout_reason,
+            c.id AS checkin_id, c.verification_id AS checkin_verification_id,
+            c.checked_in_at, c.signed_out_at, c.signout_reason,
             c.session_expires_at, c.location,
             s.task_total, s.task_completed, s.task_in_progress, s.task_open, s.task_seqs
      FROM users u
      LEFT JOIN departments d ON d.id = u.department_id
      LEFT JOIN LATERAL (
-       SELECT id, checked_in_at, signed_out_at, signout_reason, session_expires_at, location
+       SELECT id, verification_id, checked_in_at, signed_out_at, signout_reason, session_expires_at, location
        FROM staff_checkins c
        WHERE c.user_id = u.id
+         -- the session must OVERLAP the queried Kuwait day: started before
+         -- its end, and either still open or signed out after its start.
+         AND c.checked_in_at < (($1::date + TIME '00:00') AT TIME ZONE 'Asia/Kuwait')
+             + interval '24 hours'
          AND (c.signed_out_at IS NULL
-              OR c.checked_in_at >= (($1::date + TIME '00:00') AT TIME ZONE 'Asia/Kuwait'))
+              OR c.signed_out_at >= (($1::date + TIME '00:00') AT TIME ZONE 'Asia/Kuwait'))
        ORDER BY c.checked_in_at DESC
        LIMIT 1
      ) c ON TRUE
@@ -488,6 +515,7 @@ export async function checkinsForDay(scope: DepartmentScope, date: string): Prom
         ? null
         : {
             id: Number(r.checkin_id),
+            verificationId: r.checkin_verification_id == null ? null : Number(r.checkin_verification_id),
             checkedInAt: new Date(r.checked_in_at as string).toISOString(),
             signedOutAt: r.signed_out_at == null ? null : new Date(r.signed_out_at as string).toISOString(),
             signoutReason: r.signout_reason == null ? null : String(r.signout_reason),

@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     departmentId?: unknown;
     embeddings?: unknown;
     photos?: unknown;
+    pin?: unknown;
   };
   try {
     body = await request.json();
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
   const result =
     body.userId !== undefined && body.userId !== null && Number.isInteger(userId)
       ? await registerStaffFace(auth.admin, userId, embeddings, photos)
-      : await createStaffMember(auth.admin, name, embeddings, photos, departmentId);
+      : await createStaffMember(auth.admin, name, embeddings, photos, departmentId, body.pin);
   if (!result.ok) {
     // Duplicate staff name → 409 Conflict with the shared message; another
     // department's member → 403.

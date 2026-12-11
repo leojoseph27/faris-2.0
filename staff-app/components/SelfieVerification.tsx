@@ -41,6 +41,7 @@ export default function SelfieVerification({
   onClose,
   onVerified,
   purpose,
+  pinToken,
 }: {
   onClose: () => void;
   onVerified: (result: {
@@ -57,7 +58,14 @@ export default function SelfieVerification({
    * issues the token for exactly this purpose (check_in / task_start);
    * a token of one operation never authorises the other.
    */
-  purpose: "check_in" | "task_start";
+  purpose: string;
+  /**
+   * The PIN-step token earned moments earlier on the PIN screen (two-step
+   * identity). Sent with every frame; the server refuses to issue the
+   * combined verification unless it completes a PIN-only authorization of
+   * the SAME member the face matched.
+   */
+  pinToken?: string | null;
 }) {
   const { videoRef, status, error, retry } = useCamera("user");
   const { t } = useI18n();
@@ -83,6 +91,8 @@ export default function SelfieVerification({
   const mountedRef = useRef(true);
   const onVerifiedRef = useRef(onVerified);
   onVerifiedRef.current = onVerified;
+  const pinTokenRef = useRef(pinToken);
+  pinTokenRef.current = pinToken;
   const handedOffRef = useRef(false);
   /** The token issued with the successful verification (purpose-bound). */
   const tokenRef = useRef<{ token: string; expiresAt: string } | null>(null);
@@ -175,7 +185,7 @@ export default function SelfieVerification({
       verifyingRef.current = true;
       verifyAbortRef.current = abort;
       try {
-        const result = await verifyFaceRemote(canvas, abort.signal, purpose);
+        const result = await verifyFaceRemote(canvas, abort.signal, purpose, pinTokenRef.current);
         if (!mountedRef.current) return;
         if (!result || !result.faceFound) {
           fail(t("noFace"));

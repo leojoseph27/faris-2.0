@@ -303,6 +303,26 @@ export async function fetchStaff(departmentId?: number | null): Promise<StaffMem
 }
 
 /** Removes a staff member (admin-guarded endpoint). Their face is cleared; reports are kept. */
+export async function resetStaffPin(
+  id: number,
+  pin: string,
+): Promise<{ ok: true } | { ok: false; error: string; errorKey?: string }> {
+  try {
+    await apiFetch(`/api/admin/staff/reset-pin`, {
+      method: "POST",
+      body: JSON.stringify({ userId: id, pin }),
+    });
+    return { ok: true };
+  } catch (e) {
+    if (!(e instanceof ApiError))
+      return { ok: false, error: "Could not reach the server. Try again.", errorKey: "reports.couldNotReachServerTryAgain" };
+    const signedOut = e.status === 401 || (e.status === 403 && e.message === "Forbidden.");
+    return signedOut
+      ? { ok: false, error: "Only an authenticated Admin can reset staff PINs.", errorKey: "permissions.onlyAdminCanRemoveStaff" }
+      : { ok: false, error: e.message };
+  }
+}
+
 export async function removeStaff(
   id: number,
 ): Promise<{ ok: true } | { ok: false; error: string; errorKey?: string }> {

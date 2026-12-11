@@ -80,6 +80,25 @@ async function resolveMedia(ref: MediaRef, caller: Caller): Promise<ResolvedMedi
     return allowed ? { stored: String(row.photo_path), family: "image" } : null;
   }
 
+  // Face-verification evidence: the frame captured during the member's own
+  // PIN+face verification. Owner staff, or an Admin whose department scope
+  // reaches the member — same rule as the face photo above.
+  if (ref.kind === "verification_evidence") {
+    const res = await pool.query(
+      `SELECT v.user_id, v.evidence_path AS stored, u.department_id
+       FROM staff_verifications v JOIN users u ON u.id = v.user_id
+       WHERE v.id = $1 AND v.evidence_path IS NOT NULL`,
+      [ref.id],
+    );
+    const row = res.rows[0];
+    if (!row) return null;
+    const allowed =
+      caller.kind === "staff"
+        ? caller.staff.userId === Number(row.user_id)
+        : canAccessDepartment(caller.admin, row.department_id == null ? null : Number(row.department_id));
+    return allowed ? { stored: String(row.stored), family: "image" } : null;
+  }
+
   // Everything else belongs to a task: owner staff or an Admin who can reach it.
   // attachments.file_type says photo or video; a recording is always audio.
   const column = ref.kind === "audio_log" ? "audio_file_path" : ref.kind === "attachment_optimized" ? "optimized_path" : "file_path";

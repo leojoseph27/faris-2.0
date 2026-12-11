@@ -33,7 +33,7 @@ import DepartmentFilter from "@/components/DepartmentFilter";
 const ADMIN_NAV = [
   { href: "/admin/dashboard", label: "Dashboard", key: "navigation.dashboard", icon: LayoutDashboard },
   { href: "/admin/tasks", label: "Daily Tasks", key: "navigation.dailyTasks", icon: CalendarCheck },
-  { href: "/admin/settings", label: "Settings", key: "navigation.settings", icon: Settings },
+  { href: "/admin/settings", label: "Registration", key: "navigation.registration", icon: Settings },
 ] as const;
 
 /** Superadmin console — one entry per section of the Superadmin dashboard. */
