@@ -94,12 +94,14 @@ export async function mockFaceApi(
     if (!purpose || opts.unmatchedEmbedding) return route.fulfill({ json: base });
     // The real proxy stores only the hash of the token it issues; the
     // mocked path does the same, so the check-in/start routes validate a
-    // token that genuinely exists, is unused and is for THIS operation.
+    // token that genuinely exists, is unused and is for THIS operation. The
+    // row is a completed PIN+face authorization (both steps true), which is
+    // what check-in and task start now require.
     const token = `e2e-${purpose}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const hash = createHash("sha256").update(token, "utf8").digest("hex");
     sql(
-      `INSERT INTO staff_face_verifications (token_hash, user_id, purpose, expires_at)
-       VALUES ('${hash}', 999, '${purpose}', now() + interval '10 minutes')`,
+      `INSERT INTO staff_verifications (token_hash, user_id, purpose, pin_ok, face_ok, expires_at)
+       VALUES ('${hash}', 999, '${purpose}', TRUE, TRUE, now() + interval '10 minutes')`,
     );
     return route.fulfill({
       json: {
@@ -132,10 +134,10 @@ export async function staffCheckIn(
   const token = `e2e-token-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   // sha256 of the token — the only thing the database stores.
   const hash = createHash("sha256").update(token, "utf8").digest("hex");
-  sql(
-    `INSERT INTO staff_face_verifications (token_hash, user_id, purpose, expires_at)
-     VALUES ('${hash}', ${userId}, 'check_in', now() + interval '10 minutes')`,
-  );
+    sql(
+      `INSERT INTO staff_verifications (token_hash, user_id, purpose, pin_ok, face_ok, expires_at)
+     VALUES ('${hash}', ${userId}, 'check_in', TRUE, TRUE, now() + interval '10 minutes')`,
+    );
   const body = { data: { token, location: { lat: 29.3759, lng: 47.9774 } } };
   // Called on the object directly: extracting the method would lose `this`.
   const res =

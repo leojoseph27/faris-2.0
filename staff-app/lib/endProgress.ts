@@ -16,9 +16,10 @@
  * reset() drops back to 1% for the next attempt (a failed or cancelled end
  * never reaches 100%).
  *
- * The value lives outside React state on purpose: only the progress bar
- * subscribes (useSyncExternalStore), so the animation does not re-render
- * the whole task screen on every frame.
+ * The value lives outside React state on purpose: only the End Task
+ * button's fill subscribes (useSyncExternalStore), so the animation does
+ * not re-render the whole task screen on every frame. It is the only
+ * writer of the fill's width — nothing in CSS moves it on its own.
  */
 
 export interface EndProgressSnapshot {
@@ -45,7 +46,9 @@ const START_AT = 1;
 const HOLD_AT = 75;
 const COMPLETE_AT = 100;
 
-const WAITING_MS = 1200;
+/** The run from 1% to the 75% ceiling: slow enough to read as "working",
+    and it holds there for as long as the server takes. */
+const WAITING_MS = 5000;
 const FINAL_MS = 800;
 /** finish() also lands on 100% after this if animation frames are not
     being delivered (a backgrounded tab), so the confirmed completion

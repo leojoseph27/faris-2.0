@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -753,7 +753,9 @@ export default function LaborPage({
       setPhase("completed");
     } catch {
       setEndError(t("locationError"));
-      setOverlay("end");
+      // The task screen stays: the End Task pill is back to normal and
+      // the message sits under it.
+      setOverlay("none");
     } finally {
       endRequestInFlightRef.current = false;
       setEnding(false);
@@ -1708,59 +1710,16 @@ export default function LaborPage({
                 only where the dark fill passes underneath them (a clipped
                 white copy, per the reference design). Disabled until every
                 file has finished uploading; failed clips keep their audio
-                and offer a retry. */}
-            <button
-              type="button"
-              onClick={() => setOverlay("end")}
-              disabled={!mediaProgress.ready}
-              aria-label={mediaProgress.ready ? t("end") : undefined}
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(255,59,48,0.16) 0%, rgba(255,59,48,0.10) 100%)",
-              }}
-              className="action-pill relative mt-[24px] h-[64px] w-[min(242px,64vw)] overflow-hidden border-[#F5C9C5] shadow-[0_8px_22px_rgba(255,59,48,0.16)] disabled:opacity-100 disabled:active:scale-100"
-            >
-              {/* Dark-red progress fill, growing from the left edge and
-                  clipped by the pill's rounded overflow container. */}
-              <span
-                className="absolute inset-y-0 left-0 rounded-r-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] transition-[width] duration-700 ease-out"
-                style={{ width: `${Math.round(mediaProgress.percent * 100)}%` }}
-                aria-hidden="true"
-              />
-              {/* Content: red copy underneath + white copy clipped to the
-                  fill width, so covered letters turn white and uncovered
-                  ones stay red. */}
-              <span className="relative z-10 flex items-center justify-center">
-                <span className="flex items-center">
-                  <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-end-red" aria-hidden="true" />
-                  <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-end-red">
-                    {mediaProgress.failed
-                      ? t("uploadFailed")
-                      : mediaProgress.ready
-                        ? t("end")
-                        : `${t("end")} ${Math.round(mediaProgress.percent * 100)}%`}
-                  </FitText>
-                </span>
-                {!mediaProgress.failed && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center transition-[clip-path] duration-700 ease-out"
-                    style={{
-                      clipPath: `inset(0 ${100 - Math.round(mediaProgress.percent * 100)}% 0 0 round 9999px)`,
-                    }}
-                  >
-                    <span className="flex items-center">
-                      <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-white" />
-                      <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-white">
-                        {mediaProgress.ready
-                          ? t("end")
-                          : `${t("end")} ${Math.round(mediaProgress.percent * 100)}%`}
-                      </FitText>
-                    </span>
-                  </span>
-                )}
-              </span>
-            </button>
+                and offer a retry. While the end request is in flight this
+                same pill is the progress indicator. */}
+            <EndTaskButton
+              mediaPercent={mediaProgress.percent}
+              ready={mediaProgress.ready}
+              failed={mediaProgress.failed}
+              ending={ending}
+              progress={endProgress}
+              onOpen={() => setOverlay("end")}
+            />
 
             {/* Retry control for a failed audio clip upload — the clip
                 itself is kept; the End button stays blocked until the
@@ -2047,10 +2006,11 @@ export default function LaborPage({
         <LocationPermission
           onGranted={(pos) => {
             setEndLocationPrompt(false);
-            // The request runs behind the progress card; it eases to its
-            // 75% ceiling and holds there until the server answers.
+            // The request runs with the task screen showing: the End Task
+            // pill's own fill eases to its 75% ceiling and holds there
+            // until the server answers.
             endProgress.waiting();
-            setOverlay("end");
+            setOverlay("none");
             void completeTask(pos);
           }}
           onCancel={() => {
@@ -2065,10 +2025,11 @@ export default function LaborPage({
           onClose={() => setOverlay("none")}
           onConfirm={handleEndTask}
           ending={ending}
-          progress={endProgress}
         />
       )}
-      {endError && overlay === "end" && (
+      {/* Also on the task screen itself, after a failed end: the End Task
+          pill is back to normal there and this says why. */}
+      {endError && activeSession && !ending && (
         <p className="anywhere fixed inset-x-10 bottom-24 z-[66] text-center text-[14px] font-semibold leading-snug text-end-red">
           {endError}
         </p>
@@ -2084,5 +2045,115 @@ export default function LaborPage({
         />
       )}
     </main>
+  );
+}
+
+/**
+ * The End Task pill. At rest its dark-red fill shows the task's real
+ * upload progress (photos + videos + audio). While the end request is in
+ * flight (`ending`) the SAME fill span is driven by the end progress —
+ * 1% → 75%, held until the server answers, then 100% only on the server's
+ * confirmation (lib/endProgress) — and the label reads "Ending… n%".
+ *
+ * The fill's width is written here from that one value on every frame; no
+ * CSS animation moves it. The upload fill keeps its 700ms width transition
+ * (it only changes per uploaded chunk); the end fill is already eased in
+ * JS, so the transition is dropped for it.
+ *
+ * This is a component of its own only so the per-frame subscription
+ * re-renders the pill, not the whole task screen.
+ */
+function EndTaskButton({
+  mediaPercent,
+  ready,
+  failed,
+  ending,
+  progress,
+  onOpen,
+}: {
+  /** Upload progress 0–1 across all task media. */
+  mediaPercent: number;
+  ready: boolean;
+  failed: boolean;
+  ending: boolean;
+  progress: EndProgress;
+  onOpen: () => void;
+}) {
+  const { t } = useI18n();
+  const { value } = useSyncExternalStore(
+    progress.subscribe,
+    progress.getSnapshot,
+    progress.getSnapshot,
+  );
+  const shown = ending ? value : Math.round(mediaPercent * 100);
+  const label = ending ? t("ending") : failed ? t("uploadFailed") : t("end");
+  const percent = ending || !ready ? `${shown}%` : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-testid="end-task-button"
+      disabled={!ready || ending}
+      role={ending ? "progressbar" : undefined}
+      aria-label={ending ? t("ending") : ready ? t("end") : undefined}
+      aria-valuemin={ending ? 1 : undefined}
+      aria-valuemax={ending ? 100 : undefined}
+      aria-valuenow={ending ? Math.round(value) : undefined}
+      style={{
+        background:
+          "linear-gradient(180deg, rgba(255,59,48,0.16) 0%, rgba(255,59,48,0.10) 100%)",
+      }}
+      className="action-pill relative mt-[24px] h-[64px] w-[min(242px,64vw)] overflow-hidden border-[#F5C9C5] shadow-[0_8px_22px_rgba(255,59,48,0.16)] disabled:opacity-100 disabled:active:scale-100"
+    >
+      {/* Dark-red progress fill, growing from the left edge and clipped
+          by the pill's rounded overflow container. */}
+      <span
+        data-testid="end-task-fill"
+        className={`absolute inset-y-0 left-0 rounded-r-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] ${
+          ending ? "" : "transition-[width] duration-700 ease-out"
+        }`}
+        style={{ width: `${shown}%` }}
+        aria-hidden="true"
+      />
+      {/* Content: red copy underneath + white copy clipped to the fill
+          width, so covered letters turn white and uncovered ones stay
+          red. The label is fitted once; the percentage (tabular digits,
+          so its width never varies) sits beside it. */}
+      <span className="relative z-10 flex items-center justify-center">
+        <span className="flex items-center">
+          <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-end-red" aria-hidden="true" />
+          <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-end-red">
+            {label}
+          </FitText>
+          {percent && (
+            <span className="ml-[6px] whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-end-red">
+              {percent}
+            </span>
+          )}
+        </span>
+        {!failed && (
+          <span
+            aria-hidden="true"
+            className={`absolute inset-0 flex items-center justify-center ${
+              ending ? "" : "transition-[clip-path] duration-700 ease-out"
+            }`}
+            style={{ clipPath: `inset(0 ${100 - shown}% 0 0 round 9999px)` }}
+          >
+            <span className="flex items-center">
+              <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-white" />
+              <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-white">
+                {label}
+              </FitText>
+              {percent && (
+                <span className="ml-[6px] whitespace-nowrap text-[19px] font-bold tabular-nums tracking-[-0.01em] text-white">
+                  {percent}
+                </span>
+              )}
+            </span>
+          </span>
+        )}
+      </span>
+    </button>
   );
 }

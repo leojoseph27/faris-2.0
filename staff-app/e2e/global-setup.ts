@@ -50,7 +50,8 @@ export default async function globalSetup() {
       'task_ticket_events', 'task_ticket_counters', 'task_tickets',
       'staff_face_verifications', 'staff_checkins', 'audio_processing',
       'ai_reports', 'audio_logs', 'attachments', 'task_connectivity_events',
-      'tasks', 'users', 'departments', 'audit_logs'
+      'tasks', 'users', 'departments', 'audit_logs',
+      'staff_pin_attempts', 'staff_verifications'
     ] LOOP
       IF to_regclass('public.' || t) IS NOT NULL THEN
         EXECUTE 'TRUNCATE TABLE public.' || t || ' RESTART IDENTITY CASCADE';
@@ -70,6 +71,8 @@ export default async function globalSetup() {
     "007_departments_superadmin.sql",
     "008_superadmin_task_stop.sql",
     "009_task_tickets.sql",
+    "010_staff_pin_verification.sql",
+    "011_navigation_performance_indexes.sql",
   ]) {
     execSync(`psql "${E2E_DB_URL}" -v ON_ERROR_STOP=1 -q -f "migrations/${file}"`, {
       stdio: ["ignore", "pipe", "pipe"],
@@ -81,7 +84,8 @@ export default async function globalSetup() {
     TRUNCATE ai_reports, audio_logs, attachments, audio_processing,
              task_connectivity_events, tasks, users, departments, audit_logs,
              task_tickets, task_ticket_counters, task_ticket_events,
-             staff_checkins, staff_face_verifications
+             staff_checkins, staff_face_verifications, staff_verifications,
+             staff_pin_attempts
     RESTART IDENTITY CASCADE;
 
     INSERT INTO departments (id, name, description)
