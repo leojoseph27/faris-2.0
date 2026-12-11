@@ -32,8 +32,8 @@ test.describe(() => {
   const value = (page: Page) =>
     bar(page).getAttribute("aria-valuenow").then((v) => Number(v));
 
-  /** Presses Yes, End Task and returns the values the bar showed while
-      the held request was pending (sampled about every 40ms). */
+  /** Presses Yes, End Task and returns the values the Yes pill showed
+      while the held request was pending (sampled about every 40ms). */
   async function confirmAndSample(page: Page, sampleMs: number): Promise<number[]> {
     await page.getByRole("button", { name: "End", exact: true }).click();
     await page.getByRole("button", { name: "Yes, End Task" }).click();
@@ -55,8 +55,18 @@ test.describe(() => {
       }).then(() => route.continue());
     });
 
-    const seen = await confirmAndSample(page, 4000);
-    expect(seen.length, "progress card is on screen").toBeGreaterThan(20);
+    await page.getByRole("button", { name: "End", exact: true }).click();
+    const yes = page.getByRole("button", { name: "Yes, End Task" });
+    const before = await yes.boundingBox();
+    await yes.click();
+    const seen: number[] = [];
+    const until = Date.now() + 4000;
+    while (Date.now() < until) {
+      const v = await value(page).catch(() => null);
+      if (v !== null) seen.push(v);
+      await page.waitForTimeout(40);
+    }
+    expect(seen.length, "progress pill is on screen").toBeGreaterThan(20);
     expect(seen[0], "starts at 1%").toBe(1);
     expect(Math.max(...seen), "never above 75% while waiting").toBeLessThanOrEqual(75);
     expect(seen.at(-1), "settles at 75%").toBe(75);
@@ -65,12 +75,23 @@ test.describe(() => {
     expect(steps.length).toBeGreaterThan(8);
     expect(steps.every((v, i) => i === 0 || v > steps[i - 1])).toBe(true);
     console.log("    held:", steps.join(" "));
+
+    // The one indicator is the Yes pill: the confirmation card is still
+    // there, in the same geometry, and nothing else shows progress.
+    const during = await bar(page).boundingBox();
+    expect(during!.x).toBeCloseTo(before!.x, 0);
+    expect(during!.y).toBeCloseTo(before!.y, 0);
+    expect(during!.width).toBeCloseTo(before!.width, 0);
+    expect(during!.height).toBeCloseTo(before!.height, 0);
+    await expect(page.getByText("Are you sure you want to end this task?")).toBeVisible();
+    await expect(bar(page)).toHaveText(/Ending… 75%/);
+    await expect(page.getByRole("heading", { name: "Ending…" })).toHaveCount(0);
     await expect(page.getByText("Completed")).toHaveCount(0);
-    await expect(bar(page)).toHaveAttribute("aria-valuenow", "75");
 
     release!();
-    // The full bar is shown before the completed view replaces it.
+    // The pill is full before the completed view replaces it.
     await expect(bar(page)).toHaveAttribute("aria-valuenow", "100", { timeout: 10_000 });
+    await expect(bar(page)).toHaveText(/Ending… 100%/);
     await expect(page.getByText("Completed")).toBeVisible({ timeout: 10_000 });
   });
 
@@ -95,6 +116,8 @@ test.describe(() => {
 
     await expect(page.getByText("Could not complete the task. Please try again.")).toBeVisible();
     await expect(bar(page)).toHaveCount(0);
+    // The original Yes pill is back.
+    await expect(page.getByRole("button", { name: "Yes, End Task" })).toBeEnabled();
     await expect(page.getByText("Completed")).toHaveCount(0);
     const timerBefore = parseTime(await readTimer(page));
     await page.waitForTimeout(1500);
@@ -130,7 +153,6 @@ test.describe(() => {
     // confirm, so these taps can only miss.
     await yes.click({ timeout: 1000 }).catch(() => undefined);
     await expect(bar(page)).toBeVisible();
-
     release!();
     await expect(page.getByText("Completed")).toBeVisible({ timeout: 15_000 });
     expect(requests).toBe(1);
