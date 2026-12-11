@@ -10,12 +10,13 @@ import { ticketErrorResponse } from "@/lib/tickets";
  *
  *   POST { location: { lat, lng }, token }
  *
- * `token` is the single-use combined PIN+face verification authorization
- * earned for ending THIS task (purpose end_task) — task completion is a
- * sensitive action, so the open session alone never authorises it. Only the
- * task's owner can end it, and only while it is running: a task the
- * Superadmin already stopped keeps its stored end (409 already_ended).
- * The ticket of the task is completed with the same end time.
+ * The open session (face+PIN-derived, httpOnly cookie re-validated per
+ * request) authorises ending the member's OWN running task — no second
+ * identity flow. An optional single-use end_task verification token is
+ * still accepted and validated when sent. Only the task's owner can end
+ * it, and only while it is running: a task the Superadmin already stopped
+ * keeps its stored end (409 already_ended). The ticket of the task is
+ * completed with the same end time.
  */
 export async function POST(
   request: Request,

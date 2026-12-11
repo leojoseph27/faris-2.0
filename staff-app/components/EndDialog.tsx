@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
+import type { EndProgress } from "@/lib/endProgress";
 
 /* Layout thresholds for the two action pills. The card is 310px wide
    (262px inner), so a side-by-side pill offers ~109px of text width.
@@ -36,20 +37,76 @@ function fittedSize(text: string, max: number, budget: number): number {
   return size;
 }
 
+const OVERLAY_CLASS =
+  "animate-fade-in fixed inset-0 z-[65] flex items-center justify-center bg-black/60";
+const CARD_CLASS =
+  "animate-pop-in relative mx-6 w-full max-w-[310px] rounded-[30px] bg-white px-6 pb-6 pt-7 text-center shadow-[0_30px_70px_rgba(0,0,0,0.35)]";
+
+/**
+ * End-task progress card, shown while the end is in flight: the same stop
+ * badge and card as the confirmation, with the 1 → 75 → 100% bar (see
+ * lib/endProgress) in place of the actions. Nothing here can be dismissed
+ * — the end is already running.
+ */
+function EndProgressCard({ progress }: { progress: EndProgress }) {
+  const { t } = useI18n();
+  const { value } = useSyncExternalStore(
+    progress.subscribe,
+    progress.getSnapshot,
+    progress.getSnapshot,
+  );
+  const percent = Math.round(value);
+
+  return (
+    <div className={OVERLAY_CLASS} role="dialog" aria-modal="true" aria-busy="true">
+      <div className={CARD_CLASS}>
+        <div className="mx-auto flex h-[64px] w-[64px] items-center justify-center rounded-full bg-[#FDE2E0]">
+          <span className="flex h-[24px] w-[24px] items-center justify-center rounded-[6px] bg-[#FF1F1F]" />
+        </div>
+
+        <h2 className="anywhere mt-[16px] text-[23px] font-bold leading-[1.25] tracking-[-0.01em] text-charcoal">
+          {t("ending")}
+        </h2>
+
+        {/* Bar and percentage read the same value, so they always agree. */}
+        <div
+          role="progressbar"
+          aria-label={t("ending")}
+          aria-valuemin={1}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="mt-[20px] h-[12px] overflow-hidden rounded-full bg-[#FDE2E0]"
+        >
+          <div
+            className="h-full rounded-full bg-[#FF1F1F] shadow-[0_4px_14px_rgba(255,31,31,0.45)]"
+            style={{ width: `${value}%` }}
+          />
+        </div>
+        <p className="mt-[12px] text-[17px] font-bold tabular-nums text-charcoal">{percent}%</p>
+      </div>
+    </div>
+  );
+}
+
 /**
  * End-task confirmation modal (Upgrade 07).
  * Dark translucent overlay + centred white card with stop icon, heading,
  * and No, Cancel / Yes, End Task actions. Confirming hands off to
  * onConfirm, which completes the session — the popup itself never ends it.
+ * While `ending` is true the card is replaced by the progress card; the
+ * value comes from `progress`, which outlives this dialog (the location
+ * step unmounts it before the request goes out).
  */
 export default function EndDialog({
   onClose,
   onConfirm,
   ending,
+  progress,
 }: {
   onClose: () => void;
   onConfirm: () => void;
   ending: boolean;
+  progress: EndProgress;
 }) {
   const { t, lang } = useI18n();
   /* Side-by-side pills only when both translated labels fit at a readable
@@ -63,7 +120,7 @@ export default function EndDialog({
 
   useEffect(() => {
     const measure = () => {
-      const yesLabel = ending ? t("ending") : t("endYes");
+      const yesLabel = t("endYes");
       const cancelMax = fittedSize(t("cancelNo"), MAX_FONT, SIDE_TEXT_BUDGET);
       const yesMax = fittedSize(yesLabel, MAX_FONT, SIDE_TEXT_BUDGET);
       const stacked =
@@ -83,19 +140,21 @@ export default function EndDialog({
     document.fonts?.addEventListener("loadingdone", measure);
     return () => document.fonts?.removeEventListener("loadingdone", measure);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, ending]);
+  }, [lang]);
 
   const { stacked, cancelMax, yesMax } = layout;
 
+  if (ending) return <EndProgressCard progress={progress} />;
+
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-[65] flex items-center justify-center bg-black/60"
+      className={OVERLAY_CLASS}
       role="dialog"
       aria-modal="true"
-      onClick={ending ? undefined : onClose}
+      onClick={onClose}
     >
       <div
-        className="animate-pop-in relative mx-6 w-full max-w-[310px] rounded-[30px] bg-white px-6 pb-6 pt-7 text-center shadow-[0_30px_70px_rgba(0,0,0,0.35)]"
+        className={CARD_CLASS}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}

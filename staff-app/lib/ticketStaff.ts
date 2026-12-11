@@ -409,17 +409,26 @@ export async function endTicketTask(
         endedByAdmin: t.ended_by_admin_id != null,
       });
     }
-    // Two-step identity for task completion: a combined PIN+face
-    // authorization bound to THIS member and THIS task. Without it the end
-    // is refused — another employee's session can never complete a task.
-    const token = await consumeVerification(c, verificationToken, "end_task", staff.userId, taskIdNum);
-    if (!token.ok) throw tokenError(token.code, "end the task");
+    // Ending the member's OWN running task is authorised by the open
+    // session (created by face+PIN at check-in; the session cookie is
+    // re-validated on every request) — no second identity flow. The token
+    // stays OPTIONAL for compatibility: a client that still sends one has
+    // it fully validated (purpose, member, task, single-use) and bound as
+    // end_verification_id; without one the end records no verification.
+    // Ownership and the active-status check below remain mandatory either
+    // way, and the row lock makes a duplicate end impossible.
+    let verificationId: number | null = null;
+    if (verificationToken != null && verificationToken !== "") {
+      const token = await consumeVerification(c, verificationToken, "end_task", staff.userId, taskIdNum);
+      if (!token.ok) throw tokenError(token.code, "end the task");
+      verificationId = token.verificationId;
+    }
     const upd = await c.query(
       `UPDATE tasks SET status = 'completed', end_location = $2::jsonb, end_time = now(),
          end_verification_id = $3
        WHERE id = $1
        RETURNING end_time`,
-      [taskIdNum, JSON.stringify({ lat: location.lat, lng: location.lng }), token.verificationId],
+      [taskIdNum, JSON.stringify({ lat: location.lat, lng: location.lng }), verificationId],
     );
     const endedAt = new Date(upd.rows[0].end_time as string);
     await completeTicketForTask(c, taskIdNum, endedAt, { id: staff.userId, role: "staff" });

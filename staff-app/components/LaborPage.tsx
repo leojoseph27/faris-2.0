@@ -28,6 +28,7 @@ import PinVerificationFlow from "@/components/PinVerificationFlow";
 import ChangePinSheet from "@/components/ChangePinSheet";
 import PwaInstallButton from "@/components/PwaInstallButton";
 import EndDialog from "@/components/EndDialog";
+import { createEndProgress, type EndProgress } from "@/lib/endProgress";
 import ConnectionLostPopup from "@/components/ConnectionLostPopup";
 import TaskListScreen, {
   greetingKeyFor,
@@ -185,6 +186,18 @@ export default function LaborPage({
   const [endedByAdminNotice, setEndedByAdminNotice] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
+  /** 1 → 75 → 100% bar of the End Task progress card. It lives outside
+      the dialog because the location step unmounts it, and 100% is
+      reached only through the server's confirmation. */
+  const endProgressRef = useRef<EndProgress | null>(null);
+  if (endProgressRef.current === null) endProgressRef.current = createEndProgress();
+  const endProgress = endProgressRef.current;
+  /** Guards completeTask itself: the ending state updates a render late,
+      and the completion request must be sent exactly once per attempt. */
+  const endRequestInFlightRef = useRef(false);
+  useEffect(() => {
+    if (!ending) endProgress.reset();
+  }, [ending, endProgress]);
   /** "Yes, End Task" was confirmed: the location dialog is showing. */
   const [endLocationPrompt, setEndLocationPrompt] = useState(false);
   /** A camera screen the user asked to open, waiting for the camera-permission step. */
@@ -674,7 +687,8 @@ export default function LaborPage({
 
   /** Runs once the end location was granted: completes the task. */
   async function completeTask(pos: GeolocationPosition) {
-    if (!session) return;
+    if (!session || endRequestInFlightRef.current) return;
+    endRequestInFlightRef.current = true;
     try {
       const res = await fetch(`/api/staff/tasks/${session.taskId}/end`, {
         method: "POST",
@@ -720,6 +734,9 @@ export default function LaborPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ taskId: session.taskId }),
       }).catch(() => undefined);
+      // Confirmed: let the bar finish its run to 100% before the
+      // completed view replaces it.
+      await endProgress.finish();
       const endedAt = body.endedAt ?? new Date().toISOString();
       const finalSeconds = Math.max(
         0,
@@ -738,6 +755,7 @@ export default function LaborPage({
       setEndError(t("locationError"));
       setOverlay("end");
     } finally {
+      endRequestInFlightRef.current = false;
       setEnding(false);
     }
   }
@@ -1063,20 +1081,21 @@ export default function LaborPage({
   }
 
   /**
-   * "Yes, End Task" → show the custom location-permission dialog first.
-   * The browser's location request (and its native prompt) only happens
-   * through that dialog, never automatically.
+   * "Yes, End Task" → the custom location-permission dialog, then the end
+   * API. Ending the member's OWN running task is authorised by the open
+   * session (created by face+PIN at check-in and re-validated server-side
+   * on every request) — it must NOT restart the initial face+PIN flow.
+   * The server still validates ownership and single completion; the
+   * location fix remains a required part of the workflow.
    */
   function handleEndTask() {
     if (!session || ending) return;
     setEndError(null);
     setEnding(true);
+    endProgress.start();
     setOverlay("none");
     setEndVerification(null);
-    // Task completion is a sensitive action: the PIN+face verification
-    // comes first; the location dialog follows only once verified.
-    setPinFlow({ purpose: "end_task", taskId: session.taskId });
-    setOverlay("pin");
+    setEndLocationPrompt(true);
   }
 
   const activeSession = session && session.status === "active" ? session : null;
@@ -2028,6 +2047,10 @@ export default function LaborPage({
         <LocationPermission
           onGranted={(pos) => {
             setEndLocationPrompt(false);
+            // The request runs behind the progress card; it eases to its
+            // 75% ceiling and holds there until the server answers.
+            endProgress.waiting();
+            setOverlay("end");
             void completeTask(pos);
           }}
           onCancel={() => {
@@ -2038,7 +2061,12 @@ export default function LaborPage({
         />
       )}
       {overlay === "end" && activeSession && (
-        <EndDialog onClose={() => setOverlay("none")} onConfirm={handleEndTask} ending={ending} />
+        <EndDialog
+          onClose={() => setOverlay("none")}
+          onConfirm={handleEndTask}
+          ending={ending}
+          progress={endProgress}
+        />
       )}
       {endError && overlay === "end" && (
         <p className="anywhere fixed inset-x-10 bottom-24 z-[66] text-center text-[14px] font-semibold leading-snug text-end-red">
