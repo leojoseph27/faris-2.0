@@ -80,7 +80,8 @@
     },
     {
       "path": "/api/push/cron",
-      "schedule": "*/5 * * * *"
+      "schedule": "30 3 * * *",
+      "note": "Hobby plan: once-daily fallback only — primary delivery is immediate (post-commit via Next.js after()) plus piggybacked retries on staff API activity."
     }
   ]
 }

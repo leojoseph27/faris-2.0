@@ -36,7 +36,8 @@
     ".next-live-check/types/**/*.ts",
     ".next-prod-check/types/**/*.ts",
     ".next/types/**/*.ts",
-    "next-env.d.ts"
+    "next-env.d.ts",
+    ".next-build/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

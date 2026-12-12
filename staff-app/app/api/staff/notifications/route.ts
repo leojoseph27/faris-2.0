@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { resolveStaff } from "@/lib/staffAuth";
 import pool from "@/lib/db";
+import { after } from "next/server";
+import { flushOutbox } from "@/lib/push";
 
 /**
  * GET /api/staff/notifications — the authenticated member's notification
@@ -26,6 +28,10 @@ export async function GET(request: Request) {
      LIMIT $2`,
     [auth.staff.userId, limit],
   );
+  // Piggybacked retry: whenever a staff app is open it gives the outbox a
+  // chance to deliver anything a previous attempt missed (Hobby has no
+  // frequent cron; this plus immediate post-commit delivery covers it).
+  after(() => flushOutbox(10).catch(() => undefined));
   const unread = await pool.query(
     `SELECT count(*)::int AS n FROM staff_notifications WHERE user_id = $1 AND read_at IS NULL`,
     [auth.staff.userId],

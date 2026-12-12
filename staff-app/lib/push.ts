@@ -106,25 +106,43 @@ const BACKOFF_SECONDS = [30, 120, 600, 1800];
 /** Sends due outbox rows; safe to run repeatedly (cron + post-commit flush). */
 export async function flushOutbox(limit = 30): Promise<{ sent: number; expired: number; retriable: number }> {
   if (!ensureConfigured()) return { sent: 0, expired: 0, retriable: 0 };
+  // Rows are claimed atomically (pending -> processing) so two concurrent
+  // senders (post-commit flush, cron, piggybacked retry) can never
+  // double-deliver the same notification.
   const due = await pool.query(
-    `SELECT o.id, o.subscription_id, o.payload, o.attempts,
-            s.endpoint, s.p256dh, s.auth
-     FROM notification_outbox o
-     JOIN push_subscriptions s ON s.id = o.subscription_id
-     WHERE o.status = 'pending' AND o.next_attempt_at <= now()
-     ORDER BY o.next_attempt_at
-     LIMIT $1`,
+    `UPDATE notification_outbox
+     SET status = 'processing', attempts = attempts + 1
+     WHERE id IN (
+       SELECT id FROM notification_outbox
+       WHERE status = 'pending' AND next_attempt_at <= now()
+       ORDER BY next_attempt_at
+       LIMIT $1
+     )
+     RETURNING id, subscription_id, payload, attempts`,
     [limit],
   );
+  // Resolve the subscription at send time: it may have been removed
+  // (sign-out, previous 404/410) after the claim.
+  const subRes = await pool.query(
+    `SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE id = ANY($1::int[])`,
+    [due.rows.map((r) => r.subscription_id)],
+  );
+  const subs = new Map(subRes.rows.map((r) => [Number(r.id), r]));
+  const claimed = due.rows
+    .map((r) => ({ ...r, subscription_id: Number(r.subscription_id), sub: subs.get(Number(r.subscription_id)) }))
+    .filter((r) => r.sub);
+
   let sent = 0, expired = 0, retriable = 0;
-  for (const row of due.rows) {
+  for (const row of claimed) {
+    const sub = row.sub as { endpoint: string; p256dh: string; auth: string };
+    const attempts = Number(row.attempts);
     try {
       await sendNotification(
-        { endpoint: String(row.endpoint), keys: { p256dh: String(row.p256dh), auth: String(row.auth) } },
+        { endpoint: String(sub.endpoint), keys: { p256dh: String(sub.p256dh), auth: String(sub.auth) } },
         JSON.stringify(row.payload),
       );
       await pool.query(
-        `UPDATE notification_outbox SET status = 'delivered', delivered_at = now(), last_error = NULL
+        `UPDATE notification_outbox SET status = 'sent', delivered_at = now(), last_error = NULL
          WHERE id = $1`,
         [row.id],
       );
@@ -141,19 +159,20 @@ export async function flushOutbox(limit = 30): Promise<{ sent: number; expired: 
         expired++;
         continue;
       }
-      const attempts = Number(row.attempts) + 1;
+      // attempts was already incremented by the claim; MAX_ATTEMPTS counts
+      // total sends of this row.
       if (attempts >= MAX_ATTEMPTS) {
         await pool.query(
-          `UPDATE notification_outbox SET status = 'failed', attempts = $2, last_error = $3 WHERE id = $1`,
-          [row.id, attempts, String(err.message ?? "push failed").slice(0, 300)],
+          `UPDATE notification_outbox SET status = 'failed', last_error = $2 WHERE id = $1`,
+          [row.id, String(err.message ?? "push failed").slice(0, 300)],
         );
         continue;
       }
       const backoff = BACKOFF_SECONDS[Math.min(attempts - 1, BACKOFF_SECONDS.length - 1)];
       await pool.query(
-        `UPDATE notification_outbox SET attempts = $2, next_attempt_at = now() + make_interval(secs => $3),
-           last_error = $4 WHERE id = $1`,
-        [row.id, attempts, backoff, String(err.message ?? "push failed").slice(0, 300)],
+        `UPDATE notification_outbox SET status = 'pending', next_attempt_at = now() + make_interval(secs => $2),
+           last_error = $3 WHERE id = $1`,
+        [row.id, backoff, String(err.message ?? "push failed").slice(0, 300)],
       );
       retriable++;
     }

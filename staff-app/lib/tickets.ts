@@ -10,6 +10,7 @@ import {
 } from "@/lib/adminGuard";
 import { TIME_RE, isIsoDate, resolveSchedule, type Queryable, type ScheduleInput } from "@/lib/kuwaitTime";
 import { recordNotification, flushOutbox, type PushNotificationType } from "@/lib/push";
+import { after } from "next/server";
 
 /**
  * Staff push notifications for admin ticket actions.
@@ -779,7 +780,7 @@ export async function createTicket(
   });
 
   // Delivery happens after commit and never blocks or fails the action.
-  void flushOutbox().catch(() => undefined);
+  after(() => flushOutbox().catch(() => undefined));
 
   const ticket = await loadTicket(pool, result.id);
   if (!ticket) throw new TicketError(404, "ticket_not_found", "Ticket not found.");
@@ -1035,7 +1036,7 @@ export async function updateTicket(
     return ticketId;
   });
 
-  void flushOutbox().catch(() => undefined);
+  after(() => flushOutbox().catch(() => undefined));
 
   return getTicket(admin, id);
 }
@@ -1084,7 +1085,7 @@ export async function cancelTicket(
       ticketId,
     );
   });
-  void flushOutbox().catch(() => undefined);
+  after(() => flushOutbox().catch(() => undefined));
   return getTicket(admin, ticketId);
 }
 
