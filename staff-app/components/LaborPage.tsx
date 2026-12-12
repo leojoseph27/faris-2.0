@@ -40,6 +40,8 @@ import TaskListScreen, {
 } from "@/components/TaskListScreen";
 import { useConnectionMonitor } from "@/lib/useConnectionMonitor";
 import { useI18n } from "@/components/I18nProvider";
+import { BellButton, NotificationSheet, PushEnableCard, type StaffNotification } from "@/components/NotificationCenter";
+import { pushSupported, notificationPermission, isSubscribed, subscribeToPush, unsubscribeFromPush } from "@/lib/pushClient";
 import FitText from "@/components/FitText";
 import { fmtHMS } from "@/components/AttachmentReview";
 import type { Attachment } from "@/lib/types";
@@ -302,7 +304,6 @@ export default function LaborPage({
     }
   }, [sessionUserId]);
 
-
   /** Latest phase, readable from callbacks that outlive a render. */
   const phaseRef = useRef<Phase>("loading");
   phaseRef.current = phase;
@@ -453,6 +454,140 @@ export default function LaborPage({
     void refresh().finally(() => setBooted(true));
   }, [refresh]);
 
+  /* Notifications: bell, history sheet and push subscription            */
+  /* ------------------------------------------------------------------ */
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<StaffNotification[]>([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+  const [pushDismissed, setPushDismissed] = useState(() => {
+    try { return window.localStorage.getItem("faris-push-dismissed") === "1"; } catch { return false; }
+  });
+  const isIOS = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const pushOk = pushSupported();
+  const pushDenied = notificationPermission() === "denied";
+  // The card re-checks its own state after enable attempts.
+  const [pushTick, setPushTick] = useState(0);
+
+  const fetchNotifications = useCallback(async (withLoading: boolean) => {
+    if (withLoading) setNotifLoading(true);
+    try {
+      const res = await fetch("/api/staff/notifications?limit=50");
+      if (!res.ok) return;
+      const body = (await res.json()) as { notifications: StaffNotification[]; unread: number };
+      setNotifications(body.notifications ?? []);
+      setUnread(Number(body.unread ?? 0));
+    } catch {
+      // Offline: the badge just keeps its last value; history is on Neon.
+    } finally {
+      if (withLoading) setNotifLoading(false);
+    }
+  }, []);
+
+  // Device push state (subscription lives in Neon, bound server-side).
+  useEffect(() => {
+    if (phase !== "list") return;
+    void (async () => setPushSubscribed(await isSubscribed()))();
+  }, [phase, pushTick]);
+
+  // Unread badge: refreshed on entering the list, then every 30 s.
+  useEffect(() => {
+    if (phase !== "list" && phase !== "ticket") return;
+    void fetchNotifications(false);
+    const timer = window.setInterval(() => void fetchNotifications(false), 30000);
+    return () => window.clearInterval(timer);
+  }, [phase, fetchNotifications]);
+
+  const enablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    const result = await subscribeToPush();
+    setPushBusy(false);
+    if (result.ok) {
+      setPushSubscribed(true);
+      setPushTick((n) => n + 1);
+    } else if (result.reason === "error") {
+      setPushError("Could not enable notifications. Please try again.");
+    } else if (result.reason === "not-configured") {
+      setPushError("Push is not available right now.");
+    }
+    // "denied"/"unsupported": the card itself switches to the guidance text.
+  };
+
+  const dismissPushCard = () => {
+    setPushDismissed(true);
+    try { window.localStorage.setItem("faris-push-dismissed", "1"); } catch { /* storage unavailable */ }
+  };
+
+  const markAllNotificationsRead = async () => {
+    await fetch("/api/staff/notifications/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    }).catch(() => undefined);
+    setUnread(0);
+    setNotifications((list) => list.map((n) => ({ ...n, read: true })));
+  };
+
+  /** Opens the task a notification refers to — its CURRENT state is always
+      shown from the member's own list (cancelled/reassigned included). */
+  const openNotification = async (n: StaffNotification) => {
+    if (!n.read) {
+      await fetch("/api/staff/notifications/read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [n.id] }),
+      }).catch(() => undefined);
+      setNotifications((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      setUnread((u) => Math.max(0, u - 1));
+    }
+    setNotifOpen(false);
+    if (n.ticketId != null) openTicketById(n.ticketId);
+  };
+
+  /** Deep link (notification tap / push message): select the ticket when it
+      belongs to the member; anything else simply shows the real list. */
+  const openTicketById = useCallback(
+    (ticketId: number) => {
+      const ticket = view?.tickets.find((k) => k.id === ticketId);
+      if (ticket) {
+        setFlowError(null);
+        setEndedByAdminNotice(false);
+        setSelectedTicket(ticket);
+        setPhase("ticket");
+      } else {
+        // Not (or no longer) in today's list: refresh so the real state shows.
+        void refresh();
+      }
+    },
+    [view, refresh],
+  );
+
+  // A notification tap while the PWA is open: the service worker forwards
+  // the target URL; navigate without a reload (auth is already live).
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | undefined;
+      if (data?.type === "faris-open-task" && typeof data.url === "string") {
+        const id = Number(new URL(data.url, window.location.origin).searchParams.get("ticket"));
+        if (Number.isInteger(id) && id > 0) openTicketById(id);
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [openTicketById]);
+
+  // A shared/installed link with ?ticket=<id>: same deep-link behaviour.
+  useEffect(() => {
+    if (phase !== "list" || !view) return;
+    const id = Number(new URLSearchParams(window.location.search).get("ticket"));
+    if (Number.isInteger(id) && id > 0) openTicketById(id);
+  }, [phase, view, openTicketById]);
+
   // Welcome screen: the ticket list follows the server (Part 18) — polling
   // every 30 s and on tab focus, on the list AND the details screen (a
   // ticket cancelled while its details are open is caught by the start
@@ -589,6 +724,8 @@ export default function LaborPage({
         return;
       }
       // Check-in row created, session cookie set: welcome screen — or, on
+
+  /* ------------------------------------------------------------------ */
       // a re-authentication, the restored active task.
       setVerified(null);
       setVerifyPurpose(null);
@@ -784,6 +921,10 @@ export default function LaborPage({
     try {
       const res = await fetch("/api/staff/signout", { method: "POST" });
       if (res.ok) {
+        // Release the device: the subscription was bound to THIS account
+        // server-side, so it must not keep receiving (or re-bind to)
+        // another employee's notifications on a shared device.
+        void unsubscribeFromPush();
         logout();
       } else {
         const body = (await res.json().catch(() => null)) as { code?: string } | null;
@@ -1400,18 +1541,45 @@ export default function LaborPage({
             Selecting a card navigates to its details screen — the list
             itself never starts anything. */}
         {phase === "list" && view && (
-          <TaskListScreen
-            data={view}
-            selectedTicketId={null}
-            refreshing={listRefreshing}
-            onSelect={(k) => {
-              setError(null);
-              setFlowError(null);
-              setEndedByAdminNotice(false);
-              setSelectedTicket(k);
-              setPhase("ticket");
-            }}
-          />
+          <>
+            <TaskListScreen
+              data={view}
+              selectedTicketId={null}
+              refreshing={listRefreshing}
+              notificationsBell={
+                <BellButton
+                  unread={unread}
+                  onClick={() => {
+                    setNotifOpen(true);
+                    void fetchNotifications(true);
+                  }}
+                />
+              }
+              onSelect={(k) => {
+                setError(null);
+                setFlowError(null);
+                setEndedByAdminNotice(false);
+                setSelectedTicket(k);
+                setPhase("ticket");
+              }}
+            />
+            <div className="px-5">
+              <PushEnableCard
+                visible={!pushSubscribed && !pushDismissed && (pushOk || isIOS)}
+                subscribed={pushSubscribed}
+                denied={pushDenied}
+                unsupportedNote={
+                  !pushOk && isIOS
+                    ? "To receive task notifications on iPhone, add FARIS to your Home Screen first (Share → Add to Home Screen), then open FARIS from its icon and tap Enable Notifications."
+                    : null
+                }
+                onEnable={() => void enablePush()}
+                busy={pushBusy}
+                error={pushError}
+                onDismiss={dismissPushCard}
+              />
+            </div>
+          </>
         )}
 
         {/* SCREEN 2 — Selected task details: the ticket number prominently,
@@ -1909,6 +2077,16 @@ export default function LaborPage({
       </div>
 
       {/* Overlays */}
+      {notifOpen && (
+        <NotificationSheet
+          open={notifOpen}
+          onClose={() => setNotifOpen(false)}
+          items={notifications}
+          loading={notifLoading}
+          onMarkAll={() => void markAllNotificationsRead()}
+          onOpenItem={(n) => void openNotification(n)}
+        />
+      )}
       {mediaViewer && (
         <MediaViewer
           items={mediaViewer.list}

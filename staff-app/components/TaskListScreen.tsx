@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
 import type { TKey } from "@/lib/i18n";
@@ -98,12 +99,15 @@ export default function TaskListScreen({
   selectedTicketId,
   refreshing,
   onSelect,
+  notificationsBell,
 }: {
   data: StaffScreenData;
   /** The ticket the member tapped (highlighted until Start is confirmed). */
   selectedTicketId: number | null;
   refreshing: boolean;
   onSelect: (ticket: StaffTicket) => void;
+  /** Notification bell + unread badge, pinned to the header's corner. */
+  notificationsBell?: ReactNode;
 }) {
   const { t } = useI18n();
 
@@ -113,6 +117,7 @@ export default function TaskListScreen({
   return (
     <div data-testid="task-list" className="animate-rise-in w-full px-5 pt-[46px]">
       <div className="relative text-center">
+        {notificationsBell}
         <p className="anywhere text-[22px] font-bold leading-tight tracking-[-0.01em] text-charcoal">
           {t(greetingKeyFor(data.greeting))},
         </p>

@@ -129,3 +129,63 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
+
+/* ------------------------------------------------------------------ */
+/* Web Push (admin task events) + notification tap handling            */
+/*                                                                     */
+/* Payloads are non-sensitive by design: type, title, short text, task */
+/* number and date — the app authenticates before showing any task.    */
+/* ------------------------------------------------------------------ */
+
+self.addEventListener("push", (event) => {
+  let payload = null;
+  try {
+    payload = event.data ? event.data.json() : null;
+  } catch {
+    payload = null;
+  }
+  // A malformed or foreign push still shows a plain branded notification
+  // rather than failing silently.
+  const title = payload?.title || "FARIS";
+  const body = payload?.body || "You have a new update in FARIS.";
+  const ticketId = payload?.ticketId ?? null;
+  const url = payload?.url || (ticketId ? `/staff?ticket=${ticketId}` : "/staff");
+  const tag = payload?.ticketId ? `faris-task-${payload.ticketId}` : "faris";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag,
+      renotify: false,
+      timestamp: payload?.ts || Date.now(),
+      data: { url, ticketId },
+      // Keep FARIS styling: dark navy banner, light text.
+      vibrate: [120, 60, 120],
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/staff";
+  event.waitUntil(
+    (async () => {
+      const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // Prefer an already-open FARIS window: focus it and let the page
+      // navigate to the task (it re-authenticates normally as usual).
+      for (const client of clientList) {
+        if (new URL(client.url).origin === self.location.origin) {
+          await client.focus();
+          client.postMessage({ type: "faris-open-task", url });
+          return;
+        }
+      }
+      // No open window: open one. /staff always authenticates normally
+      // before showing anything, and shows the task's CURRENT state —
+      // cancelled or reassigned tasks render their real status.
+      return self.clients.openWindow(url);
+    })(),
+  );
+});

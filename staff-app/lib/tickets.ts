@@ -9,6 +9,56 @@ import {
   type DepartmentScope,
 } from "@/lib/adminGuard";
 import { TIME_RE, isIsoDate, resolveSchedule, type Queryable, type ScheduleInput } from "@/lib/kuwaitTime";
+import { recordNotification, flushOutbox, type PushNotificationType } from "@/lib/push";
+
+/**
+ * Staff push notifications for admin ticket actions.
+ *
+ * Notification rows are written INSIDE the same transaction as the ticket
+ * change (history survives any push outage) and delivery is flushed after
+ * commit — an assignment can never fail because push is unavailable, and a
+ * retried request can never notify twice (request-id dedupe upstream, plus
+ * a per-event dedupe key on the notification row).
+ *
+ * Payloads carry no private data: task number, date/time and type only.
+ */
+
+const KUWAIT_FMT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kuwait",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function kuwaitSpan(start: Date, end: Date): string {
+  return KUWAIT_FMT.format(start) + " – " +
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuwait", hour: "2-digit", minute: "2-digit", hour12: false }).format(end);
+}
+
+/** Queues a notification for ticket events; errors never affect the caller. */
+async function queueTicketNotifications(
+  c: Queryable,
+  notifications: Array<{ userIds: number[]; type: PushNotificationType; title: string; body: string; eventId: number }>,
+  ticketId: number,
+): Promise<void> {
+  try {
+    for (const n of notifications) {
+      await recordNotification(c, {
+        userIds: n.userIds,
+        type: n.type,
+        title: n.title,
+        body: n.body,
+        ticketId,
+        dedupeKey: `event-${n.eventId}-${n.type}-${n.userIds.join(".")}`,
+      });
+    }
+  } catch {
+    // Notification recording must never break the admin action; the ticket
+    // change has already been applied at this point in the transaction.
+  }
+}
 
 /**
  * Daily task tickets — rules shared by the Admin API and the staff app.
@@ -453,10 +503,11 @@ export async function recordTicketEvent(
   previous: Record<string, unknown>,
   next: Record<string, unknown>,
   actor?: { id: number | null; role: string } | null,
-): Promise<void> {
-  await q.query(
+): Promise<number> {
+  const res = await q.query(
     `INSERT INTO task_ticket_events (ticket_id, event_type, actor_id, actor_role, previous, next)
-     VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
+     RETURNING id`,
     [
       ticketId,
       eventType,
@@ -466,6 +517,7 @@ export async function recordTicketEvent(
       JSON.stringify(next),
     ],
   );
+  return Number(res.rows[0].id);
 }
 
 /**
@@ -688,7 +740,7 @@ export async function createTicket(
       }
     });
 
-    await recordTicketEvent(
+    const eventId = await recordTicketEvent(
       c,
       id,
       "created",
@@ -706,6 +758,17 @@ export async function createTicket(
       },
       { id: admin.sub, role: admin.role },
     );
+    await queueTicketNotifications(
+      c,
+      [{
+        userIds: [staffId],
+        type: "task_assigned",
+        title: "New Task Assigned",
+        body: `Task #${seq} · ${kuwaitSpan(resolved.start, resolved.end)} (Kuwait)`,
+        eventId,
+      }],
+      id,
+    );
     return { id, created: true };
   }).catch(async (e: unknown) => {
     if (e instanceof ExistingRequestError && requestId) {
@@ -714,6 +777,9 @@ export async function createTicket(
     }
     throw e;
   });
+
+  // Delivery happens after commit and never blocks or fails the action.
+  void flushOutbox().catch(() => undefined);
 
   const ticket = await loadTicket(pool, result.id);
   if (!ticket) throw new TicketError(404, "ticket_not_found", "Ticket not found.");
@@ -907,13 +973,49 @@ export async function updateTicket(
       status,
     };
     const actor = { id: admin.sub, role: admin.role };
+    const notifications: Array<{ userIds: number[]; type: PushNotificationType; title: string; body: string; eventId: number }> = [];
+    const span = kuwaitSpan(nextStart, nextEnd);
     if (scheduleChanged && (memberChanged || dayChanged)) {
-      await recordTicketEvent(c, ticketId, memberChanged ? "reassigned" : "rescheduled", previous, next, actor);
+      const eventId = await recordTicketEvent(c, ticketId, memberChanged ? "reassigned" : "rescheduled", previous, next, actor);
+      if (memberChanged) {
+        // The new member learns about the task; the previous one learns it
+        // is no longer theirs. Unrelated staff are never notified.
+        notifications.push({
+          userIds: [nextStaffId],
+          type: "task_assigned",
+          title: "New Task Assigned",
+          body: `Task #${seq} · ${span} (Kuwait)`,
+          eventId,
+        });
+        notifications.push({
+          userIds: [Number(lockedCur.staff_id)],
+          type: "task_reassigned_removed",
+          title: "Task Assignment Updated",
+          body: `Task #${previous.seq} is no longer assigned to you`,
+          eventId,
+        });
+      } else {
+        notifications.push({
+          userIds: [nextStaffId],
+          type: "task_rescheduled",
+          title: "Task Rescheduled",
+          body: `Task #${seq} · now ${span} (Kuwait)`,
+          eventId,
+        });
+      }
     } else if (scheduleChanged) {
-      await recordTicketEvent(c, ticketId, "edited_time", previous, next, actor);
+      // Same member, same day: only the time moved.
+      const eventId = await recordTicketEvent(c, ticketId, "edited_time", previous, next, actor);
+      notifications.push({
+        userIds: [nextStaffId],
+        type: "task_time_updated",
+        title: "Task Time Updated",
+        body: `Task #${seq} · now ${span} (Kuwait)`,
+        eventId,
+      });
     }
     if (descriptionChanged) {
-      await recordTicketEvent(
+      const eventId = await recordTicketEvent(
         c,
         ticketId,
         "edited_description",
@@ -921,9 +1023,19 @@ export async function updateTicket(
         { description },
         actor,
       );
+      notifications.push({
+        userIds: [nextStaffId],
+        type: "task_details_updated",
+        title: "Task Details Updated",
+        body: `Task #${seq} — the task instructions were updated`,
+        eventId,
+      });
     }
+    await queueTicketNotifications(c, notifications, ticketId);
     return ticketId;
   });
+
+  void flushOutbox().catch(() => undefined);
 
   return getTicket(admin, id);
 }
@@ -951,7 +1063,7 @@ export async function cancelTicket(
        WHERE id = $1`,
       [ticketId, trimmed || null, admin.sub],
     );
-    await recordTicketEvent(
+    const eventId = await recordTicketEvent(
       c,
       ticketId,
       "cancelled",
@@ -959,7 +1071,20 @@ export async function cancelTicket(
       { status: "cancelled", reason: trimmed || null },
       { id: admin.sub, role: admin.role },
     );
+    // Only the member whose task it was is notified.
+    await queueTicketNotifications(
+      c,
+      [{
+        userIds: [Number(cur.staff_id)],
+        type: "task_cancelled",
+        title: "Task Cancelled",
+        body: `Task #${Number(cur.seq)} on ${String(cur.scheduled_date).slice(0, 10)} was cancelled`,
+        eventId,
+      }],
+      ticketId,
+    );
   });
+  void flushOutbox().catch(() => undefined);
   return getTicket(admin, ticketId);
 }
 

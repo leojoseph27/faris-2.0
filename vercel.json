@@ -13,7 +13,10 @@
         }
       ],
       "rewrites": [
-        { "source": "/uploads/:path*", "destination": "/api/media/:path*" }
+        {
+          "source": "/uploads/:path*",
+          "destination": "/api/media/:path*"
+        }
       ],
       "routes": [
         {
@@ -39,16 +42,45 @@
     }
   },
   "rewrites": [
-    { "source": "/backend/:path*", "destination": { "service": "staff" } },
-    { "source": "/admin-assets/:path*", "destination": { "service": "admin" } },
-    { "source": "/admin", "destination": { "service": "admin" } },
-    { "source": "/admin/:path*", "destination": { "service": "admin" } },
-    { "source": "/((?!admin).*)", "destination": { "service": "staff" } }
+    {
+      "source": "/backend/:path*",
+      "destination": {
+        "service": "staff"
+      }
+    },
+    {
+      "source": "/admin-assets/:path*",
+      "destination": {
+        "service": "admin"
+      }
+    },
+    {
+      "source": "/admin",
+      "destination": {
+        "service": "admin"
+      }
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": {
+        "service": "admin"
+      }
+    },
+    {
+      "source": "/((?!admin).*)",
+      "destination": {
+        "service": "staff"
+      }
+    }
   ],
   "crons": [
     {
       "path": "/api/admin/audio-processing/cron",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/push/cron",
+      "schedule": "*/5 * * * *"
     }
   ]
 }
