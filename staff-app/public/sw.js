@@ -133,9 +133,34 @@ self.addEventListener("message", (event) => {
 /* ------------------------------------------------------------------ */
 /* Web Push (admin task events) + notification tap handling            */
 /*                                                                     */
-/* Payloads are non-sensitive by design: type, title, short text, task */
-/* number and date — the app authenticates before showing any task.    */
+/* Payloads are non-sensitive by design: a generic title and text plus */
+/* the task id for the deep link — the app authenticates before it    */
+/* shows any task detail, so nothing sensitive reaches a Lock Screen.  */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Fire-and-forget delivery receipt ("shown" / "clicked"). Authorised by the
+ * per-delivery token inside the push itself (no session exists while the
+ * app is closed). Never throws, never delays the notification: it runs only
+ * AFTER showNotification resolved and gives up after 4 s.
+ */
+async function sendReceipt(payload, stage) {
+  if (!payload || typeof payload.oid !== "number" || typeof payload.rt !== "string") return;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 4000);
+    await fetch("/api/push/receipt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oid: payload.oid, rt: payload.rt, stage }),
+      signal: ctl.signal,
+      keepalive: true,
+    });
+    clearTimeout(timer);
+  } catch {
+    /* diagnostics only */
+  }
+}
 
 self.addEventListener("push", (event) => {
   let payload = null;
@@ -155,7 +180,10 @@ self.addEventListener("push", (event) => {
   const tag = payload?.ticketId ? `faris-task-${payload.ticketId}` : "faris";
 
   event.waitUntil(
-    self.registration.showNotification(title, {
+    (async () => {
+      // showNotification is called IMMEDIATELY (Safari revokes the
+      // subscription of a site that does not show a notification promptly).
+      await self.registration.showNotification(title, {
       body,
       icon: "/icon-192.png",
       // Android draws the badge as a white silhouette: it must be a
@@ -166,18 +194,22 @@ self.addEventListener("push", (event) => {
       // instead of silently replacing the earlier notification.
       renotify: true,
       timestamp: payload?.ts || Date.now(),
-      data: { url, ticketId },
+      data: { url, ticketId, oid: payload?.oid ?? null, rt: payload?.rt ?? null },
       // Keep FARIS styling: dark navy banner, light text.
       vibrate: [120, 60, 120],
-    }),
+      });
+      await sendReceipt(payload, "shown");
+    })(),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/staff";
+  const nd = event.notification.data || {};
   event.waitUntil(
     (async () => {
+      sendReceipt({ oid: nd.oid, rt: nd.rt }, "clicked");
       const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       // Prefer an already-open FARIS window: focus it and let the page
       // navigate to the task (it re-authenticates normally as usual).

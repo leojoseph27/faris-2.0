@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { setVapidDetails, sendNotification } from "web-push";
 import pool from "@/lib/db";
 import type { Queryable } from "@/lib/kuwaitTime";
@@ -49,12 +50,48 @@ function cleanEnv(v: string | undefined): string {
   return (v ?? "").trim().replace(/^["']|["']$/g, "").trim();
 }
 
-/** Push services require the VAPID subject to be a mailto: or https: URL. */
+/** Domains no push service can resolve: Apple rejects such a subject (403 BadJwtToken). */
+const RESERVED_HOST = /(^|\.)(local|localhost|test|invalid|example|internal|lan|home|corp|localdomain)$/i;
+
+function hostOf(subject: string): string {
+  if (/^mailto:/i.test(subject)) return subject.slice(7).split("@").pop()?.split("?")[0] ?? "";
+  try {
+    return new URL(subject).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** The app's own https origin (a valid VAPID subject), when one is known. */
+function appOriginSubject(): string | null {
+  for (const raw of [process.env.NEXT_PUBLIC_APP_URL, process.env.VAPID_APP_URL]) {
+    const v = cleanEnv(raw);
+    try {
+      const u = new URL(v);
+      if (u.protocol === "https:" && !RESERVED_HOST.test(u.hostname)) return u.origin;
+    } catch {
+      /* try next */
+    }
+  }
+  const vercel = cleanEnv(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  return vercel && !RESERVED_HOST.test(vercel.split("/")[0]) ? `https://${vercel.split("/")[0]}` : null;
+}
+
+/**
+ * The VAPID subject must be a clean mailto: or https: URL. Apple's push
+ * service (iPhone) answers 403 BadJwtToken to a malformed subject or one on
+ * a non-routable domain such as admin@blk.local, while Chrome/FCM accepts
+ * it — so Android works and iPhone silently never receives anything. A
+ * usable subject is kept as configured; an unusable one is replaced by the
+ * app's own https origin. The keys are never touched.
+ */
 function normaliseSubject(raw: string): string {
-  const s = cleanEnv(raw);
-  if (!s) return "mailto:admin@blk.local";
-  if (/^(mailto:|https:\/\/)/i.test(s)) return s;
-  return s.includes("@") ? `mailto:${s}` : "mailto:admin@blk.local";
+  let s = cleanEnv(raw);
+  if (/^mailto:/i.test(s)) s = "mailto:" + s.slice(7).replace(/[\s<>]/g, "");
+  else if (s.includes("@") && !/^https?:/i.test(s)) s = "mailto:" + s.replace(/[\s<>]/g, "");
+  const usable = /^(mailto:[^@\s]+@[^@\s]+\.[^@\s]+|https:\/\/\S+)$/i.test(s) && !RESERVED_HOST.test(hostOf(s));
+  if (usable) return s;
+  return appOriginSubject() ?? (s || "mailto:admin@blk.local");
 }
 
 /**
@@ -88,6 +125,8 @@ export function pushConfigStatus(): {
   error: string | null;
   publicKeyOk: boolean;
   subjectScheme: string;
+  subjectAcceptable: boolean;
+  subjectReplaced: boolean;
 } {
   const ok = ensureConfigured();
   const pub = cleanEnv(process.env.VAPID_PUBLIC_KEY);
@@ -99,7 +138,15 @@ export function pushConfigStatus(): {
     publicKeyOk = false;
   }
   const subject = normaliseSubject(process.env.VAPID_SUBJECT ?? "");
-  return { configured: ok, error: configError, publicKeyOk, subjectScheme: subject.split(":")[0] };
+  return {
+    configured: ok,
+    error: configError,
+    publicKeyOk,
+    subjectScheme: subject.split(":")[0],
+    // false = no valid, routable subject could be built: Apple will refuse every send.
+    subjectAcceptable: !RESERVED_HOST.test(hostOf(subject)) && /^(mailto:|https:)/i.test(subject),
+    subjectReplaced: subject !== cleanEnv(process.env.VAPID_SUBJECT),
+  };
 }
 
 /** The (public) VAPID key exactly as the browser must receive it. */
@@ -112,6 +159,21 @@ export function publicVapidKey(): string | null {
  *  service for high urgency (wakes Android devices in Doze) and drop them
  *  after two days instead of delivering stale assignments. */
 const SEND_OPTIONS = { TTL: 2 * 24 * 60 * 60, urgency: "high" as const, timeout: 10000 };
+
+/**
+ * What the LOCK SCREEN shows. Deliberately generic: a locked phone must not
+ * reveal task numbers, times or instructions to whoever is holding it. The
+ * full details stay in the in-app notification history (staff_notifications)
+ * and in the task itself, which the member sees after opening FARIS.
+ */
+const LOCK_SCREEN_TEXT: Record<PushNotificationType, { title: string; body: string }> = {
+  task_assigned: { title: "New Task Assigned", body: "You have been assigned a new task. Open FARIS to view the details." },
+  task_rescheduled: { title: "Task Rescheduled", body: "One of your tasks has been rescheduled. Open FARIS to view the details." },
+  task_time_updated: { title: "Task Time Updated", body: "The time of one of your tasks has changed. Open FARIS to view the details." },
+  task_reassigned_removed: { title: "Task Assignment Updated", body: "A task is no longer assigned to you. Open FARIS to view the details." },
+  task_cancelled: { title: "Task Cancelled", body: "One of your tasks has been cancelled. Open FARIS to view the details." },
+  task_details_updated: { title: "Task Details Updated", body: "The instructions of one of your tasks were updated. Open FARIS to view the details." },
+};
 
 /**
  * Records the notification + delivery rows inside the caller's transaction.
@@ -149,12 +211,15 @@ export async function recordNotification(
           Number(s.id),
           JSON.stringify({
             type: input.type,
-            title: input.title,
-            body: input.body,
+            title: LOCK_SCREEN_TEXT[input.type]?.title ?? "FARIS",
+            body: LOCK_SCREEN_TEXT[input.type]?.body ?? "You have a new update. Open FARIS to view the details.",
             ticketId: input.ticketId,
             url: input.ticketId ? `/staff?ticket=${input.ticketId}` : "/staff",
             ts: Date.now(),
             faris: true,
+            // Unguessable per-delivery token: lets the service worker confirm
+            // "shown"/"clicked" without a session (see recordReceipt).
+            rt: randomBytes(16).toString("hex"),
           }),
         ],
       );
@@ -220,7 +285,7 @@ export async function flushOutbox(limit = 30): Promise<{ sent: number; expired: 
     try {
       await sendNotification(
         { endpoint: String(sub.endpoint), keys: { p256dh: String(sub.p256dh), auth: String(sub.auth) } },
-        JSON.stringify(row.payload),
+        JSON.stringify({ ...(row.payload as Record<string, unknown>), oid: row.id }),
         SEND_OPTIONS,
       );
       await pool.query(
@@ -282,4 +347,26 @@ export async function saveSubscription(
 /** Removes a subscription (user-initiated or a 404/410 from the provider). */
 export async function removeSubscription(endpoint: string): Promise<void> {
   await pool.query(`DELETE FROM push_subscriptions WHERE endpoint = $1`, [endpoint]);
+}
+
+/**
+ * Delivery receipt from the device's service worker: "shownAt" is stamped
+ * when showNotification() resolved, "clickedAt" when the member tapped it.
+ * Authenticated by the per-delivery token only (the worker has no session
+ * while the app is closed). Written into the outbox row's JSON payload, so
+ * no schema change is needed. Returns whether a row was stamped.
+ */
+export async function recordReceipt(
+  id: number,
+  token: string,
+  stage: "shownAt" | "clickedAt",
+): Promise<boolean> {
+  if (!Number.isInteger(id) || id <= 0 || !/^[0-9a-f]{32}$/.test(token)) return false;
+  const res = await pool.query(
+    `UPDATE notification_outbox
+        SET payload = payload || jsonb_build_object($3::text, to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
+      WHERE id = $1 AND payload->>'rt' = $2 AND NOT (payload ? $3::text)`,
+    [id, token, stage],
+  );
+  return (res.rowCount ?? 0) > 0;
 }

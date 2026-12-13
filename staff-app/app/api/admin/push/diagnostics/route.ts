@@ -63,6 +63,31 @@ export async function GET() {
     `SELECT status, count(*)::int AS n FROM notification_outbox
      WHERE created_at > now() - interval '7 days' GROUP BY status`,
   );
+  // Delivery funnel (last 7 days), per push service: handed to Apple/FCM,
+  // confirmed shown by the device's service worker, tapped.
+  const funnel = await pool.query(
+    `SELECT CASE WHEN s.id IS NULL THEN 'device-removed'
+                 WHEN s.endpoint LIKE 'https://%.push.apple.com/%' THEN 'apple'
+                 WHEN s.endpoint LIKE 'https://%.googleapis.com/%' THEN 'fcm'
+                 WHEN s.endpoint LIKE 'https://%.mozilla.com/%' OR s.endpoint LIKE 'https://%.mozaws.net/%' THEN 'mozilla'
+                 ELSE 'other' END AS service,
+            count(*)::int AS queued,
+            count(*) FILTER (WHERE o.status = 'sent')::int AS accepted_by_provider,
+            count(*) FILTER (WHERE o.status = 'failed')::int AS failed,
+            count(*) FILTER (WHERE o.payload ? 'shownAt')::int AS shown_on_device,
+            count(*) FILTER (WHERE o.payload ? 'clickedAt')::int AS tapped
+       FROM notification_outbox o
+       LEFT JOIN push_subscriptions s ON s.id = o.subscription_id
+      WHERE o.created_at > now() - interval '7 days'
+      GROUP BY 1`,
+  ).catch(() => ({ rows: [] as unknown[] }));
+  // In-app notifications that never produced a delivery row: either the
+  // member had no subscribed device at that moment, or queuing failed.
+  const noQueue = await pool.query(
+    `SELECT count(*)::int AS n FROM staff_notifications n
+      WHERE n.created_at > now() - interval '7 days'
+        AND NOT EXISTS (SELECT 1 FROM notification_outbox o WHERE o.notification_id = n.id)`,
+  ).catch(() => ({ rows: [{ n: null }] }));
   const stuck = await pool.query(
     `SELECT count(*)::int AS n FROM notification_outbox
      WHERE status IN ('pending','processing') AND created_at < now() - interval '10 minutes'`,
@@ -89,6 +114,8 @@ export async function GET() {
       perPlatform,
     },
     outboxMigration013Applied: outboxMigrationApplied,
+    deliveryFunnel7d: funnel.rows,
+    inAppWithoutPushRows7d: noQueue.rows[0]?.n ?? null,
     outbox7d: Object.fromEntries((outbox.rows as { status: string; n: number }[]).map((r) => [r.status, r.n])),
     stuckOver10min: stuck.rows[0]?.n ?? 0,
     recentErrors: (errors.rows as { status: string; attempts: number; last_error: string; created_at: string }[]).map(
