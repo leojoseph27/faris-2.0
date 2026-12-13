@@ -2168,9 +2168,9 @@ export default function LaborPage({
       {overlay === "location" && verified && locationAction && (
         <LocationPermission
           // Face + PIN are already done here: the location fix is the last
-          // step, so read it immediately when the browser allows it — no
-          // extra in-app screen between the PIN and the check-in / start.
-          autoPrompt
+          // step. It is requested from the member's tap (iOS Home Screen
+          // apps can hang on a request made without one); when the browser
+          // already reports the permission as granted it is read silently.
           onGranted={(pos) => {
             // The fix completes the step the token was issued for: Check In
             // (creates the record + session) or the ticket start (creates
