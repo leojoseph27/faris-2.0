@@ -73,8 +73,9 @@ export default function MediaViewer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
-      if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
-      if (e.key === "ArrowRight") setIndex((i) => Math.min(items.length - 1, i + 1));
+      const rtlDoc = document.documentElement.dir === "rtl";
+      const step = e.key === "ArrowLeft" ? (rtlDoc ? 1 : -1) : e.key === "ArrowRight" ? (rtlDoc ? -1 : 1) : 0;
+      if (step) setIndex((i) => Math.min(items.length - 1, Math.max(0, i + step)));
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -115,7 +116,7 @@ export default function MediaViewer({
             would otherwise sit on top of the close button and swallow its
             taps, leaving the viewer impossible to dismiss. */}
         <span className="pointer-events-none absolute inset-x-0 text-center text-[15px] font-semibold text-white/80">
-          {index + 1} / {items.length}
+          <bdi dir="ltr">{index + 1} / {items.length}</bdi>
         </span>
       </div>
 
@@ -125,7 +126,7 @@ export default function MediaViewer({
           <ZoomableImage
             key={current.id}
             src={current.optimizedUrl ?? current.url}
-            alt="Photo attachment"
+            alt={t("a11yPhotoAttachment")}
             hasPrev={index > 0}
             hasNext={index < items.length - 1}
             onPrev={() => goTo(index - 1)}
@@ -152,21 +153,21 @@ export default function MediaViewer({
         <div className="z-30 flex items-center justify-center gap-[70px] pb-[max(18px,env(safe-area-inset-bottom))]">
           <button
             type="button"
-            aria-label="Previous attachment"
+            aria-label={t("a11yPrevAttachment")}
             disabled={index === 0}
             onClick={() => goTo(index - 1)}
             className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
           >
-            <ArrowLeft className="h-6 w-6" />
+            <ArrowLeft className="rtl-flip h-6 w-6" />
           </button>
           <button
             type="button"
-            aria-label="Next attachment"
+            aria-label={t("a11yNextAttachment")}
             disabled={index === items.length - 1}
             onClick={() => goTo(index + 1)}
             className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
           >
-            <ArrowRight className="h-6 w-6" />
+            <ArrowRight className="rtl-flip h-6 w-6" />
           </button>
         </div>
       )}
@@ -304,8 +305,8 @@ function ZoomableImage({
         }}
       />
       {/* Edge tap zones for photo navigation */}
-      <div className="absolute inset-y-0 left-0 w-[18%]" onClick={(e) => edgeTap(e, -1)} aria-hidden="true" />
-      <div className="absolute inset-y-0 right-0 w-[18%]" onClick={(e) => edgeTap(e, 1)} aria-hidden="true" />
+      <div className="absolute inset-y-0 start-0 w-[18%]" onClick={(e) => edgeTap(e, -1)} aria-hidden="true" />
+      <div className="absolute inset-y-0 end-0 w-[18%]" onClick={(e) => edgeTap(e, 1)} aria-hidden="true" />
     </div>
   );
 }
@@ -354,6 +355,7 @@ function AudioPlayer({
   name: string;
   registerStop: (fn: (() => void) | null) => void;
 }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
@@ -386,7 +388,7 @@ function AudioPlayer({
       <div className="flex items-center gap-6">
         <button
           type="button"
-          aria-label="Restart playback"
+          aria-label={t("a11yRestart")}
           onClick={restart}
           className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-white text-charcoal shadow transition active:scale-95"
         >

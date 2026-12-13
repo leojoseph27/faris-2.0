@@ -63,7 +63,7 @@ export default function AttachmentReview({
         >
           <ArrowLeft className="h-[22px] w-[22px] rtl:rotate-180" strokeWidth={2.2} />
         </button>
-        <h1 className="min-w-0 px-14 text-center">
+        <h1 className="w-full min-w-0 px-[60px] text-center">
           <FitText max={24} min={14} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
             {`${t("attachments")} (${attachments.length})`}
           </FitText>
@@ -100,7 +100,7 @@ export default function AttachmentReview({
                       e.stopPropagation();
                       setPendingDelete(a);
                     }}
-                    className="absolute end-[8px] top-[8px] flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                    className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
                   >
                     <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
                   </button>
@@ -110,7 +110,7 @@ export default function AttachmentReview({
                   key={a.id}
                   role="button"
                   tabIndex={0}
-                  aria-label="Open audio player"
+                  aria-label={t("a11yOpenAudio")}
                   onClick={() => setViewerIndex(i)}
                   onKeyDown={(e) => e.key === "Enter" && setViewerIndex(i)}
                   className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-[8px] rounded-[20px] border border-[#C9BEE8] bg-[#EFEAFB] shadow-[0_4px_14px_rgba(30,41,82,0.10)] transition active:scale-[0.98]"
@@ -127,7 +127,7 @@ export default function AttachmentReview({
                       e.stopPropagation();
                       setPendingDelete(a);
                     }}
-                    className="absolute end-[8px] top-[8px] flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                    className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
                   >
                     <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
                   </button>
@@ -137,19 +137,19 @@ export default function AttachmentReview({
                 key={a.id}
                 role="button"
                 tabIndex={0}
-                aria-label={a.kind === "video" ? "Play video" : "View photo full screen"}
+                aria-label={a.kind === "video" ? t("a11yPlayVideo") : t("a11yViewPhotoFull")}
                 onClick={() => setViewerIndex(i)}
                 onKeyDown={(e) => e.key === "Enter" && setViewerIndex(i)}
                 className="relative aspect-square cursor-pointer overflow-hidden rounded-[20px] shadow-[0_4px_14px_rgba(30,41,82,0.10)] transition active:scale-[0.98]"
               >
                 {a.kind === "photo" ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.optimizedUrl ?? a.url} alt="Photo attachment" className="h-full w-full object-cover" />
+                  <img src={a.optimizedUrl ?? a.url} alt={t("a11yPhotoAttachment")} className="h-full w-full object-cover" />
                 ) : (
                   <>
                     {a.poster && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={a.poster} alt="Video attachment" className="h-full w-full object-cover" />
+                      <img src={a.poster} alt={t("a11yVideoAttachment")} className="h-full w-full object-cover" />
                     )}
                     {/* subtle dark overlay */}
                     <span className="absolute inset-0 bg-black/25" aria-hidden="true" />
@@ -186,7 +186,7 @@ export default function AttachmentReview({
                     e.stopPropagation();
                     setPendingDelete(a);
                   }}
-                  className="absolute end-[8px] top-[8px] flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                  className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
                 >
                   <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
                 </button>
@@ -224,7 +224,7 @@ export default function AttachmentReview({
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
-          aria-label="Delete attachment confirmation"
+          aria-label={t("a11yDeleteAttachmentConfirm")}
           onClick={() => setPendingDelete(null)}
         >
           <div

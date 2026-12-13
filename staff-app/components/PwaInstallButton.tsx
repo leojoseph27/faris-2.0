@@ -107,9 +107,9 @@ export default function PwaInstallButton() {
         type="button"
         aria-label={t("installApp")}
         onClick={() => void handleInstall()}
-        className="flex h-[44px] w-[44px] items-center justify-center transition active:scale-95"
+        className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
       >
-        <Download className="h-[26px] w-[26px] text-charcoal" strokeWidth={1.8} />
+        <Download className="h-[20px] w-[20px]" strokeWidth={2} />
       </button>
 
       {showIosSheet && (

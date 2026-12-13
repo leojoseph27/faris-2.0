@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, RotateCw, WifiOff } from "lucide-react";
+import { useI18n } from "./I18nProvider";
 
 /**
  * Staff-facing "Internet Connection is Lost" modal.
@@ -20,11 +21,12 @@ export default function ConnectionLostPopup({
   retryFailed: boolean;
   onRetry: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="alertdialog"
       aria-modal="true"
-      aria-label="Your Internet Connection is Lost"
+      aria-label={t("connLostTitle")}
       className="animate-fade-in fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm"
     >
       <div className="mx-[24px] w-full max-w-[320px] rounded-[24px] bg-white px-[24px] pb-[24px] pt-[28px] text-center shadow-[0_12px_40px_rgba(20,26,46,0.25)]">
@@ -37,16 +39,15 @@ export default function ConnectionLostPopup({
         </div>
 
         <h2 className="mt-[18px] text-[20px] font-bold leading-snug text-charcoal">
-          Your Internet Connection is Lost
+          {t("connLostTitle")}
         </h2>
         <p className="mt-[10px] text-[14px] leading-relaxed text-charcoal/60">
-          We can&apos;t send updates right now. Please check your internet
-          connection and try again.
+          {t("connLostBody")}
         </p>
 
         {retryFailed && !checking && (
           <p className="mt-[8px] text-[13px] font-semibold text-[#B42318]">
-            Still unable to connect. Please check your internet.
+            {t("connLostStill")}
           </p>
         )}
 
@@ -59,12 +60,12 @@ export default function ConnectionLostPopup({
           {checking ? (
             <>
               <Loader2 className="h-[20px] w-[20px] animate-spin" />
-              Checking…
+              {t("connLostChecking")}
             </>
           ) : (
             <>
               <RotateCw className="h-[20px] w-[20px]" strokeWidth={2.2} />
-              Retry Connection
+              {t("connLostRetry")}
             </>
           )}
         </button>

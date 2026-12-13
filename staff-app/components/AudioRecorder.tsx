@@ -430,7 +430,7 @@ export default function AudioRecorder({
       {/* Pause — left of the recording circle, same size/style as before */}
       <button
         type="button"
-        aria-label={status === "recording" ? "Pause recording" : "Resume recording"}
+        aria-label={status === "recording" ? t("a11yPauseRec") : t("a11yResumeRec")}
         onClick={togglePause}
         disabled={!canPause}
         className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
@@ -448,12 +448,12 @@ export default function AudioRecorder({
       <div className="flex h-[min(210px,52vw)] w-[min(210px,52vw)] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-[#FF2D20] bg-[radial-gradient(circle_at_50%_35%,#FFF5F4_0%,#FCE4E2_100%)] shadow-[0_14px_34px_rgba(30,41,82,0.14)]">
         <button
           type="button"
-          aria-label="Stop and save recording"
+          aria-label={t("a11yStopSave")}
           onClick={stopAndSave}
           disabled={!canPause}
           className="btn-adaptive flex h-[56px] w-[66%] items-center justify-center rounded-full bg-[#FF2D20] text-[23px] font-bold text-white shadow-[0_8px_20px_rgba(255,45,32,0.45)] transition active:scale-95 disabled:opacity-40"
         >
-          Stop
+          {t("recStop")}
         </button>
 
         <canvas ref={canvasRef} width={170} height={60} className="mt-[9px] w-[58%]" aria-hidden="true" />
@@ -467,7 +467,7 @@ export default function AudioRecorder({
       {/* Delete — right of the recording circle, same size/style as before */}
       <button
         type="button"
-        aria-label="Discard recording"
+        aria-label={t("a11yDiscardRec")}
         onClick={() => setConfirmDiscard(true)}
         disabled={!canPause}
         className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
@@ -481,7 +481,7 @@ export default function AudioRecorder({
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40"
           role="dialog"
           aria-modal="true"
-          aria-label="Discard recording confirmation"
+          aria-label={t("a11yDiscardRecConfirm")}
           onClick={() => setConfirmDiscard(false)}
         >
           <div

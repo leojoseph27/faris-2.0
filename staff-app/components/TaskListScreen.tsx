@@ -1,7 +1,6 @@
 "use client";
 
 import { CalendarClock, Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
 import type { TKey } from "@/lib/i18n";
@@ -60,8 +59,9 @@ export function greetingKeyFor(greeting: StaffScreenData["greeting"]): TKey {
 }
 
 /** 12-hour clock (9:00 AM) for a ticket instant, in Kuwait. */
-export function ticketClock(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
+export function ticketClock(iso: string, lang?: string): string {
+  // Arabic keeps Western digits (usual in Kuwait) with the Arabic ص / م marker.
+  const parts = new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-US", {
     timeZone: "Asia/Kuwait",
     hour: "numeric",
     minute: "2-digit",
@@ -99,50 +99,50 @@ export default function TaskListScreen({
   selectedTicketId,
   refreshing,
   onSelect,
-  notificationsBell,
 }: {
   data: StaffScreenData;
   /** The ticket the member tapped (highlighted until Start is confirmed). */
   selectedTicketId: number | null;
   refreshing: boolean;
   onSelect: (ticket: StaffTicket) => void;
-  /** Notification bell + unread badge, pinned to the header's corner. */
-  notificationsBell?: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
 
   const open = data.tickets.filter((k) => k.status !== "completed" && k.status !== "cancelled");
   const done = data.tickets.filter((k) => k.status === "completed");
 
   return (
-    <div data-testid="task-list" className="animate-rise-in w-full px-5 pt-[46px]">
-      <div className="relative text-center">
-        {notificationsBell}
-        <p className="anywhere text-[22px] font-bold leading-tight tracking-[-0.01em] text-charcoal">
-          {t(greetingKeyFor(data.greeting))},
+    <div data-testid="task-list" className="animate-rise-in w-full px-4 pt-[20px]">
+      {/* Greeting section: sits below the utility bar with its own space.
+          The greeting is smaller than the name; long names wrap (balanced),
+          never truncate. */}
+      <header className="px-2 text-center">
+        <p className="anywhere text-[clamp(16px,4.6vw,19px)] font-semibold leading-snug text-charcoal/70">
+          {t(greetingKeyFor(data.greeting))}{rtl ? "\u060C" : ","}
         </p>
-        <h1 className="anywhere mt-[2px] break-words text-[36px] font-bold leading-tight tracking-[-0.02em] text-charcoal">
+        <h1 className="anywhere mt-[4px] break-words text-[clamp(22px,6.8vw,28px)] font-bold leading-[1.2] tracking-[-0.015em] text-charcoal [text-wrap:balance]">
           {data.user.name}
         </h1>
-        <p className="mt-[4px] flex items-center justify-center gap-[6px] text-[13px] font-semibold text-charcoal/55">
-          <CalendarClock className="h-[14px] w-[14px]" />
+        <p className="mt-[10px] flex items-center justify-center gap-[6px] text-[14px] font-medium text-charcoal/60">
+          <CalendarClock className="h-[16px] w-[16px]" strokeWidth={2} />
           {t("myTasks")}
-          {refreshing && <Loader2 className="h-[13px] w-[13px] animate-spin text-charcoal/40" />}
+          {refreshing && <Loader2 className="h-[14px] w-[14px] animate-spin text-charcoal/40" />}
         </p>
-      </div>
+      </header>
 
       {data.tickets.length === 0 ? (
         <p
           role="status"
-          className="animate-fade-in mx-auto mt-[34px] max-w-[86vw] rounded-[18px] border border-[#E4E6F0] bg-white px-[16px] py-[14px] text-center text-[15px] font-semibold leading-snug text-charcoal/65"
+          className="animate-fade-in mx-auto mt-[24px] rounded-[18px] border border-[#E4E6F0] bg-white px-[16px] py-[16px] text-center text-[15px] font-medium leading-snug text-charcoal/70"
         >
           {t("noTasksToday")}
         </p>
       ) : (
-        <ul className="mt-[16px] flex flex-col gap-[10px]">
+        <ul className="mt-[24px] flex flex-col gap-[12px]">
           {[...open, ...done].map((k) => {
             const selected = k.id === selectedTicketId;
             const startable = k.status === "scheduled" || k.status === "delayed" || k.status === "overdue";
+            const finished = k.status === "completed" || k.status === "cancelled";
             const key = STATUS_KEY[k.status] ?? "statusScheduled";
             return (
               <li key={k.id}>
@@ -151,35 +151,42 @@ export default function TaskListScreen({
                   data-testid={`ticket-${k.id}`}
                   onClick={() => startable && onSelect(k)}
                   aria-pressed={selected}
-                  className={`w-full rounded-[20px] border-2 bg-white px-[16px] py-[13px] text-start shadow-[0_8px_22px_rgba(30,41,82,0.08)] transition active:scale-[0.99] ${
+                  className={`w-full rounded-[18px] border bg-white p-[16px] text-start shadow-[0_1px_2px_rgba(30,41,82,0.05),0_8px_20px_-10px_rgba(30,41,82,0.14)] transition active:scale-[0.99] ${
                     selected
                       ? "border-[#029220] ring-2 ring-[#029220]/25"
-                      : startable
-                        ? "border-[#EDEFF6]"
-                        : "border-[#EDEFF6] opacity-70"
+                      : finished
+                        ? "border-[#ECEEF5] bg-[#FAFAFD]"
+                        : "border-[#E6E8F1]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-[8px]">
-                    <FitText max={19} min={13} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
-                      {`${t("taskLabel")} #${k.seq}`}
-                    </FitText>
+                  <div className="flex items-center justify-between gap-[12px]">
+                    {/* FitText measures its parent: this wrapper excludes the
+                        status badge, so a long title shrinks instead of
+                        running into it. */}
+                    <div className="min-w-0 flex-1">
+                      <FitText max={19} min={13} nowrap className={`font-bold tracking-[-0.01em] ${finished ? "text-charcoal/70" : "text-charcoal"}`}>
+                        {`${t("taskLabel")} \u2066#${k.seq}\u2069`}
+                      </FitText>
+                    </div>
                     <span
-                      className={`shrink-0 rounded-full px-[10px] py-[3px] text-[11px] font-bold ${
+                      className={`shrink-0 rounded-full px-[10px] py-[4px] text-[12px] font-semibold leading-none ${
                         STATUS_STYLE[k.status] ?? STATUS_STYLE.scheduled
                       }`}
                     >
                       {t(key)}
                     </span>
                   </div>
-                  <p dir="auto" className="mt-[5px] line-clamp-3 break-words text-[14px] font-medium leading-snug text-charcoal/75">
+                  <p dir="auto" className={`mt-[8px] line-clamp-3 break-words text-[15px] font-normal leading-[1.45] ${finished ? "text-charcoal/65" : "text-charcoal/80"}`}>
                     {k.description}
                   </p>
-                  <p className="mt-[7px] flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-charcoal/60">
-                    <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <p className="mt-[12px] flex items-center gap-[8px] text-[13px] font-medium tabular-nums text-charcoal/60">
+                    <svg viewBox="0 0 24 24" className="h-[16px] w-[16px] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       <circle cx="12" cy="13" r="8" />
                       <path d="M12 9v4l2.5 2.5" />
                     </svg>
-                    {ticketClock(k.scheduledStart)} – {ticketClock(k.scheduledEnd)}
+                    <bdi dir={rtl ? "rtl" : "ltr"}>
+                      {ticketClock(k.scheduledStart, lang)} – {ticketClock(k.scheduledEnd, lang)}
+                    </bdi>
                   </p>
                 </button>
               </li>
@@ -189,7 +196,10 @@ export default function TaskListScreen({
       )}
 
       {data.tickets.length > 0 && open.length > 0 && (
-        <p className="mt-[14px] text-center text-[13px] font-semibold text-charcoal/50">
+        <p
+          className="mt-[20px] px-4 text-center text-[14px] font-medium leading-snug text-charcoal/65"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
           {t("selectTaskHint")}
         </p>
       )}

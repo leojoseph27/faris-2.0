@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { checkEnrolment } from "@/lib/faceEnrolment";
 import pool from "@/lib/db";
 import { hashPin, isValidPin } from "@/lib/staffPin";
 import {
@@ -177,6 +178,9 @@ export async function createStaffMember(
   const target = await departmentForNewStaff(actor, departmentId);
   if (!target.ok) return { ok: false, error: target.error, status: target.status };
 
+  const enrol = await checkEnrolment(embeddings);
+  if (!enrol.ok) return { ok: false, error: enrol.error, status: enrol.status };
+
   try {
     // Reject duplicate names BEFORE anything is stored — no face images
     // are written for a name that already exists (including removed
@@ -281,6 +285,8 @@ export async function registerStaffFace(
   if (!validCaptures(embeddings, photos)) {
     return { ok: false, error: "All three face images are required.", status: 400 };
   }
+  const enrol = await checkEnrolment(embeddings, userId);
+  if (!enrol.ok) return { ok: false, error: enrol.error, status: enrol.status };
 
   try {
     // Image files are named after the STORED member name.

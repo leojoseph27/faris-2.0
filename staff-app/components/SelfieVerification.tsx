@@ -174,6 +174,14 @@ export default function SelfieVerification({
       if (verifyingRef.current) return;
       const canvas = grabSquareFrame(video);
       if (!canvas) return;
+      // Two more frames ~130ms apart: the service averages the burst and
+      // requires every frame to point at the same person.
+      const burst: HTMLCanvasElement[] = [];
+      for (let i = 0; i < 2; i++) {
+        await new Promise((res) => setTimeout(res, 130));
+        const f = grabSquareFrame(video);
+        if (f) burst.push(f);
+      }
       // Display copy framed/mirrored exactly like the live preview, so the
       // frozen shot isn't zoomed or flipped compared to what the user saw.
       const preview = grabPreviewFrame(video);
@@ -185,7 +193,7 @@ export default function SelfieVerification({
       verifyingRef.current = true;
       verifyAbortRef.current = abort;
       try {
-        const result = await verifyFaceRemote(canvas, abort.signal, purpose, pinTokenRef.current);
+        const result = await verifyFaceRemote(canvas, abort.signal, purpose, pinTokenRef.current, burst);
         if (!mountedRef.current) return;
         if (!result || !result.faceFound) {
           fail(t("noFace"));
@@ -195,6 +203,15 @@ export default function SelfieVerification({
           // Recognised, but the account cannot work right now (removed, or
           // its department was deleted). Say why instead of "not recognised".
           fail(t("departmentUnavailable"));
+          return;
+        }
+        if (result.status === "poor_quality") {
+          fail(t(issueKey(result.issues?.[0])));
+          return;
+        }
+        if (result.status === "uncertain") {
+          // Close to someone, but not sure enough: never name anybody.
+          fail(t("faceUncertain"));
           return;
         }
         if (!result.matched) {
@@ -255,8 +272,15 @@ export default function SelfieVerification({
             const result = await detectFaceRemote(frame, abort.signal);
             if (cancelled) return;
             const face = result.faceFound ? result.face : null;
+            const issue = face ? result.issues?.[0] : undefined;
             const guide = guideRef.current?.getBoundingClientRect();
-            if (face && guide && fitsGuide(face, frame, guide)) {
+            if (face && issue) {
+              // Right frame, wrong conditions (light, head turn, 2nd face):
+              // say what to fix instead of capturing a weak photo.
+              holdRef.current = [];
+              setNote(t(issueKey(issue)));
+              setLive("detected");
+            } else if (face && guide && fitsGuide(face, frame, guide)) {
               holdRef.current.push({
                 cx: (face.x + face.w / 2) / frame.width,
                 cy: (face.y + face.h / 2) / frame.height,
@@ -449,6 +473,28 @@ export default function SelfieVerification({
  * pixels map linearly onto the screen; the preview is mirrored, hence the
  * flipped x. A face outside the guide never triggers verification.
  */
+/** Quality-issue code from the face service -> guidance text key. */
+function issueKey(issue?: string): TKey {
+  switch (issue) {
+    case "too_far":
+      return "faceIssueTooFar";
+    case "too_close":
+      return "faceIssueTooClose";
+    case "too_dark":
+      return "faceIssueTooDark";
+    case "too_bright":
+      return "faceIssueTooBright";
+    case "blurry":
+      return "faceIssueBlurry";
+    case "turn_head":
+      return "faceIssueTurnHead";
+    case "multiple_faces":
+      return "faceIssueMultiple";
+    default:
+      return "faceUncertain";
+  }
+}
+
 function fitsGuide(
   face: { x: number; y: number; w: number; h: number },
   frame: { width: number; height: number },
@@ -497,11 +543,12 @@ function Review({
   label: string;
   icon?: React.ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <>
       <img
         src={url}
-        alt="Captured selfie"
+        alt={t("a11yCapturedSelfie")}
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-x-0 top-[max(120px,calc(env(safe-area-inset-top)+90px))] z-10 flex justify-center px-6">

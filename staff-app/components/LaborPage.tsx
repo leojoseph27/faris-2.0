@@ -9,6 +9,7 @@ import {
   Globe,
   KeyRound,
   Loader2,
+  Settings,
   LogOut,
   Play,
 } from "lucide-react";
@@ -40,7 +41,7 @@ import TaskListScreen, {
 } from "@/components/TaskListScreen";
 import { useConnectionMonitor } from "@/lib/useConnectionMonitor";
 import { useI18n } from "@/components/I18nProvider";
-import { BellButton, NotificationSheet, PushEnableCard, type StaffNotification } from "@/components/NotificationCenter";
+import { BellButton, NotificationSheet, NotificationSettingsSheet, type NotificationSettingState, type StaffNotification } from "@/components/NotificationCenter";
 import { pushSupported, notificationPermission, isSubscribed, subscribeToPush, unsubscribeFromPush } from "@/lib/pushClient";
 import FitText from "@/components/FitText";
 import { fmtHMS } from "@/components/AttachmentReview";
@@ -161,7 +162,7 @@ export default function LaborPage({
   /** Deep-link support: /staff/task (the active-task view). */
   initialOverlay?: Overlay;
 }) {
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const [booted, setBooted] = useState(false);
   /** Which top-level screen the member is on. */
   const [phase, setPhase] = useState<Phase>("loading");
@@ -460,17 +461,29 @@ export default function LaborPage({
   const [notifications, setNotifications] = useState<StaffNotification[]>([]);
   const [notifLoading, setNotifLoading] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [pushSettingsOpen, setPushSettingsOpen] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
-  const [pushDismissed, setPushDismissed] = useState(() => {
-    try { return window.localStorage.getItem("faris-push-dismissed") === "1"; } catch { return false; }
-  });
+  const [pushTick, setPushTick] = useState(0);
   const isIOS = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
   const pushOk = pushSupported();
   const pushDenied = notificationPermission() === "denied";
-  // The card re-checks its own state after enable attempts.
-  const [pushTick, setPushTick] = useState(0);
+  const isIOSInstalled = isIOS && ((window.navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia?.("(display-mode: standalone)").matches === true);
+  // OFF is the default for everyone; the state is derived, never stored
+  // client-side as opt-in.
+  const pushState: NotificationSettingState = pushSubscribed
+    ? "enabled"
+    : !pushOk || (isIOS && !isIOSInstalled)
+      ? "unsupported"
+      : pushDenied
+        ? "denied"
+        : "disabled";
+  // The device's push state is re-checked whenever the list is shown.
+  useEffect(() => {
+    if (phase !== "list") return;
+    void (async () => setPushSubscribed(await isSubscribed()))();
+  }, [phase, pushTick]);
 
   const fetchNotifications = useCallback(async (withLoading: boolean) => {
     if (withLoading) setNotifLoading(true);
@@ -481,17 +494,11 @@ export default function LaborPage({
       setNotifications(body.notifications ?? []);
       setUnread(Number(body.unread ?? 0));
     } catch {
-      // Offline: the badge just keeps its last value; history is on Neon.
+      // Offline: the badge keeps its last value; history is on Neon.
     } finally {
       if (withLoading) setNotifLoading(false);
     }
   }, []);
-
-  // Device push state (subscription lives in Neon, bound server-side).
-  useEffect(() => {
-    if (phase !== "list") return;
-    void (async () => setPushSubscribed(await isSubscribed()))();
-  }, [phase, pushTick]);
 
   // Unread badge: refreshed on entering the list, then every 30 s.
   useEffect(() => {
@@ -500,27 +507,6 @@ export default function LaborPage({
     const timer = window.setInterval(() => void fetchNotifications(false), 30000);
     return () => window.clearInterval(timer);
   }, [phase, fetchNotifications]);
-
-  const enablePush = async () => {
-    setPushBusy(true);
-    setPushError(null);
-    const result = await subscribeToPush();
-    setPushBusy(false);
-    if (result.ok) {
-      setPushSubscribed(true);
-      setPushTick((n) => n + 1);
-    } else if (result.reason === "error") {
-      setPushError("Could not enable notifications. Please try again.");
-    } else if (result.reason === "not-configured") {
-      setPushError("Push is not available right now.");
-    }
-    // "denied"/"unsupported": the card itself switches to the guidance text.
-  };
-
-  const dismissPushCard = () => {
-    setPushDismissed(true);
-    try { window.localStorage.setItem("faris-push-dismissed", "1"); } catch { /* storage unavailable */ }
-  };
 
   const markAllNotificationsRead = async () => {
     await fetch("/api/staff/notifications/read", {
@@ -548,6 +534,37 @@ export default function LaborPage({
     if (n.ticketId != null) openTicketById(n.ticketId);
   };
 
+  /** Notifications setting: ON — the member moved the toggle; explain and
+      request browser permission now (the only place it is ever requested). */
+  const enablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    const result = await subscribeToPush();
+    setPushBusy(false);
+    if (result.ok) {
+      setPushSubscribed(true);
+      setPushTick((n) => n + 1);
+    } else if (result.reason === "error") {
+      setPushError(t("notifEnableFailed"));
+    } else if (result.reason === "not-configured") {
+      setPushError(t("notifPushUnavailable"));
+    }
+  };
+
+  /** Notifications setting: OFF — unsubscribe THIS device only. Other
+      devices, the notification history and the member's account are
+      untouched, and the toggle can be switched back on at any time. */
+  const disablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    try {
+      await unsubscribeFromPush();
+      setPushSubscribed(false);
+      setPushTick((n) => n + 1);
+    } finally {
+      setPushBusy(false);
+    }
+  };
   /** Deep link (notification tap / push message): select the ticket when it
       belongs to the member; anything else simply shows the real list. */
   const openTicketById = useCallback(
@@ -1435,60 +1452,113 @@ export default function LaborPage({
 
 
   return (
-    <main className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto bg-gradient-to-br from-bg-start to-bg-end">
-      <Waves />
-
-      {/* Top header controls: globe (+ sign-out) is the FIRST flex child,
-          the PWA install button the LAST. Layout is pinned explicitly:
-          `justify-between` pushes the two groups to opposite screen edges
-          and the physical mapping follows the document direction that
-          I18nProvider sets — LTR: globe left / install right; RTL:
-          install left / globe right. (row-reverse must NOT be used here:
-          flex direction is relative to the writing direction, so it
-          double-flips under dir=rtl.) The safe-area inset keeps both
-          clear of an iPhone notch/status bar in standalone mode. */}
-      <div
-        className="absolute inset-x-[16px] z-20 flex items-center justify-between gap-[12px]"
-        style={{ top: "calc(16px + env(safe-area-inset-top))" }}
-      >
-        <div className="flex items-center gap-[12px]">
-          <button
-            type="button"
-            aria-label={t("selectLanguage")}
-            onClick={() => setOverlay("language")}
-            className="flex h-[44px] w-[44px] items-center justify-center transition active:scale-95"
-          >
-            <Globe className="h-[32px] w-[32px] text-charcoal" strokeWidth={1.8} />
-          </button>
-          {phase === "list" && (
-            <button
-              type="button"
-              aria-label={t("changePin")}
-              onClick={() => setShowChangePin(true)}
-              className="flex h-[40px] items-center gap-[6px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
-            >
-              <KeyRound className="h-[14px] w-[14px]" strokeWidth={2.1} />
-            </button>
-          )}
-          {phase === "list" && (
-            <button
-              type="button"
-              aria-label={t("signOut")}
-              onClick={() => void signOutFromList()}
-              className="flex h-[40px] items-center gap-[6px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
-            >
-              <LogOut className="h-[14px] w-[14px]" strokeWidth={2.1} />
-            </button>
-          )}
-        </div>
-        <PwaInstallButton />
-      </div>
+    <main
+      className={`relative min-h-dvh w-full overflow-x-hidden overflow-y-auto ${
+        phase === "list" ? "bg-[#F4F5FB]" : "bg-gradient-to-br from-bg-start to-bg-end"
+      }`}
+    >
+      {phase !== "list" && <Waves />}
 
       <div
         className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[440px] flex-col items-center"
         // Standalone iOS: keep content clear of the home indicator.
         style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom))" }}
       >
+        {/* Utility bar — an in-flow row (never absolutely positioned), so it
+            can neither overlap nor be overlapped by the content below.
+            Start side: language, Back (task details) and PWA install.
+            End side (task list only): one grouped capsule with the
+            notification history bell, notification settings, change PIN
+            and sign out. All targets are 44px, all icons 20px. Flex order
+            follows the document direction, so RTL mirrors automatically
+            (never use row-reverse here). The top padding carries the
+            iOS safe-area inset. */}
+        <div
+          className="flex w-full items-center justify-between gap-[8px] px-[12px]"
+          style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
+        >
+          <div className="flex items-center gap-[6px]">
+            <button
+              type="button"
+              aria-label={t("selectLanguage")}
+              onClick={() => setOverlay("language")}
+              className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
+            >
+              <Globe className="h-[20px] w-[20px]" strokeWidth={2} />
+            </button>
+            {phase === "ticket" && (
+              <button
+                type="button"
+                aria-label={t("back")}
+                onClick={() => {
+                  setFlowError(null);
+                  setSelectedTicket(null);
+                  setPhase("list");
+                }}
+                className="flex h-[44px] items-center gap-[4px] rounded-full border border-[#E4E6F0] bg-white ps-[10px] pe-[14px] text-[14px] font-semibold text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-[18px] w-[18px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  style={{ transform: rtl ? "none" : "rotate(180deg)" }}
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+                {t("back")}
+              </button>
+            )}
+            <PwaInstallButton />
+          </div>
+          {phase === "list" && (
+            <div className="flex items-center gap-[2px] rounded-full border border-[#E4E6F0] bg-white p-[3px] shadow-[0_1px_2px_rgba(30,41,82,0.06)]">
+              <BellButton
+                unread={unread}
+                onClick={() => {
+                  setNotifOpen(true);
+                  void fetchNotifications(true);
+                }}
+              />
+              <button
+                type="button"
+                aria-label={t("notifSettingsTitle")}
+                data-testid="notification-settings"
+                onClick={() => {
+                  setPushError(null);
+                  setPushSettingsOpen(true);
+                }}
+                className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+              >
+                <Settings className="h-[20px] w-[20px]" strokeWidth={2} />
+                {pushState === "enabled" && (
+                  <span className="absolute end-[9px] top-[9px] h-[8px] w-[8px] rounded-full bg-[#1A8F36] ring-2 ring-white" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label={t("changePin")}
+                onClick={() => setShowChangePin(true)}
+                className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+              >
+                <KeyRound className="h-[20px] w-[20px]" strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                aria-label={t("signOut")}
+                onClick={() => void signOutFromList()}
+                className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+              >
+                <LogOut className="rtl-flip h-[20px] w-[20px]" strokeWidth={2} />
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Signed-out home: Check In is the only primary action (Part 9). */}
         {phase === "idle" && (
           <>
@@ -1504,7 +1574,7 @@ export default function LaborPage({
                 setPinFlow({ purpose: "check_in", taskId: null });
                 setOverlay("pin");
               }}
-              className="action-circle animate-glow mt-[64px] h-[min(254px,66vw)] w-[min(254px,66vw)] bg-[linear-gradient(180deg,#2BD248_0%,#029220_100%)]"
+              className="action-circle animate-glow mt-[24px] h-[min(254px,66vw)] w-[min(254px,66vw)] bg-[linear-gradient(180deg,#2BD248_0%,#029220_100%)]"
             >
               {/* Circle-safe label zone: 74% chord keeps a comfortable
                   margin from the round edge in every language. */}
@@ -1546,15 +1616,6 @@ export default function LaborPage({
               data={view}
               selectedTicketId={null}
               refreshing={listRefreshing}
-              notificationsBell={
-                <BellButton
-                  unread={unread}
-                  onClick={() => {
-                    setNotifOpen(true);
-                    void fetchNotifications(true);
-                  }}
-                />
-              }
               onSelect={(k) => {
                 setError(null);
                 setFlowError(null);
@@ -1563,22 +1624,6 @@ export default function LaborPage({
                 setPhase("ticket");
               }}
             />
-            <div className="px-5">
-              <PushEnableCard
-                visible={!pushSubscribed && !pushDismissed && (pushOk || isIOS)}
-                subscribed={pushSubscribed}
-                denied={pushDenied}
-                unsupportedNote={
-                  !pushOk && isIOS
-                    ? "To receive task notifications on iPhone, add FARIS to your Home Screen first (Share → Add to Home Screen), then open FARIS from its icon and tap Enable Notifications."
-                    : null
-                }
-                onEnable={() => void enablePush()}
-                busy={pushBusy}
-                error={pushError}
-                onDismiss={dismissPushCard}
-              />
-            </div>
           </>
         )}
 
@@ -1588,37 +1633,16 @@ export default function LaborPage({
             face + location verification and the start API run exactly as
             before when Start is pressed. */}
         {phase === "ticket" && selectedTicket && view && (
-          <div data-testid="ticket-details" className="w-full px-5 pt-[46px]">
-            <div className="relative text-center">
-              <button
-                type="button"
-                aria-label={t("back")}
-                onClick={() => {
-                  setFlowError(null);
-                  setSelectedTicket(null);
-                  setPhase("list");
-                }}
-                className="absolute start-0 top-[2px] flex h-[40px] items-center gap-[4px] rounded-full border border-[#E4E6F0] bg-white/80 px-[12px] text-[12px] font-semibold text-charcoal/70 transition active:scale-95"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-[14px] w-[14px]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{ transform: rtl ? "none" : "rotate(180deg)" }}
-                >
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
-                {t("back")}
-              </button>
-              <p className="anywhere text-[22px] font-bold leading-tight tracking-[-0.01em] text-charcoal">
-                {t(greetingKeyFor(view.greeting))},
+          <div
+            data-testid="ticket-details"
+            className="w-full px-5"
+            style={{ paddingTop: "20px" }}
+          >
+            <div className="text-center">
+              <p className="anywhere text-[clamp(16px,4.6vw,19px)] font-semibold leading-snug text-charcoal/70">
+                {t(greetingKeyFor(view.greeting))}{rtl ? "\u060C" : ","}
               </p>
-              <h1 className="anywhere mt-[2px] break-words text-[36px] font-bold leading-tight tracking-[-0.02em] text-charcoal">
+              <h1 className="anywhere mt-[2px] break-words text-[clamp(22px,6.8vw,28px)] font-bold leading-[1.2] tracking-[-0.015em] text-charcoal [text-wrap:balance]">
                 {view.user.name}
               </h1>
               <p className="mt-[4px] flex items-center justify-center gap-[6px] text-[13px] font-semibold text-charcoal/55">
@@ -1631,7 +1655,7 @@ export default function LaborPage({
             <div className="mt-[16px] rounded-[24px] border-2 border-[#029220] bg-white px-[16px] py-[15px] shadow-[0_10px_28px_rgba(2,146,32,0.14)]">
               <div className="flex items-center justify-between gap-[8px]">
                 <FitText max={30} min={16} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
-                  {`${t("taskLabel")} #${selectedTicket.seq}`}
+                  {`${t("taskLabel")} \u2066#${selectedTicket.seq}\u2069`}
                 </FitText>
                 <span
                   className={`shrink-0 rounded-full px-[10px] py-[3px] text-[11px] font-bold ${
@@ -1646,8 +1670,13 @@ export default function LaborPage({
               </p>
               <p className="mt-[10px] flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-charcoal/60">
                 <CalendarClock className="h-[14px] w-[14px]" />
-                {selectedTicket.scheduledDate} · {ticketClock(selectedTicket.scheduledStart)} –{" "}
-                {ticketClock(selectedTicket.scheduledEnd)}
+                <span>
+                  <bdi dir="ltr">{selectedTicket.scheduledDate}</bdi>
+                  {" · "}
+                  <bdi dir={rtl ? "rtl" : "ltr"}>
+                    {ticketClock(selectedTicket.scheduledStart, lang)} – {ticketClock(selectedTicket.scheduledEnd, lang)}
+                  </bdi>
+                </span>
               </p>
             </div>
 
@@ -1683,7 +1712,7 @@ export default function LaborPage({
                   nowrap
                   className="mt-[18px] max-w-[74%] text-center font-bold leading-none tracking-[-0.02em]"
                 >
-                  {busy ? t("saving") : `${t("start")} #${selectedTicket.seq}`}
+                  {busy ? t("saving") : `${t("start")} \u2066#${selectedTicket.seq}\u2069`}
                 </FitText>
               </span>
             </button>
@@ -1708,11 +1737,14 @@ export default function LaborPage({
         {/* Active session */}
         {activeSession && (
           <>
-            <div className="animate-rise-in mt-[58px] max-w-[88vw] px-4 text-center">
-              <p className="anywhere text-[24px] font-bold leading-tight tracking-[-0.01em] text-charcoal">
-                {t(greetingKey())},
+            <div
+              className="animate-rise-in max-w-[88vw] px-4 text-center"
+              style={{ marginTop: "8px" }}
+            >
+              <p className="anywhere text-[clamp(16px,4.6vw,19px)] font-semibold leading-snug text-charcoal/70">
+                {t(greetingKey())}{rtl ? "\u060C" : ","}
               </p>
-              <h1 className="anywhere mt-[2px] break-words text-[42px] font-bold leading-tight tracking-[-0.02em] text-charcoal">
+              <h1 className="anywhere mt-[2px] break-words text-[clamp(22px,6.8vw,28px)] font-bold leading-[1.2] tracking-[-0.015em] text-charcoal [text-wrap:balance]">
                 {activeSession.userName}
               </h1>
             </div>
@@ -1735,7 +1767,7 @@ export default function LaborPage({
               <span
                 className="task-timer-value text-[#0A6E17]"
                 role="timer"
-                aria-label="Session time"
+                aria-label={t("a11ySessionTime")}
               >
                 {fmtHMS(elapsedSeconds)}
               </span>
@@ -1780,8 +1812,8 @@ export default function LaborPage({
               <button
                 type="button"
                 onClick={() => setOverlay("review")}
-                aria-label="Review attachments"
-                className="flex w-full items-center justify-between"
+                aria-label={t("a11yReviewAttachments")}
+                className="-my-[6px] flex min-h-[44px] w-full items-center justify-between"
               >
                 <FitText max={21} min={13} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
                   {`${t("attachments")} (${attachments.length + audio.length})`}
@@ -1794,22 +1826,22 @@ export default function LaborPage({
                     <button
                       key={a.id}
                       type="button"
-                      aria-label="Preview photo"
+                      aria-label={t("a11yPreviewPhoto")}
                       onClick={() => openViewer(attachments, a.id)}
                       className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
                     >
-                      <img src={a.optimizedUrl ?? a.url} alt="Photo" className="h-full w-full object-cover" />
+                      <img src={a.optimizedUrl ?? a.url} alt={t("a11yPhoto")} className="h-full w-full object-cover" />
                     </button>
                   ) : (
                     <button
                       key={a.id}
                       type="button"
-                      aria-label="Preview video"
+                      aria-label={t("a11yPreviewVideo")}
                       onClick={() => openViewer(attachments, a.id)}
                       className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
                     >
                       {a.poster ? (
-                        <img src={a.poster} alt="Video" className="h-full w-full object-cover" />
+                        <img src={a.poster} alt={t("a11yVideo")} className="h-full w-full object-cover" />
                       ) : null}
                       <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                         <Play className="h-[22px] w-[22px] fill-white text-white" />
@@ -1824,7 +1856,7 @@ export default function LaborPage({
                   <button
                     key={a.id}
                     type="button"
-                    aria-label="Preview audio"
+                    aria-label={t("a11yPreviewAudio")}
                     onClick={() => openViewer(audio, a.id)}
                     className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px] border border-[#C9BEE8] bg-[#EFEAFB] transition active:scale-95"
                   >
@@ -1870,9 +1902,9 @@ export default function LaborPage({
             ) : (
               <button
                 type="button"
-                aria-label="Record"
+                aria-label={t("record")}
                 onClick={() => setAudioRecording(true)}
-                className="action-circle mt-[42px] h-[min(237px,61vw)] w-[min(237px,61vw)] bg-[linear-gradient(180deg,#018FFD_0%,#015DE9_100%)] shadow-[0_22px_50px_rgba(1,93,233,0.42)]"
+                className="action-circle mt-[28px] h-[min(237px,61vw,27dvh)] w-[min(237px,61vw,27dvh)] bg-[linear-gradient(180deg,#018FFD_0%,#015DE9_100%)] shadow-[0_22px_50px_rgba(1,93,233,0.42)]"
               >
                 <span className="circle-label-safe flex -translate-y-[12px] flex-col items-center">
                   <svg
@@ -1944,11 +1976,14 @@ export default function LaborPage({
         {/* Completed session */}
         {completedSession && (
           <>
-            <div className="animate-rise-in mt-[58px] max-w-[88vw] px-4 text-center">
-              <p className="anywhere text-[24px] font-bold leading-tight tracking-[-0.01em] text-charcoal">
-                {t(greetingKey())},
+            <div
+              className="animate-rise-in max-w-[88vw] px-4 text-center"
+              style={{ marginTop: "8px" }}
+            >
+              <p className="anywhere text-[clamp(16px,4.6vw,19px)] font-semibold leading-snug text-charcoal/70">
+                {t(greetingKey())}{rtl ? "\u060C" : ","}
               </p>
-              <h1 className="anywhere mt-[2px] break-words text-[42px] font-bold leading-tight tracking-[-0.02em] text-charcoal">
+              <h1 className="anywhere mt-[2px] break-words text-[clamp(22px,6.8vw,28px)] font-bold leading-[1.2] tracking-[-0.015em] text-charcoal [text-wrap:balance]">
                 {completedSession.userName}
               </h1>
             </div>
@@ -1970,7 +2005,7 @@ export default function LaborPage({
               <span
                 className="task-timer-value text-[#0A6E17]"
                 role="timer"
-                aria-label="Final task time"
+                aria-label={t("a11yFinalTime")}
               >
                 {fmtHMS(completedSession.finalSeconds ?? 0)}
               </span>
@@ -1980,8 +2015,8 @@ export default function LaborPage({
               <button
                 type="button"
                 onClick={() => setOverlay("review")}
-                aria-label="Review attachments"
-                className="flex w-full items-center justify-between"
+                aria-label={t("a11yReviewAttachments")}
+                className="-my-[6px] flex min-h-[44px] w-full items-center justify-between"
               >
                 <FitText max={21} min={13} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
                   {`${t("attachments")} (${attachments.length + audio.length})`}
@@ -1994,7 +2029,7 @@ export default function LaborPage({
                     <img
                       key={a.id}
                       src={a.optimizedUrl ?? a.url}
-                      alt="Photo"
+                      alt={t("a11yPhoto")}
                       className="h-[72px] w-[72px] shrink-0 rounded-[14px] border border-[#E4E8F2] object-cover"
                     />
                   ) : (
@@ -2003,7 +2038,7 @@ export default function LaborPage({
                       className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[#E4E8F2] bg-[#EDF0F8]"
                     >
                       {a.poster ? (
-                        <img src={a.poster} alt="Video" className="h-full w-full object-cover" />
+                        <img src={a.poster} alt={t("a11yVideo")} className="h-full w-full object-cover" />
                       ) : null}
                       <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                         <Play className="h-[20px] w-[20px] fill-white text-white" />
@@ -2063,7 +2098,7 @@ export default function LaborPage({
             )}
             <div
               className="mt-[16px] flex h-[64px] w-[min(242px,64vw)] items-center justify-center gap-[12px] rounded-full bg-[linear-gradient(180deg,#DFFCE6_0%,#D2F7DC_100%)] shadow-[0_10px_24px_rgba(0,138,37,0.20)]"
-              aria-label="Task completed"
+              aria-label={t("a11yTaskCompleted")}
             >
               <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#008A25]">
                 <CheckCircle2 className="h-[17px] w-[17px] text-white" strokeWidth={3} />
@@ -2077,6 +2112,17 @@ export default function LaborPage({
       </div>
 
       {/* Overlays */}
+      {pushSettingsOpen && (
+        <NotificationSettingsSheet
+          open={pushSettingsOpen}
+          onClose={() => setPushSettingsOpen(false)}
+          state={pushState}
+          busy={pushBusy}
+          error={pushError}
+          onEnable={() => void enablePush()}
+          onDisable={() => void disablePush()}
+        />
+      )}
       {notifOpen && (
         <NotificationSheet
           open={notifOpen}
@@ -2286,7 +2332,7 @@ function EndTaskButton({
   progress: EndProgress;
   onOpen: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const { value } = useSyncExternalStore(
     progress.subscribe,
     progress.getSnapshot,
@@ -2317,7 +2363,7 @@ function EndTaskButton({
           by the pill's rounded overflow container. */}
       <span
         data-testid="end-task-fill"
-        className={`absolute inset-y-0 left-0 rounded-r-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] ${
+        className={`absolute inset-y-0 start-0 rounded-e-full bg-[linear-gradient(180deg,#E8352A_0%,#C92418_100%)] ${
           ending ? "" : "transition-[width] duration-700 ease-out"
         }`}
         style={{ width: `${shown}%` }}
@@ -2329,7 +2375,7 @@ function EndTaskButton({
           so its width never varies) sits beside it. */}
       <span className="relative z-10 flex items-center justify-center">
         <span className="flex items-center">
-          <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-end-red" aria-hidden="true" />
+          <span className="me-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-end-red" aria-hidden="true" />
           <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-end-red">
             {label}
           </FitText>
@@ -2346,10 +2392,10 @@ function EndTaskButton({
             className={`absolute inset-0 flex items-center justify-center ${
               ending ? "" : "transition-[clip-path] duration-700 ease-out"
             }`}
-            style={{ clipPath: `inset(0 ${100 - shown}% 0 0 round 9999px)` }}
+            style={{ clipPath: rtl ? `inset(0 0 0 ${100 - shown}% round 9999px)` : `inset(0 ${100 - shown}% 0 0 round 9999px)` }}
           >
             <span className="flex items-center">
-              <span className="mr-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-white" />
+              <span className="me-[12px] h-[18px] w-[18px] shrink-0 rounded-[5px] bg-white" />
               <FitText max={19} min={12} nowrap className="font-bold tracking-[-0.01em] text-white">
                 {label}
               </FitText>

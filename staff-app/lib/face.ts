@@ -26,6 +26,13 @@ export interface VerifyResult {
   similarity?: number;
   threshold?: number;
   /**
+   * match | uncertain | no_match | no_face | poor_quality. Only "match" ever
+   * carries a name/token; "uncertain" means ask for another attempt.
+   */
+  status?: "match" | "uncertain" | "no_match" | "no_face" | "poor_quality";
+  /** Image-quality guidance codes: too_far, too_close, too_dark, too_bright, blurry, turn_head, multiple_faces. */
+  issues?: string[];
+  /**
    * The face WAS recognised but the account cannot work right now (removed,
    * or its department was deleted). Always comes with matched=false — no
    * identity is disclosed; the app explains why instead of retrying.
@@ -52,6 +59,7 @@ export interface DetectedFace {
 export interface DetectResult {
   faceFound: boolean;
   face?: DetectedFace | null;
+  issues?: string[];
 }
 
 /** Encodes a canvas as a JPEG blob for upload. */
@@ -75,9 +83,12 @@ async function postFrame(
   signal?: AbortSignal,
   purpose?: string,
   pinToken?: string | null,
+  extra: Blob[] = [],
 ): Promise<EmbedResult & VerifyResult & DetectResult> {
   const fd = new FormData();
   fd.append("file", blob, "frame.jpg");
+  // Short burst: the service averages the frames and needs them to agree.
+  extra.slice(0, 2).forEach((b, i) => fd.append(`file${i + 2}`, b, `frame${i + 2}.jpg`));
   if (purpose) fd.append("purpose", purpose);
   if (pinToken) fd.append("pinToken", pinToken);
   const res = await fetch(`/api/face/${action}`, {
@@ -192,7 +203,7 @@ export async function detectFaceRemote(
 ): Promise<DetectResult> {
   const blob = await canvasToBlob(canvas, 0.6);
   const result = await postFrame("detect", blob, signal);
-  return { faceFound: result.faceFound, face: result.face ?? null };
+  return { faceFound: result.faceFound, face: result.face ?? null, issues: result.issues ?? [] };
 }
 
 /**
@@ -216,9 +227,12 @@ export async function verifyFaceRemote(
   signal?: AbortSignal,
   purpose?: string,
   pinToken?: string | null,
+  extraFrames: HTMLCanvasElement[] = [],
 ): Promise<{
   faceFound: boolean;
   matched: boolean;
+  status?: VerifyResult["status"];
+  issues?: string[];
   userId?: number;
   name?: string;
   similarity?: number;
@@ -227,10 +241,13 @@ export async function verifyFaceRemote(
   tokenExpiresAt?: string;
 } | null> {
   const blob = await canvasToBlob(canvas);
-  const result = await postFrame("verify", blob, signal, purpose, pinToken);
+  const extra = await Promise.all(extraFrames.map((c) => canvasToBlob(c)));
+  const result = await postFrame("verify", blob, signal, purpose, pinToken, extra);
   return {
     faceFound: result.faceFound,
     matched: result.matched,
+    status: result.status,
+    issues: result.issues,
     userId: result.userId ?? undefined,
     name: result.name ?? undefined,
     similarity: result.similarity,

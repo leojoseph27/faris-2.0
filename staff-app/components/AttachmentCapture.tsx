@@ -445,7 +445,7 @@ export default function AttachmentCapture({
       <div className="relative z-20 flex items-center gap-[10px] px-4 pt-4">
         <button
           type="button"
-          aria-label="Close capture"
+          aria-label={t("a11yCloseCapture")}
           onClick={onClose}
           className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
         >
@@ -484,11 +484,11 @@ export default function AttachmentCapture({
       {pendingPhoto && (
         <div className="absolute inset-0 z-30 flex flex-col bg-black/90">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pendingPhoto} alt="Captured photo" className="h-full w-full object-cover" />
+          <img src={pendingPhoto} alt={t("a11yCapturedPhoto")} className="h-full w-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-10 bg-gradient-to-t from-black/70 to-transparent pb-10 pt-16">
             <button
               type="button"
-              aria-label="Retake"
+              aria-label={t("a11yRetake")}
               onClick={() => setPendingPhoto(null)}
               className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white transition active:scale-95"
             >
@@ -496,7 +496,7 @@ export default function AttachmentCapture({
             </button>
             <button
               type="button"
-              aria-label="Save photo"
+              aria-label={t("a11ySavePhoto")}
               onClick={confirmPhoto}
               className="flex h-14 w-14 items-center justify-center rounded-full bg-[#00A314] text-white shadow-lg transition active:scale-95"
             >
@@ -526,7 +526,7 @@ export default function AttachmentCapture({
         {/* Latest capture thumbnail + count badge */}
         <button
           type="button"
-          aria-label="Review attachments"
+          aria-label={t("a11yReviewAttachments")}
           onClick={() => setReviewing(true)}
           className="relative h-[58px] w-[58px] transition active:scale-95"
         >
@@ -539,7 +539,7 @@ export default function AttachmentCapture({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={latest.kind === "video" ? (latest.poster ?? latest.url) : latest.url}
-                alt="Latest attachment"
+                alt={t("a11yLatestAttachment")}
                 className="h-full w-full object-cover"
               />
             ) : null}
@@ -550,7 +550,7 @@ export default function AttachmentCapture({
             )}
           </span>
           {attachments.length > 0 && (
-            <span className="absolute -right-[10px] -top-[10px] flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-[#0A84FF] px-1 text-[13px] font-bold text-white">
+            <span className="absolute -end-[10px] -top-[10px] flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-[#0A84FF] px-1 text-[13px] font-bold text-white">
               {attachments.length}
             </span>
           )}

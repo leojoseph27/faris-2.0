@@ -468,10 +468,6 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
     font-size: 13px;
     margin-top: 2px;
   }
-  .selfie-close {
-    width: 38px;
-    height: 38px;
-  }
   .selfie-sheet-inner {
     padding-top: 12px;
   }
@@ -484,10 +480,6 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
   .selfie-subtitle {
     font-size: 12px;
     margin-top: 1px;
-  }
-  .selfie-close {
-    width: 32px;
-    height: 32px;
   }
   .selfie-guide {
     max-height: 240px;
@@ -502,4 +494,9 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
    Scoped to .end-dialog-actions — no other button is affected. */
 .end-dialog-actions .end-dialog-btn.btn-adaptive {
   padding-inline: 8px;
+}
+
+/* Directional icons (e.g. sign-out arrow) mirror in RTL. */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
 }

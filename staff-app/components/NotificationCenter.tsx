@@ -12,6 +12,7 @@
 
 import { Bell, BellOff, CheckCheck, BellRing } from "lucide-react";
 import { useI18n } from "./I18nProvider";
+import type { TKey } from "@/lib/i18n";
 
 export interface StaffNotification {
   id: number;
@@ -25,18 +26,19 @@ export interface StaffNotification {
 
 /** Bell with unread badge; sits in the task-list header. */
 export function BellButton({ unread, onClick }: { unread: number; onClick: () => void }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
-      aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+      aria-label={unread > 0 ? t("a11yNotificationsUnread").replace("{n}", String(unread)) : t("a11yNotifications")}
       onClick={onClick}
-      className="absolute end-0 top-0 flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#E4E6F0] bg-white/90 shadow-sm transition active:scale-95"
+      className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
     >
-      <Bell className="h-[19px] w-[19px] text-charcoal" strokeWidth={2.1} />
+      <Bell className="h-[20px] w-[20px]" strokeWidth={2} />
       {unread > 0 && (
         <span
           data-testid="notif-badge"
-          className="absolute -end-[4px] -top-[4px] flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-[#E23B3B] px-[5px] text-[11px] font-bold text-white"
+          className="absolute end-[3px] top-[3px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E23B3B] px-[4px] text-[11px] font-bold leading-none text-white ring-2 ring-white"
         >
           {unread > 9 ? "9+" : unread}
         </span>
@@ -45,8 +47,18 @@ export function BellButton({ unread, onClick }: { unread: number; onClick: () =>
   );
 }
 
-function timeLabel(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+const TYPE_TITLE: Record<string, TKey> = {
+  task_assigned: "notifTypeAssigned",
+  task_reassigned_removed: "notifTypeRemoved",
+  task_rescheduled: "notifTypeRescheduled",
+  task_time_updated: "notifTypeTimeUpdated",
+  task_details_updated: "notifTypeDetailsUpdated",
+  task_cancelled: "notifTypeCancelled",
+};
+
+function timeLabel(iso: string, lang?: string): string {
+  // Arabic: Arabic month names and ص / م, but Western digits like the rest of the app.
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", {
     day: "numeric",
     month: "short",
     hour: "numeric",
@@ -71,7 +83,7 @@ export function NotificationSheet({
   onMarkAll: () => void;
   onOpenItem: (n: StaffNotification) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!open) return null;
   const hasUnread = items.some((n) => !n.read);
   return (
@@ -79,44 +91,44 @@ export function NotificationSheet({
       className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-gradient-to-b from-[#F7F8FF] to-[#EDF1FF]"
       role="dialog"
       aria-modal="true"
-      aria-label="Notifications"
+      aria-label={t("a11yNotifications")}
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="flex items-center justify-between px-4 pt-4">
+      <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
         <button
           type="button"
           aria-label={t("back")}
           onClick={onClose}
-          className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
+          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
         >
           <span className="text-[20px] font-bold">✕</span>
         </button>
-        <div className="flex items-center gap-[8px]">
-          <BellRing className="h-[20px] w-[20px] text-[#6C5CE7]" strokeWidth={2.1} />
-          <h1 className="text-[19px] font-bold text-charcoal">Notifications</h1>
+        <div className="flex min-w-0 items-center gap-[8px]">
+          <BellRing className="h-[20px] w-[20px] shrink-0 text-[#6C5CE7]" strokeWidth={2.1} />
+          <h1 className="min-w-0 truncate text-[19px] font-bold text-charcoal">{t("a11yNotifications")}</h1>
         </div>
         <button
           type="button"
           onClick={onMarkAll}
           disabled={!hasUnread}
-          className="flex h-[44px] items-center gap-[6px] rounded-full bg-[#ECEEF6] px-[14px] text-[13px] font-semibold text-charcoal transition active:scale-95 disabled:opacity-40"
+          className="flex h-[44px] shrink-0 items-center gap-[6px] rounded-full bg-[#ECEEF6] px-[14px] text-[13px] font-semibold text-charcoal transition active:scale-95 disabled:opacity-40"
         >
           <CheckCheck className="h-[16px] w-[16px]" strokeWidth={2.1} />
-          Mark all read
+          {t("notifMarkAllRead")}
         </button>
       </div>
 
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-4 pb-8">
         {loading && items.length === 0 ? (
-          <p className="mt-10 text-center text-[15px] text-charcoal/50">Loading…</p>
+          <p className="mt-10 text-center text-[15px] text-charcoal/50">{t("notifLoading")}</p>
         ) : items.length === 0 ? (
           <div className="mt-16 flex flex-col items-center gap-3 text-center" data-testid="notifications-empty">
             <span className="flex h-[64px] w-[64px] items-center justify-center rounded-full bg-white shadow-sm">
               <BellOff className="h-[26px] w-[26px] text-charcoal/40" strokeWidth={1.8} />
             </span>
-            <p className="text-[16px] font-bold text-charcoal">No notifications yet</p>
+            <p className="text-[16px] font-bold text-charcoal">{t("notifEmptyTitle")}</p>
             <p className="max-w-[280px] text-[14px] leading-snug text-charcoal/55">
-              Updates about your tasks — new assignments, schedule changes and cancellations — will appear here.
+              {t("notifEmptyBody")}
             </p>
           </div>
         ) : (
@@ -133,11 +145,11 @@ export function NotificationSheet({
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
                       {!n.read && <span className="h-[8px] w-[8px] shrink-0 rounded-full bg-[#6C5CE7]" aria-hidden="true" />}
-                      <span className="text-[15px] font-bold text-charcoal">{n.title}</span>
+                      <span className="text-[15px] font-bold text-charcoal">{TYPE_TITLE[n.type] ? t(TYPE_TITLE[n.type]) : n.title}</span>
                     </span>
-                    <span className="shrink-0 text-[11.5px] font-medium text-charcoal/45">{timeLabel(n.createdAt)}</span>
+                    <bdi className="shrink-0 text-[12px] font-medium text-charcoal/55">{timeLabel(n.createdAt, lang)}</bdi>
                   </span>
-                  <span className="mt-[3px] block text-[14px] leading-snug text-charcoal/70">{n.body}</span>
+                  <span dir="auto" className="mt-[3px] block text-[14px] leading-snug text-charcoal/70">{n.body}</span>
                 </button>
               </li>
             ))}
@@ -153,70 +165,147 @@ export function NotificationSheet({
  * explicit tap (the browser prompt is only requested on that tap; never
  * repeated after a denial — the card then explains the settings route).
  */
-export function PushEnableCard({
-  visible,
-  subscribed,
-  denied,
-  unsupportedNote,
-  onEnable,
+export type NotificationSettingState =
+  | "enabled"
+  | "disabled"
+  | "denied"
+  | "unsupported";
+
+/** Premium switch matching the Staff PWA design language. */
+export function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={onChange}
+      className="group flex h-[44px] w-[62px] shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative block h-[30px] w-[54px] rounded-full transition-colors duration-200 ${
+          checked ? "bg-[#6C5CE7]" : "bg-[#C9CCD6]"
+        }`}
+      >
+        <span
+          className={`absolute top-[3px] h-[24px] w-[24px] rounded-full bg-white shadow-md transition-[inset-inline-start] duration-200 ${
+            checked ? "start-[27px]" : "start-[3px]"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+function stateLabel(state: NotificationSettingState, t: (k: TKey) => string): string {
+  return state === "enabled"
+    ? t("notifStateEnabled")
+    : state === "denied"
+      ? t("notifStateDenied")
+      : state === "unsupported"
+        ? t("notifStateUnsupported")
+        : t("notifStateDisabled");
+}
+
+/**
+ * Notifications settings sheet — the single place notifications are turned
+ * ON or OFF. OFF is the default for everyone: the browser permission is
+ * requested ONLY when the member explicitly moves the toggle to ON, and it
+ * is never requested again automatically (a denial keeps everything OFF
+ * and explains the device-settings route instead).
+ *
+ * Toggling OFF unsubscribes THIS device only (server-side subscription
+ * removed); the member's other devices and the notification history are
+ * untouched, and notifications can be re-enabled at any time.
+ */
+export function NotificationSettingsSheet({
+  open,
+  onClose,
+  state,
   busy,
   error,
-  onDismiss,
+  onEnable,
+  onDisable,
 }: {
-  visible: boolean;
-  subscribed: boolean;
-  denied: boolean;
-  unsupportedNote: string | null;
-  onEnable: () => void;
+  open: boolean;
+  onClose: () => void;
+  state: NotificationSettingState;
   busy: boolean;
   error: string | null;
-  onDismiss: () => void;
+  onEnable: () => void;
+  onDisable: () => void;
 }) {
-  if (!visible || subscribed) return null;
+  const { t } = useI18n();
+  if (!open) return null;
+  const denied = state === "denied";
+  const unsupported = state === "unsupported";
+  const enabled = state === "enabled";
   return (
     <div
-      data-testid="push-enable-card"
-      className="animate-fade-in mx-auto mb-[18px] w-full rounded-[20px] border border-[#D8CFFF] bg-white px-[16px] py-[14px] shadow-[0_8px_22px_rgba(108,92,231,0.10)]"
+      className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-gradient-to-b from-[#F7F8FF] to-[#EDF1FF]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("notifSettingsTitle")}
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="flex items-start gap-[12px]">
-        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-[#F1EEFF]">
-          <BellRing className="h-[20px] w-[20px] text-[#6C5CE7]" strokeWidth={2.1} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold text-charcoal">Never miss a task</p>
-          <p className="mt-[2px] text-[13.5px] leading-snug text-charcoal/60">
-            {denied
-              ? "Notifications are turned off for this site. Re-enable them in your browser or device settings, then reload FARIS."
-              : unsupportedNote ??
-                "Get notified the moment the office assigns, reschedules or cancels one of your tasks — even when FARIS is closed."}
-          </p>
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="mt-[8px] text-[13px] font-semibold text-end-red">
-          {error}
-        </p>
-      )}
-      <div className="mt-[10px] flex items-center gap-[10px]">
-        {!denied && (
-          <button
-            type="button"
-            data-testid="enable-notifications"
-            onClick={onEnable}
-            disabled={busy}
-            className="flex h-[40px] flex-1 items-center justify-center gap-[8px] rounded-full bg-[linear-gradient(180deg,#8A6DFF,#6A4BE6)] text-[14px] font-bold text-white shadow-[0_6px_16px_rgba(106,75,230,0.35)] transition active:scale-[0.98] disabled:opacity-60"
-          >
-            <BellRing className="h-[16px] w-[16px]" strokeWidth={2.2} />
-            Enable Notifications
-          </button>
-        )}
+      <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
         <button
           type="button"
-          onClick={onDismiss}
-          className="h-[40px] rounded-full px-[16px] text-[13px] font-semibold text-charcoal/50"
+          aria-label={t("back")}
+          onClick={onClose}
+          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
         >
-          Not now
+          <span className="text-[20px] font-bold">✕</span>
         </button>
+        <div className="flex min-w-0 items-center gap-[8px]">
+          <BellRing className="h-[20px] w-[20px] shrink-0 text-[#6C5CE7]" strokeWidth={2.1} />
+          <h1 className="min-w-0 truncate text-[19px] font-bold text-charcoal">{t("a11yNotifications")}</h1>
+        </div>
+        <span className="h-[44px] w-[44px]" aria-hidden="true" />
+      </div>
+
+      <div className="mt-4 flex-1 px-5">
+        <div className="rounded-[22px] border border-[#E4E6F0] bg-white px-[18px] py-[16px] shadow-sm">
+          <div className="flex items-center justify-between gap-[12px]">
+            <div className="min-w-0">
+              <p className="text-[16px] font-bold text-charcoal">{t("notifPushTitle")}</p>
+              <p
+                className={`mt-[2px] text-[13px] font-semibold ${
+                  state === "enabled" ? "text-[#1A8F36]" : denied || unsupported ? "text-[#B42318]" : "text-charcoal/50"
+                }`}
+                data-testid="notif-state"
+              >
+                {stateLabel(state, t)}
+              </p>
+            </div>
+            <Toggle
+              checked={enabled}
+              disabled={busy || denied || unsupported}
+              onChange={() => (enabled ? onDisable() : onEnable())}
+            />
+          </div>
+          <p className="mt-[10px] text-[14px] leading-snug text-charcoal/60">
+            {denied
+              ? t("notifBodyDenied")
+              : unsupported
+                ? t("notifBodyUnsupported")
+                : enabled
+                  ? t("notifBodyEnabled")
+                  : t("notifBodyOff")}
+          </p>
+          {busy && (
+            <p className="mt-[8px] flex items-center gap-[8px] text-[13px] font-semibold text-charcoal/50" role="status">
+              <span className="h-[14px] w-[14px] animate-spin rounded-full border-2 border-charcoal/30 border-t-[#6C5CE7]" />
+              {t("notifUpdating")}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-[8px] text-[13px] font-semibold text-end-red">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

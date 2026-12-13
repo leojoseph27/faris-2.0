@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "./I18nProvider";
 
 /**
@@ -24,6 +24,22 @@ export default function ChangePinSheet({
   const [step, setStep] = useState<0 | 1 | 2>(0); // which pad is active
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Keep the sheet above the on-screen keyboard (Chrome/Android overlay the
+  // layout viewport; iOS never resizes it): lift by what the keyboard covers.
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => setKb(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    sync();
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+    };
+  }, []);
 
   const submit = async () => {
     if (next !== confirm) {
@@ -76,15 +92,16 @@ export default function ChangePinSheet({
 
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-[70] flex items-end bg-black/60"
+      className="animate-fade-in fixed inset-x-0 top-0 z-[70] flex items-end bg-black/60"
+      style={{ bottom: kb }}
       role="dialog"
       aria-modal="true"
       aria-label={t("changePinTitle")}
       onClick={busy ? undefined : onClose}
     >
       <div
-        className="animate-slide-up w-full rounded-t-[32px] bg-white px-6 pb-8 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
-        style={{ paddingBottom: "calc(28px + env(safe-area-inset-bottom))" }}
+        className="animate-slide-up max-h-full w-full overflow-y-auto rounded-t-[32px] bg-white px-6 pb-8 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
+        style={{ paddingBottom: kb > 0 ? "20px" : "calc(28px + env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
         <span className="mx-auto block h-[5px] w-[64px] rounded-full bg-[#C9CCD6]" aria-hidden="true" />
@@ -94,6 +111,9 @@ export default function ChangePinSheet({
           type="password"
           inputMode="numeric"
           autoComplete="off"
+          autoFocus
+          maxLength={4}
+          placeholder="••••"
           aria-label={labels[step]}
           value={values[step]}
           onChange={(e) => setAt(e.target.value)}

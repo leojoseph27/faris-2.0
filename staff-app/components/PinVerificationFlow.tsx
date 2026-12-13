@@ -87,14 +87,15 @@ function PinPad({
         }}
         className="sr-only"
       />
-      <div className="grid w-full max-w-[300px] grid-cols-3 gap-[10px]">
+      {/* Keypads keep 1-2-3 left-to-right in every language (phone convention). */}
+      <div dir="ltr" className="grid w-full max-w-[300px] grid-cols-3 gap-[10px]">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
           <button
             key={d}
             type="button"
             onClick={() => press(d)}
             disabled={busy}
-            className="h-[62px] rounded-[18px] bg-white text-[24px] font-bold text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
+            className="h-[clamp(52px,8dvh,62px)] rounded-[18px] bg-white text-[24px] font-bold text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
           >
             {d}
           </button>
@@ -104,16 +105,16 @@ function PinPad({
           type="button"
           onClick={() => press("0")}
           disabled={busy}
-          className="h-[62px] rounded-[18px] bg-white text-[24px] font-bold text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
+          className="h-[clamp(52px,8dvh,62px)] rounded-[18px] bg-white text-[24px] font-bold text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
         >
           0
         </button>
         <button
           type="button"
-          aria-label="Delete"
+          aria-label={t("a11yDeleteDigit")}
           onClick={back}
           disabled={busy}
-          className="flex h-[62px] items-center justify-center rounded-[18px] bg-white text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
+          className="flex h-[clamp(52px,8dvh,62px)] items-center justify-center rounded-[18px] bg-white text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
         >
           <Delete className="h-[22px] w-[22px]" strokeWidth={2} />
         </button>
@@ -173,12 +174,12 @@ function PinSetPad({
 function StepIndicator({ active }: { active: 1 | 2 }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center justify-center gap-2 text-[13px] font-bold" aria-hidden="true">
-      <span className={`rounded-full px-3 py-1 ${active === 1 ? "bg-[#6C5CE7] text-white" : "bg-white/70 text-charcoal/50"}`}>
+    <div className="flex items-center justify-center gap-1.5 text-[13px] font-bold" aria-hidden="true">
+      <span className={`rounded-full px-2.5 py-1 ${active === 1 ? "bg-[#6C5CE7] text-white" : "bg-white/70 text-charcoal/50"}`}>
         {t("faceStepTitle")}
       </span>
-      <span className="text-charcoal/40">→</span>
-      <span className={`rounded-full px-3 py-1 ${active === 2 ? "bg-[#6C5CE7] text-white" : "bg-white/70 text-charcoal/50"}`}>
+      <span className="rtl-flip text-charcoal/40">→</span>
+      <span className={`rounded-full px-2.5 py-1 ${active === 2 ? "bg-[#6C5CE7] text-white" : "bg-white/70 text-charcoal/50"}`}>
         {t("pinStepTitle")}
       </span>
     </div>
@@ -342,7 +343,7 @@ export default function PinVerificationFlow({
     return (
       <>
         <div
-          className="animate-fade-in fixed inset-x-0 top-0 z-[75] flex justify-center pt-[max(10px,env(safe-area-inset-top))]"
+          className="animate-fade-in pointer-events-none fixed inset-x-0 top-0 z-[75] flex justify-center pt-[max(10px,env(safe-area-inset-top))]"
           aria-hidden="true"
         >
           <StepIndicator active={1} />
@@ -404,12 +405,12 @@ export default function PinVerificationFlow({
         <span className="h-[44px] w-[44px]" aria-hidden="true" />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center px-6 pt-8">
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pt-[clamp(8px,3.5dvh,32px)]">
         {(phase === "pin" || phase === "enrollSet" || phase === "resetSet") && (
           <>
             {identified && phase === "pin" && (
               <>
-                <h1 className="max-w-[90vw] text-center text-[26px] font-bold text-charcoal">
+                <h1 className="max-w-[90vw] text-center text-[clamp(21px,6.4vw,26px)] font-bold leading-tight text-charcoal [text-wrap:balance]">
                   <span className="anywhere">{identified.name}</span>
                 </h1>
                 <p className="mt-2 text-center text-[15px] text-charcoal/60">
@@ -423,7 +424,7 @@ export default function PinVerificationFlow({
             {phase === "resetSet" && (
               <p className="text-center text-[17px] font-bold text-charcoal">{t("pinNewEnter")}</p>
             )}
-            <div className="mt-8 w-full">
+            <div className="mt-[clamp(12px,3.5dvh,32px)] w-full">
               {phase === "pin" && <PinPad busy={busy} onSubmit={submitPin} />}
               {phase === "enrollSet" && <PinSetPad busy={busy} title={t("pinCreateTitle")} onSet={submitEnroll} />}
               {phase === "resetSet" && <PinSetPad busy={busy} title={t("pinNewEnter")} onSet={submitReset} />}
@@ -441,7 +442,7 @@ export default function PinVerificationFlow({
                   setNotice(null);
                   setPhase("resetFace");
                 }}
-                className="mt-auto mb-8 text-[15px] font-semibold text-[#6C5CE7] underline-offset-4 hover:underline"
+                className="mb-6 mt-auto inline-flex min-h-[44px] items-center px-4 text-[15px] font-semibold text-[#6C5CE7] underline-offset-4 hover:underline"
               >
                 {t("pinForgot")}
               </button>

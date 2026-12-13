@@ -92,6 +92,7 @@ export default function EndDialog({
       className="animate-fade-in fixed inset-0 z-[65] flex items-center justify-center bg-black/60"
       role="dialog"
       aria-modal="true"
+      aria-label={t("endConfirmTitle")}
       onClick={ending ? undefined : onClose}
     >
       <div
@@ -104,7 +105,7 @@ export default function EndDialog({
           aria-label={t("close")}
           onClick={onClose}
           disabled={ending}
-          className="absolute end-[16px] top-[16px] flex h-[36px] w-[36px] items-center justify-center rounded-full text-[#8E8E93] transition active:scale-95 disabled:opacity-40"
+          className="absolute end-[10px] top-[10px] flex h-[44px] w-[44px] items-center justify-center rounded-full text-[#8E8E93] transition active:scale-95 disabled:opacity-40"
         >
           <X className="h-[24px] w-[24px]" strokeWidth={2.2} />
         </button>

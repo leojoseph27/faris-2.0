@@ -24,7 +24,8 @@ export default function LanguageSheet({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="animate-slide-up h-[60dvh] w-full flex flex-col rounded-t-[32px] bg-white px-5 pb-7 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
+        className="animate-slide-up flex max-h-[88dvh] min-h-[min(60dvh,420px)] w-full flex-col rounded-t-[32px] bg-white px-5 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
+        style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag indicator */}
@@ -39,7 +40,7 @@ export default function LanguageSheet({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Options */}
-        <div className="mt-[16px] flex flex-col gap-[10px] overflow-y-auto">
+        <div className="mt-[14px] flex min-h-0 flex-1 flex-col gap-[8px] overflow-y-auto overscroll-contain">
           {LANGS.map((l) => {
             const selected = picked === l.code;
             return (
@@ -48,7 +49,7 @@ export default function LanguageSheet({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => setPicked(l.code)}
                 aria-pressed={selected}
-                className={`flex min-h-[62px] w-full items-center justify-between rounded-full px-[22px] py-[8px] text-start transition ${
+                className={`flex min-h-[56px] w-full shrink-0 items-center justify-between rounded-full px-[22px] py-[6px] text-start transition ${
                   selected ? "bg-[#DFF7E4]" : "bg-[#F1F2F6]"
                 }`}
               >
@@ -85,7 +86,7 @@ export default function LanguageSheet({ onClose }: { onClose: () => void }) {
             setLang(picked);
             onClose();
           }}
-          className="btn-adaptive mt-auto flex min-h-[62px] w-full rounded-full bg-[#008A18] text-[21px] font-bold text-white shadow-[0_10px_26px_rgba(0,138,24,0.30)] transition active:scale-[0.98]"
+          className="btn-adaptive mt-[14px] flex min-h-[56px] shrink-0 w-full rounded-full bg-[#008A18] text-[21px] font-bold text-white shadow-[0_10px_26px_rgba(0,138,24,0.30)] transition active:scale-[0.98]"
         >
           {t("apply")}
         </button>
