@@ -149,16 +149,22 @@ self.addEventListener("push", (event) => {
   const title = payload?.title || "FARIS";
   const body = payload?.body || "You have a new update in FARIS.";
   const ticketId = payload?.ticketId ?? null;
-  const url = payload?.url || (ticketId ? `/staff?ticket=${ticketId}` : "/staff");
+  // Only same-site paths are ever opened from a notification tap.
+  const rawUrl = payload?.url || (ticketId ? `/staff?ticket=${ticketId}` : "/staff");
+  const url = typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//") ? rawUrl : "/staff";
   const tag = payload?.ticketId ? `faris-task-${payload.ticketId}` : "faris";
 
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      // Android draws the badge as a white silhouette: it must be a
+      // transparent monochrome PNG, a coloured icon renders as a blob.
+      badge: "/badge-72.png",
       tag,
-      renotify: false,
+      // A repeat push for the same task (e.g. rescheduled) must alert again
+      // instead of silently replacing the earlier notification.
+      renotify: true,
       timestamp: payload?.ts || Date.now(),
       data: { url, ticketId },
       // Keep FARIS styling: dark navy banner, light text.
@@ -186,6 +192,37 @@ self.addEventListener("notificationclick", (event) => {
       // before showing anything, and shows the task's CURRENT state —
       // cancelled or reassigned tasks render their real status.
       return self.clients.openWindow(url);
+    })(),
+  );
+});
+
+/**
+ * The browser rotated or invalidated this device's subscription (push
+ * service expiry, permission toggled, data cleared). Re-subscribe with the
+ * current VAPID key and re-register with the server using the existing
+ * session cookie. A signed-out device simply gets a 401 and stays off — it
+ * is never re-linked to anyone. Without this the device silently stops
+ * receiving alerts until the member re-opens the settings.
+ */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const res = await fetch("/api/staff/push/vapid", { cache: "no-store" });
+        if (!res.ok) return;
+        const { publicKey } = await res.json();
+        const padding = "=".repeat((4 - (publicKey.length % 4)) % 4);
+        const raw = atob((publicKey + padding).replace(/-/g, "+").replace(/_/g, "/"));
+        const key = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+        const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        await fetch("/api/staff/push/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: sub.toJSON() }),
+        });
+      } catch {
+        // Retried the next time the member opens FARIS (isSubscribed()).
+      }
     })(),
   );
 });

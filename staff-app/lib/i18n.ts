@@ -252,6 +252,14 @@ export type TKey =
   | "notifBodyOff"
   | "notifUpdating"
   | "notifEnableFailed"
+  | "notifErrWorker"
+  | "notifErrSubscribe"
+  | "notifErrServer"
+  | "notifErrSession"
+  | "notifErrDismissed"
+  | "notifBodyGrantedOff"
+  | "notifBodyDeniedIos"
+  | "notifBodyDeniedAndroid"
   | "notifPushUnavailable"
   | "a11yDeleteDigit"
   | "a11yCapturedSelfie"
@@ -309,6 +317,14 @@ type Dict = Record<TKey, string>;
 type PartialDict = Partial<Dict>;
 
 const en: Dict = {
+  notifErrWorker: "FARIS is still getting ready on this device. Wait a few seconds and try again.",
+  notifErrSubscribe: "This device could not register with the push service. Check your connection and try again.",
+  notifErrServer: "Your device was allowed but FARIS could not save it. Try again in a moment.",
+  notifErrSession: "Your session has expired. Sign in again, then turn notifications on.",
+  notifErrDismissed: "Permission was not given, so notifications stay off.",
+  notifBodyGrantedOff: "Notifications are allowed on this device but not turned on yet. Switch on to finish setting up.",
+  notifBodyDeniedIos: "Notifications are blocked. Open iPhone Settings → Notifications → FARIS and allow notifications, then reopen FARIS from the Home Screen.",
+  notifBodyDeniedAndroid: "Notifications are blocked. Long-press the FARIS icon → App info → Notifications and allow them, then reopen FARIS.",
   faceUncertain: "Couldn't confirm who this is. Look straight at the camera in good light and try again.",
   faceIssueTooFar: "Move a little closer to the camera.",
   faceIssueTooClose: "Move back a little from the camera.",
@@ -585,6 +601,14 @@ const en: Dict = {
 };
 
 const ml: PartialDict = {
+  notifErrWorker: "FARIS ഈ ഉപകരണത്തിൽ ഇപ്പോഴും തയ്യാറാകുകയാണ്. കുറച്ച് സെക്കൻഡ് കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
+  notifErrSubscribe: "ഈ ഉപകരണത്തെ പുഷ് സേവനത്തിൽ രജിസ്റ്റർ ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+  notifErrServer: "ഉപകരണത്തിന് അനുമതി ലഭിച്ചെങ്കിലും FARIS-ന് അത് സേവ് ചെയ്യാനായില്ല. അൽപ്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
+  notifErrSession: "നിങ്ങളുടെ സെഷൻ കാലഹരണപ്പെട്ടു. വീണ്ടും സൈൻ ഇൻ ചെയ്ത് അറിയിപ്പുകൾ ഓണാക്കുക.",
+  notifErrDismissed: "അനുമതി നൽകിയില്ല, അതിനാൽ അറിയിപ്പുകൾ ഓഫായി തുടരും.",
+  notifBodyGrantedOff: "ഈ ഉപകരണത്തിൽ അറിയിപ്പുകൾ അനുവദിച്ചിട്ടുണ്ടെങ്കിലും ഇതുവരെ ഓണാക്കിയിട്ടില്ല. സജ്ജീകരണം പൂർത്തിയാക്കാൻ ഓൺ ചെയ്യുക.",
+  notifBodyDeniedIos: "അറിയിപ്പുകൾ തടഞ്ഞിരിക്കുന്നു. iPhone ക്രമീകരണങ്ങൾ → അറിയിപ്പുകൾ → FARIS തുറന്ന് അനുവദിക്കുക, തുടർന്ന് ഹോം സ്ക്രീനിൽ നിന്ന് FARIS വീണ്ടും തുറക്കുക.",
+  notifBodyDeniedAndroid: "അറിയിപ്പുകൾ തടഞ്ഞിരിക്കുന്നു. FARIS ഐക്കണിൽ ദീർഘനേരം അമർത്തി → ആപ്പ് വിവരങ്ങൾ → അറിയിപ്പുകൾ എന്നതിൽ അനുവദിക്കുക, തുടർന്ന് FARIS വീണ്ടും തുറക്കുക.",
   verifyingLabel: "നിങ്ങളുടെ ഐഡന്റിറ്റി പരിശോധിക്കുന്നു…",
   faceUncertain: "ആരാണെന്ന് ഉറപ്പിക്കാനായില്ല. നല്ല വെളിച്ചത്തിൽ ക്യാമറയിലേക്ക് നേരെ നോക്കി വീണ്ടും ശ്രമിക്കുക.",
   faceIssueTooFar: "ക്യാമറയോട് അൽപ്പം അടുത്തേക്ക് വരിക.",
@@ -848,6 +872,14 @@ const ml: PartialDict = {
 };
 
 const hi: PartialDict = {
+  notifErrWorker: "FARIS इस डिवाइस पर अभी तैयार हो रहा है। कुछ सेकंड रुककर फिर कोशिश करें।",
+  notifErrSubscribe: "यह डिवाइस पुश सेवा में पंजीकृत नहीं हो सका। कनेक्शन जाँचें और फिर कोशिश करें।",
+  notifErrServer: "डिवाइस को अनुमति मिली, लेकिन FARIS उसे सहेज नहीं सका। थोड़ी देर बाद फिर कोशिश करें।",
+  notifErrSession: "आपका सत्र समाप्त हो गया है। फिर से साइन इन करें, फिर सूचनाएँ चालू करें।",
+  notifErrDismissed: "अनुमति नहीं दी गई, इसलिए सूचनाएँ बंद रहेंगी।",
+  notifBodyGrantedOff: "इस डिवाइस पर सूचनाओं की अनुमति है लेकिन अभी चालू नहीं हैं। सेटअप पूरा करने के लिए चालू करें।",
+  notifBodyDeniedIos: "सूचनाएँ अवरुद्ध हैं। iPhone सेटिंग्स → सूचनाएँ → FARIS खोलकर अनुमति दें, फिर होम स्क्रीन से FARIS दोबारा खोलें।",
+  notifBodyDeniedAndroid: "सूचनाएँ अवरुद्ध हैं। FARIS आइकन को देर तक दबाएँ → ऐप जानकारी → सूचनाएँ में अनुमति दें, फिर FARIS दोबारा खोलें।",
   verifyingLabel: "आपकी पहचान की जाँच हो रही है…",
   faceUncertain: "पहचान की पुष्टि नहीं हो सकी। अच्छी रोशनी में सीधे कैमरे की ओर देखें और फिर कोशिश करें।",
   faceIssueTooFar: "कैमरे के थोड़ा करीब आएँ।",
@@ -1111,6 +1143,14 @@ const hi: PartialDict = {
 };
 
 const ta: PartialDict = {
+  notifErrWorker: "FARIS இந்தச் சாதனத்தில் இன்னும் தயாராகிக் கொண்டிருக்கிறது. சில விநாடிகள் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
+  notifErrSubscribe: "இந்தச் சாதனத்தை புஷ் சேவையில் பதிவு செய்ய முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+  notifErrServer: "சாதனத்துக்கு அனுமதி கிடைத்தது, ஆனால் FARIS அதைச் சேமிக்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.",
+  notifErrSession: "உங்கள் அமர்வு காலாவதியானது. மீண்டும் உள்நுழைந்து அறிவிப்புகளை இயக்கவும்.",
+  notifErrDismissed: "அனுமதி வழங்கப்படவில்லை, எனவே அறிவிப்புகள் அணைந்தே இருக்கும்.",
+  notifBodyGrantedOff: "இந்தச் சாதனத்தில் அறிவிப்புகளுக்கு அனுமதி உள்ளது, ஆனால் இன்னும் இயக்கப்படவில்லை. அமைப்பை முடிக்க இயக்கவும்.",
+  notifBodyDeniedIos: "அறிவிப்புகள் தடுக்கப்பட்டுள்ளன. iPhone அமைப்புகள் → அறிவிப்புகள் → FARIS என்பதைத் திறந்து அனுமதியுங்கள், பிறகு முகப்புத் திரையிலிருந்து FARIS ஐ மீண்டும் திறக்கவும்.",
+  notifBodyDeniedAndroid: "அறிவிப்புகள் தடுக்கப்பட்டுள்ளன. FARIS ஐகானை நீண்ட நேரம் அழுத்தி → பயன்பாட்டுத் தகவல் → அறிவிப்புகள் என்பதில் அனுமதித்து, பிறகு FARIS ஐ மீண்டும் திறக்கவும்.",
   verifyingLabel: "உங்கள் அடையாளம் சரிபார்க்கப்படுகிறது…",
   faceUncertain: "யார் என்பதை உறுதிசெய்ய முடியவில்லை. நல்ல வெளிச்சத்தில் கேமராவை நேராகப் பார்த்து மீண்டும் முயற்சிக்கவும்.",
   faceIssueTooFar: "கேமராவுக்குச் சற்று அருகில் வாருங்கள்.",
@@ -1374,6 +1414,14 @@ const ta: PartialDict = {
 };
 
 const ar: PartialDict = {
+  notifErrWorker: "لا يزال التطبيق يُجهَّز على هذا الجهاز. انتظر بضع ثوانٍ وحاول مرة أخرى.",
+  notifErrSubscribe: "تعذّر تسجيل هذا الجهاز لدى خدمة الإشعارات. تحقق من الاتصال وحاول مرة أخرى.",
+  notifErrServer: "تم السماح للجهاز لكن تعذّر على FARIS حفظه. حاول مرة أخرى بعد قليل.",
+  notifErrSession: "انتهت جلستك. سجّل الدخول مرة أخرى ثم فعّل الإشعارات.",
+  notifErrDismissed: "لم يتم منح الإذن، لذلك تبقى الإشعارات متوقفة.",
+  notifBodyGrantedOff: "الإشعارات مسموحة على هذا الجهاز لكنها غير مفعّلة بعد. شغّل المفتاح لإكمال الإعداد.",
+  notifBodyDeniedIos: "الإشعارات محظورة. افتح إعدادات الآيفون ← الإشعارات ← FARIS واسمح بالإشعارات، ثم أعد فتح FARIS من الشاشة الرئيسية.",
+  notifBodyDeniedAndroid: "الإشعارات محظورة. اضغط مطولًا على أيقونة FARIS ← معلومات التطبيق ← الإشعارات واسمح بها، ثم أعد فتح FARIS.",
   verifyingLabel: "جارٍ التحقق من هويتك…",
   faceUncertain: "لم نتمكن من التأكد من هويتك. انظر مباشرة إلى الكاميرا في إضاءة جيدة وحاول مرة أخرى.",
   faceIssueTooFar: "اقترب قليلًا من الكاميرا.",
@@ -1643,6 +1691,14 @@ const ar: PartialDict = {
 };
 
 const te: PartialDict = {
+  notifErrWorker: "FARIS ఈ పరికరంలో ఇంకా సిద్ధమవుతోంది. కొన్ని సెకన్లు వేచి చూసి మళ్లీ ప్రయత్నించండి.",
+  notifErrSubscribe: "ఈ పరికరాన్ని పుష్ సేవలో నమోదు చేయలేకపోయాము. కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
+  notifErrServer: "పరికరానికి అనుమతి లభించింది, కానీ FARIS దాన్ని సేవ్ చేయలేకపోయింది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+  notifErrSession: "మీ సెషన్ ముగిసింది. మళ్లీ సైన్ ఇన్ చేసి నోటిఫికేషన్లను ఆన్ చేయండి.",
+  notifErrDismissed: "అనుమతి ఇవ్వలేదు, కాబట్టి నోటిఫికేషన్లు ఆఫ్‌లోనే ఉంటాయి.",
+  notifBodyGrantedOff: "ఈ పరికరంలో నోటిఫికేషన్లకు అనుమతి ఉంది కానీ ఇంకా ఆన్ చేయలేదు. సెటప్ పూర్తి చేయడానికి ఆన్ చేయండి.",
+  notifBodyDeniedIos: "నోటిఫికేషన్లు బ్లాక్ చేయబడ్డాయి. iPhone సెట్టింగ్స్ → నోటిఫికేషన్లు → FARIS తెరిచి అనుమతించండి, ఆపై హోమ్ స్క్రీన్ నుండి FARIS ను మళ్లీ తెరవండి.",
+  notifBodyDeniedAndroid: "నోటిఫికేషన్లు బ్లాక్ చేయబడ్డాయి. FARIS ఐకాన్‌ను ఎక్కువసేపు నొక్కి → యాప్ సమాచారం → నోటిఫికేషన్లలో అనుమతించి, ఆపై FARIS ను మళ్లీ తెరవండి.",
   verifyingLabel: "మీ గుర్తింపును ధృవీకరిస్తున్నాము…",
   faceUncertain: "ఎవరో నిర్ధారించలేకపోయాము. మంచి వెలుతురులో కెమెరా వైపు నేరుగా చూసి మళ్లీ ప్రయత్నించండి.",
   faceIssueTooFar: "కెమెరాకు కొంచెం దగ్గరగా రండి.",

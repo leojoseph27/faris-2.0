@@ -42,7 +42,7 @@ import TaskListScreen, {
 import { useConnectionMonitor } from "@/lib/useConnectionMonitor";
 import { useI18n } from "@/components/I18nProvider";
 import { BellButton, NotificationSheet, NotificationSettingsSheet, type NotificationSettingState, type StaffNotification } from "@/components/NotificationCenter";
-import { pushSupported, notificationPermission, isSubscribed, subscribeToPush, unsubscribeFromPush } from "@/lib/pushClient";
+import { pushSupported, notificationPermission, isSubscribed, subscribeToPush, unsubscribeFromPush, prepareSubscribe } from "@/lib/pushClient";
 import FitText from "@/components/FitText";
 import { fmtHMS } from "@/components/AttachmentReview";
 import type { Attachment } from "@/lib/types";
@@ -544,10 +544,30 @@ export default function LaborPage({
     if (result.ok) {
       setPushSubscribed(true);
       setPushTick((n) => n + 1);
-    } else if (result.reason === "error") {
-      setPushError(t("notifEnableFailed"));
-    } else if (result.reason === "not-configured") {
-      setPushError(t("notifPushUnavailable"));
+    } else {
+      // Always show the REAL outcome; never leave a silent "off".
+      setPushSubscribed(false);
+      setPushTick((n) => n + 1);
+      const reason = result.reason;
+      setPushError(
+        reason === "denied"
+          ? null // the sheet switches to the denied state with its instructions
+          : reason === "dismissed"
+            ? t("notifErrDismissed")
+            : reason === "not-configured"
+              ? t("notifPushUnavailable")
+              : reason === "no-worker"
+                ? t("notifErrWorker")
+                : reason === "subscribe-failed"
+                  ? t("notifErrSubscribe")
+                  : reason === "unauthorised"
+                    ? t("notifErrSession")
+                    : reason === "server"
+                      ? t("notifErrServer")
+                      : reason === "unsupported"
+                        ? t("notifStateUnsupported")
+                        : t("notifEnableFailed"),
+      );
     }
   };
 
@@ -1531,6 +1551,9 @@ export default function LaborPage({
                 onClick={() => {
                   setPushError(null);
                   setPushSettingsOpen(true);
+                  // Warm the VAPID key + service worker (no prompt, no
+                  // subscription) so the toggle tap can subscribe at once.
+                  void prepareSubscribe();
                 }}
                 className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
               >
@@ -2117,6 +2140,8 @@ export default function LaborPage({
           open={pushSettingsOpen}
           onClose={() => setPushSettingsOpen(false)}
           state={pushState}
+          grantedOff={pushState === "disabled" && notificationPermission() === "granted"}
+          platform={isIOS ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "other"}
           busy={pushBusy}
           error={pushError}
           onEnable={() => void enablePush()}

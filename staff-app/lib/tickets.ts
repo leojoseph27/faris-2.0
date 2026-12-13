@@ -44,6 +44,16 @@ async function queueTicketNotifications(
   notifications: Array<{ userIds: number[]; type: PushNotificationType; title: string; body: string; eventId: number }>,
   ticketId: number,
 ): Promise<void> {
+  // A failed statement aborts the whole Postgres transaction, so merely
+  // catching the JS error would still roll back the admin action. Run the
+  // recording inside a savepoint and roll back to it on failure.
+  let savepoint = false;
+  try {
+    await c.query("SAVEPOINT faris_notifications");
+    savepoint = true;
+  } catch {
+    // Not inside a transaction block: nothing to protect.
+  }
   try {
     for (const n of notifications) {
       await recordNotification(c, {
@@ -55,9 +65,14 @@ async function queueTicketNotifications(
         dedupeKey: `event-${n.eventId}-${n.type}-${n.userIds.join(".")}`,
       });
     }
+    if (savepoint) await c.query("RELEASE SAVEPOINT faris_notifications");
   } catch {
     // Notification recording must never break the admin action; the ticket
     // change has already been applied at this point in the transaction.
+    if (savepoint) {
+      await c.query("ROLLBACK TO SAVEPOINT faris_notifications").catch(() => undefined);
+      await c.query("RELEASE SAVEPOINT faris_notifications").catch(() => undefined);
+    }
   }
 }
 

@@ -223,6 +223,8 @@ export function NotificationSettingsSheet({
   open,
   onClose,
   state,
+  grantedOff,
+  platform,
   busy,
   error,
   onEnable,
@@ -235,6 +237,10 @@ export function NotificationSettingsSheet({
   error: string | null;
   onEnable: () => void;
   onDisable: () => void;
+  /** Permission is granted but this device is not subscribed yet. */
+  grantedOff?: boolean;
+  /** Decides which device-settings route the denied state explains. */
+  platform?: "ios" | "android" | "other";
 }) {
   const { t } = useI18n();
   if (!open) return null;
@@ -287,12 +293,18 @@ export function NotificationSettingsSheet({
           </div>
           <p className="mt-[10px] text-[14px] leading-snug text-charcoal/60">
             {denied
-              ? t("notifBodyDenied")
+              ? platform === "ios"
+                ? t("notifBodyDeniedIos")
+                : platform === "android"
+                  ? t("notifBodyDeniedAndroid")
+                  : t("notifBodyDenied")
               : unsupported
                 ? t("notifBodyUnsupported")
                 : enabled
                   ? t("notifBodyEnabled")
-                  : t("notifBodyOff")}
+                  : grantedOff
+                    ? t("notifBodyGrantedOff")
+                    : t("notifBodyOff")}
           </p>
           {busy && (
             <p className="mt-[8px] flex items-center gap-[8px] text-[13px] font-semibold text-charcoal/50" role="status">
