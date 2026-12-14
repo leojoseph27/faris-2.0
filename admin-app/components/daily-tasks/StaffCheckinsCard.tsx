@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { UserCheck } from "lucide-react";
-import { Card, DataTable, Initials, Notice, Spinner, type Column } from "@/components/super/SuperUI";
+import { MapPin, UserCheck, UserRound, ZoomIn } from "lucide-react";
+import { Card, DataTable, Notice, Spinner, type Column } from "@/components/super/SuperUI";
 import {
   CHECKIN_KEY,
   dayLabel,
@@ -11,17 +11,9 @@ import {
   kuwaitClock,
   kuwaitDay,
   type CheckinRecord,
-  type CheckinStatus,
   type StaffCheckin,
 } from "@/lib/tickets";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
-
-type BadgeTone = "neutral" | "success" | "error" | "info" | "warning";
-const TONE: Record<CheckinStatus, BadgeTone> = {
-  checked_in: "success",
-  signed_out: "neutral",
-  not_checked_in: "warning",
-};
 
 type Address = { pending: boolean; text: string | null };
 
@@ -34,10 +26,13 @@ interface Row {
   record: CheckinRecord | null;
   /** The member's newest record: keeps the member-level cells (tasks) and test ids. */
   latest: boolean;
+  /** Position in the table, from 1. */
+  n: number;
 }
 
-function statusOf(row: Row): CheckinStatus {
-  return row.record ? (row.record.signedOutAt ? "signed_out" : "checked_in") : "not_checked_in";
+/** A check-in still open (never given an exit time) whose session has run out has no known exit. */
+function exitUnknown(record: CheckinRecord): boolean {
+  return !record.signedOutAt && new Date(record.expiresAt).getTime() <= Date.now();
 }
 
 /**
@@ -45,7 +40,8 @@ function statusOf(row: Row): CheckinStatus {
  * returns the latest check-in still works: that one record is shown.
  */
 function toRows(staff: StaffCheckin[]): Row[] {
-  return staff.flatMap((member): Row[] => {
+  return staff
+    .flatMap((member): Omit<Row, "n">[] => {
     const records: CheckinRecord[] =
       member.checkins ??
       (member.checkin
@@ -53,7 +49,8 @@ function toRows(staff: StaffCheckin[]): Row[] {
         : []);
     if (records.length === 0) return [{ key: `u${member.userId}`, member, record: null, latest: true }];
     return records.map((record, i) => ({ key: `c${record.id}`, member, record, latest: i === 0 }));
-  });
+  })
+    .map((row, i) => ({ ...row, n: i + 1 }));
 }
 
 /** Why a session that was not signed out by the member itself ended. */
@@ -123,75 +120,101 @@ export default function StaffCheckinsCard({
     };
   }, [staff]);
 
-  const checkedIn = staff.filter((s) => s.status === "checked_in").length;
+  const recordCount = rows.filter((r) => r.record).length;
+  const notCheckedIn = rows.length - recordCount;
+  const subtitle =
+    (recordCount === 0
+      ? t("checkins.recordsNone", { day: dayText })
+      : recordCount === 1
+        ? t("checkins.recordsOne", { day: dayText })
+        : t("checkins.recordsMany", { day: dayText, count: recordCount })) +
+    (notCheckedIn > 0 ? t("checkins.recordsNotIn", { count: notCheckedIn }) : "");
 
   const columns: Column<Row>[] = [
     {
-      key: "name",
-      header: t("common.staffMember"),
-      width: "minmax(190px, 1.6fr)",
-      render: ({ member: s }) => (
-        <span className="flex items-center gap-[12px]">
-          <Initials name={s.name} />
-          <span className="min-w-0">
-            <span className="block truncate font-bold text-charcoal">{s.name}</span>
-            {showDepartment && s.departmentName && (
-              <span className="block truncate text-[13px] text-charcoal/55">{s.departmentName}</span>
-            )}
-          </span>
+      key: "n",
+      header: t("checkins.numberHeader"),
+      width: "40px",
+      render: ({ n }) => (
+        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#ECEEF6] text-[12.5px] font-bold tabular-nums text-charcoal/70">
+          {n}
         </span>
       ),
     },
     {
-      key: "status",
-      header: t("common.status"),
-      width: "150px",
-      render: (row) => {
-        const status = statusOf(row);
-        return (
-          <span
-            data-testid={`checkin-status-${rowId(row)}`}
-            data-status={status}
-            className={`inline-flex items-center gap-[6px] rounded-full px-[11px] py-[4px] text-[13px] font-semibold ${
-              status === "checked_in"
-                ? "bg-[#DDF5E5] text-[#15803D]"
-                : status === "signed_out"
-                  ? "bg-[#EEF0F6] text-charcoal/70"
-                  : "bg-[#FDEBC8] text-[#B45309]"
-            }`}
-          >
-            {t(CHECKIN_KEY[status])}
-          </span>
-        );
-      },
+      key: "name",
+      header: t("checkins.colStaffMember"),
+      width: "minmax(150px, 1.3fr)",
+      render: ({ member: s }) => (
+        <span className="block min-w-0">
+          <span dir="auto" className="block truncate text-start text-[15px] font-bold text-[#14182E]">{s.name}</span>
+          {showDepartment && s.departmentName && (
+            <span className="block truncate text-[13px] text-charcoal/55">{s.departmentName}</span>
+          )}
+        </span>
+      ),
     },
     {
       key: "evidence",
       header: t("checkins.evidenceHeader"),
-      width: "110px",
-      render: (row) => <IdCaptureButton row={row} />,
+      width: "104px",
+      render: (row) => <IdCaptureThumb row={row} />,
     },
     {
       key: "in",
-      header: t("statuses.checkedIn"),
-      width: "150px",
-      render: ({ record }) => (record ? kuwaitClock(record.checkedInAt) : "—"),
+      header: t("checkins.colCheckIn"),
+      width: "96px",
+      render: ({ record }) => (record ? <span className="font-medium tabular-nums">{kuwaitClock(record.checkedInAt)}</span> : "—"),
     },
     {
       key: "out",
-      header: t("statuses.signedOut"),
-      width: "170px",
-      render: ({ record }) =>
-        record?.signedOutAt ? (
+      header: t("checkins.colCheckOut"),
+      width: "136px",
+      // Only a recorded exit is shown; a check-in that is still open has none, and none is made up.
+      render: ({ record }) => {
+        if (!record?.signedOutAt) return <span className="text-charcoal/40">—</span>;
+        return (
           <>
-            {kuwaitClock(record.signedOutAt)}
+            <span className="font-medium tabular-nums">{kuwaitClock(record.signedOutAt)}</span>
             {REASON_KEY[record.signoutReason ?? ""] && (
               <span className="block text-[12px] text-charcoal/50">{t(REASON_KEY[record.signoutReason ?? ""])}</span>
             )}
           </>
-        ) : (
-          "—"
-        ),
+        );
+      },
+    },
+    {
+      key: "status",
+      header: t("common.status"),
+      width: "132px",
+      render: (row) => {
+        const base = "inline-flex items-center gap-[7px] whitespace-nowrap rounded-full px-[12px] py-[4px] text-[13px] font-semibold";
+        const record = row.record;
+        let tone = "bg-[#FDEBC8] text-[#B45309]";
+        let label = t(CHECKIN_KEY.not_checked_in);
+        let state: string = "not_checked_in";
+        let dot = false;
+        if (record?.signedOutAt) {
+          tone = "bg-[#EEF0F6] text-charcoal/70";
+          label = t("checkins.statusSignedOut");
+          state = "signed_out";
+        } else if (record && exitUnknown(record)) {
+          tone = "bg-[#EEF0F6] text-charcoal/60";
+          label = t("checkins.statusExitNotRecorded");
+          state = "exit_not_recorded";
+        } else if (record) {
+          tone = "bg-[#DDF5E5] text-[#15803D]";
+          label = t("checkins.statusInProgress");
+          state = "checked_in";
+          dot = true;
+        }
+        return (
+          <span data-testid={`checkin-status-${rowId(row)}`} data-status={state} className={`${base} ${tone}`}>
+            {dot && <span aria-hidden="true" className="h-[8px] w-[8px] rounded-full bg-[#22A55B]" />}
+            {label}
+          </span>
+        );
+      },
     },
     {
       key: "location",
@@ -207,20 +230,25 @@ export default function StaffCheckinsCard({
             data-testid={`checkin-location-${rowId(row)}`}
             data-resolved={address?.text ? "true" : "false"}
             title={address?.text ?? coordinates}
-            className="block"
+            className="flex items-start gap-[7px]"
           >
+            <MapPin aria-hidden="true" className="mt-[2px] h-[16px] w-[16px] shrink-0 text-charcoal/45" strokeWidth={2} />
+            <span className="block min-w-0">
             {address?.text ? (
               <>
                 {/* Two lines at most; the whole address is the tooltip. */}
-                <span className="line-clamp-2 break-words text-charcoal">{address.text}</span>
+                <span className="line-clamp-2 break-words text-[13.5px] leading-[1.3] text-charcoal">{address.text}</span>
                 <span className="block text-[12px] text-charcoal/45">{coordinates}</span>
               </>
             ) : (
-              <span className={address?.pending ? "text-charcoal/45" : "text-charcoal/70"}>
-                {coordinates}
-                {address?.pending ? t("checkins.lookingUpAddress") : ""}
-              </span>
+              <>
+                <span className="block text-charcoal/70">{coordinates}</span>
+                {address?.pending && (
+                  <span className="block text-[12px] text-charcoal/45">{t("checkins.lookingUpAddress").replace(/^\s*[—–-]\s*/, "")}</span>
+                )}
+              </>
             )}
+            </span>
           </span>
         );
       },
@@ -235,25 +263,27 @@ export default function StaffCheckinsCard({
         const { total, completed, inProgress, seqs } = s.tasks;
         if (total === 0) return <span className="text-charcoal/45">{t("checkins.noTasksAssigned")}</span>;
         return (
-          <span className="flex flex-wrap items-center gap-[6px]" data-testid={`checkin-tasks-${s.userId}`}>
-            <span className="font-bold text-charcoal">
-              {t("tasks.completedOfTotal", { completed, total })}
+          <span className="flex flex-col gap-[5px]" data-testid={`checkin-tasks-${s.userId}`}>
+            <span className="flex flex-wrap items-center gap-x-[8px]">
+              <span className="font-bold text-charcoal">{t("tasks.completedOfTotal", { completed, total })}</span>
+              {inProgress > 0 && <span className="text-[13px] font-semibold text-accent">{t("checkins.oneRunning")}</span>}
             </span>
-            {inProgress > 0 && <span className="text-[13px] font-semibold text-accent">{t("checkins.oneRunning")}</span>}
-            {seqs.slice(0, 4).map((seq) => (
-              <span
-                key={seq}
-                title={t("tasks.taskNumberLabel", { seq })}
-                className="rounded-full bg-[#EEF0F6] px-[8px] py-[2px] text-[12px] font-bold text-charcoal/70"
-              >
-                #{seq}
-              </span>
-            ))}
-            {seqs.length > 4 && (
-              <span className="text-[12px] font-semibold text-charcoal/50" title={seqs.slice(4).map((q) => `#${q}`).join(", ")}>
-                {t("checkins.moreTasks", { count: seqs.length - 4 })}
-              </span>
-            )}
+            <span className="flex flex-wrap items-center gap-[5px]">
+              {seqs.slice(0, 3).map((seq) => (
+                <span
+                  key={seq}
+                  title={t("tasks.taskNumberLabel", { seq })}
+                  className="rounded-full bg-[#EEF0F6] px-[8px] py-[1px] text-[12px] font-bold text-charcoal/70"
+                >
+                  #{seq}
+                </span>
+              ))}
+              {seqs.length > 3 && (
+                <span className="text-[12px] font-semibold text-charcoal/50" title={seqs.slice(3).map((q) => `#${q}`).join(", ")}>
+                  {t("checkins.moreTasks", { count: seqs.length - 3 })}
+                </span>
+              )}
+            </span>
           </span>
         );
       },
@@ -264,7 +294,7 @@ export default function StaffCheckinsCard({
     <Card
       icon={<UserCheck className="h-[24px] w-[24px]" strokeWidth={2.1} />}
       title={t("checkins.staffCheckinsTitle")}
-      subtitle={t("checkins.checkedInCount", { day: dayText, checked: checkedIn, total: staff.length })}
+      subtitle={subtitle}
       className="mt-[18px]"
     >
       {state === "loading" ? (
@@ -287,7 +317,10 @@ export default function StaffCheckinsCard({
             rows={rows}
             rowKey={(row) => row.key}
             empty={t("staff.noStaffInScope")}
-            scrollRows={6}
+            scrollRows={5}
+            rowHeight={72}
+            headHeight={44}
+            headClassName="bg-[#EFEDFB] text-[13.5px] font-bold text-[#1B1F4B]"
             scrollLabel={t("common.scrollableList")}
           />
         </div>
@@ -303,46 +336,66 @@ function rowId(row: Row): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* ID Capture: one button per check-in record + viewer                  */
+/* ID Capture: one thumbnail per check-in record + larger preview       */
 /* ------------------------------------------------------------------ */
 
 /**
- * The button of ONE check-in record. It opens the capture of exactly that
- * check-in (its own verification), never the member's latest or another
- * record's. A record without a capture still has the button; the viewer
- * then says that nothing was saved.
+ * The picture of ONE check-in record, in its own row: loaded from that
+ * check-in's own verification (never the member's latest, never another
+ * record's), through the same authorised media route as before. Without a
+ * saved capture - or when the file cannot be loaded - the cell says
+ * "Unavailable". Clicking a thumbnail opens the larger preview.
  */
-function IdCaptureButton({ row }: { row: Row }) {
+function IdCaptureThumb({ row }: { row: Row }) {
   const { t } = useAdminI18n();
   const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState(false);
   const { record, member } = row;
   if (!record) return <span className="text-charcoal/30">—</span>;
   const when = `${dayLabel(kuwaitDay(record.checkedInAt))}, ${kuwaitClock(record.checkedInAt)}`;
-  const available = record.hasCapture && record.verificationId != null;
+  const available = record.hasCapture && record.verificationId != null && !broken;
+  if (!available) {
+    return (
+      <span
+        data-testid={`id-capture-${record.id}`}
+        data-available="false"
+        className="flex h-[48px] w-[66px] flex-col items-center justify-center gap-[1px] px-[2px] rounded-[10px] border border-dashed border-[#CDD1E0] bg-[#F3F4F9] text-charcoal/50"
+      >
+        <UserRound className="h-[16px] w-[16px]" strokeWidth={2} aria-hidden="true" />
+        <span className="text-[10.5px] font-semibold leading-tight">{t("checkins.unavailable")}</span>
+      </span>
+    );
+  }
   return (
     <>
       <button
         type="button"
         data-testid={`id-capture-${record.id}`}
-        data-available={available ? "true" : "false"}
-        aria-label={t(available ? "checkins.idCaptureOpenFor" : "checkins.idCaptureNoneFor", { name: member.name, time: when })}
+        data-available="true"
+        aria-label={t("checkins.captureThumbAria", { name: member.name, time: when })}
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-full border px-[14px] text-[13px] font-semibold transition md:min-h-[34px] ${
-          available
-            ? "border-[#CFC6F5] bg-[#F1EEFC] text-[#4A31B8] hover:bg-[#E7E1FA]"
-            : "border-[var(--g-hairline)] bg-[#F4F5F9] text-charcoal/45 hover:bg-[#ECEEF5]"
-        }`}
+        className="group relative block h-[48px] w-[66px] overflow-hidden rounded-[9px] border border-[var(--g-hairline)] bg-[#E9ECF6] transition hover:ring-2 hover:ring-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
-        {t("checkins.idCaptureButton")}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/api/media-source?ref=v${record.verificationId}`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          data-testid={`id-capture-thumb-${record.id}`}
+          className="h-full w-full object-cover object-[center_25%]"
+          onError={() => setBroken(true)}
+        />
+        <span
+          aria-hidden="true"
+          data-testid={`id-capture-zoom-${record.id}`}
+          className="absolute bottom-[3px] end-[3px] flex h-[19px] w-[19px] items-center justify-center rounded-[6px] bg-[#14182E]/80 text-white shadow-sm"
+        >
+          <ZoomIn className="h-[12px] w-[12px]" strokeWidth={2.4} />
+        </span>
       </button>
       {open && (
-        <IdCaptureViewer
-          name={member.name}
-          record={record}
-          when={when}
-          available={available}
-          onClose={() => setOpen(false)}
-        />
+        <IdCaptureViewer name={member.name} record={record} when={when} available onClose={() => setOpen(false)} />
       )}
     </>
   );

@@ -1931,7 +1931,7 @@
   },
   "checkins": {
     "staffCheckinsTitle": {
-      "en": "Staff check-ins",
+      "en": "Staff Check-ins",
       "ar": "تسجيلات حضور الموظفين"
     },
     "checkedInCount": {
@@ -1951,7 +1951,7 @@
       "ar": " — جارٍ البحث عن العنوان…"
     },
     "assignedTasks": {
-      "en": "Assigned tasks",
+      "en": "Assigned Tasks",
       "ar": "المهام المعينة"
     },
     "noTasksAssigned": {
@@ -2083,8 +2083,68 @@
       "ar": "تسجيل حضور"
     },
     "moreTasks": {
-      "en": "+{count} more",
-      "ar": "+{count} أخرى"
+      "en": "+{count}",
+      "ar": "+{count}"
+    },
+    "unavailable": {
+      "en": "Unavailable",
+      "ar": "غير متاح"
+    },
+    "inProgress": {
+      "en": "In progress",
+      "ar": "قيد التنفيذ"
+    },
+    "exitNotRecorded": {
+      "en": "Exit not recorded",
+      "ar": "لم يُسجَّل الخروج"
+    },
+    "captureThumbAria": {
+      "en": "Enlarge ID capture of {name}, checked in {time}",
+      "ar": "تكبير التقاط هوية {name}، تسجيل الحضور {time}"
+    },
+    "numberHeader": {
+      "en": "#",
+      "ar": "#"
+    },
+    "colCheckIn": {
+      "en": "Check-in",
+      "ar": "تسجيل الحضور"
+    },
+    "colCheckOut": {
+      "en": "Check-out",
+      "ar": "تسجيل الانصراف"
+    },
+    "statusInProgress": {
+      "en": "In Progress",
+      "ar": "قيد التنفيذ"
+    },
+    "statusSignedOut": {
+      "en": "Signed Out",
+      "ar": "سجّل الخروج"
+    },
+    "statusExitNotRecorded": {
+      "en": "Exit not recorded",
+      "ar": "لم يُسجَّل الخروج"
+    },
+    "recordsOne": {
+      "en": "{day} • 1 check-in",
+      "ar": "{day} • تسجيل حضور واحد"
+    },
+    "recordsMany": {
+      "en": "{day} • {count} check-ins",
+      "ar": "{day} • {count} تسجيلات حضور"
+    },
+    "recordsNone": {
+      "en": "{day} • no check-ins",
+      "ar": "{day} • لا توجد تسجيلات حضور"
+    },
+    "recordsNotIn": {
+      "en": " • {count} not checked in",
+      "ar": " • {count} لم يسجلوا الحضور"
+    },
+    "colStaffMember": {
+      "en": "Staff Member",
+      "ar": "الموظف"
     }
   },
   "reports": {

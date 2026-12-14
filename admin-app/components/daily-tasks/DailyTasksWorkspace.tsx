@@ -425,7 +425,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 </EmptyState>
               </div>
             ) : (
-              <ScrollList count={tickets.length} rows={6} label={t("common.scrollableList")} className="mt-[14px]">
+              <ScrollList count={tickets.length} rows={5} rowHeight={120} label={t("common.scrollableList")} className="mt-[14px]">
               <ol className="flex flex-col gap-[10px]" data-testid="tasks-list">
                 {tickets.map((tk) => {
                   const expected = minutesBetween(tk.scheduledStart, tk.scheduledEnd);

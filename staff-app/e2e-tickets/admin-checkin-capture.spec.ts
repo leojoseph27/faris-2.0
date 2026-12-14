@@ -161,10 +161,10 @@ test.beforeAll(async ({ browser }) => {
     seeded.push({ id: Number(c.id), at: new Date(c.at).toISOString(), kind, hash: kind === "image" ? sha(colour) : undefined });
   }
 
-  // Seven tasks today for the member, so the Tasks list has to scroll.
+  // Six tasks today for the member, so the Tasks list has to scroll.
   const superApi = await adminContext("superadmin");
   const today = await kuwaitDay(0);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 6; i++) {
     const res = await createTicket(superApi, { staffId: memberId, date: today, startTime: `${String(1 + i).padStart(2, "0")}:00`, durationMinutes: 30, description: `Scroll check task ${i + 1}` });
     expect(res.status).toBe(201);
   }
@@ -202,7 +202,7 @@ test("API: every check-in of the day is returned with its own capture flag (neve
   await admin.dispose();
 });
 
-test("one row and one ID Capture button per check-in; the list scrolls inside itself", async ({}, testInfo) => {
+test("one row and one ID Capture thumbnail per check-in; the list shows five rows, then scrolls inside itself", async ({}, testInfo) => {
   const page = await openTasks(adminAState, "/admin/tasks", { width: 1280, height: 700 });
   await expect(memberRows(page)).toHaveCount(8);
   for (const s of seeded) await expect(page.getByTestId(`id-capture-${s.id}`)).toHaveCount(1);
@@ -212,7 +212,7 @@ test("one row and one ID Capture button per check-in; the list scrolls inside it
   const dims = await scroller.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight, overflowY: getComputedStyle(el).overflowY }));
   expect(dims.overflowY).toBe("auto");
   expect(dims.scroll).toBeGreaterThan(dims.client);
-  expect(dims.client).toBeLessThanOrEqual(6 * 76 + 2);
+  expect(dims.client).toBeLessThanOrEqual(5 * 76 + 42 + 2); // header + five rows
   await expect(page.getByRole("heading", { level: 2, name: "Staff check-ins" })).not.toBeInViewport({ ratio: 1 }).catch(() => undefined);
   const headBefore = await scroller.getByRole("columnheader").first().boundingBox();
   await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight; });
@@ -223,6 +223,40 @@ test("one row and one ID Capture button per check-in; the list scrolls inside it
   const frame = (await scroller.boundingBox())!;
   expect(last.y).toBeGreaterThanOrEqual(frame.y);
   expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+  // At the top of the list: at most five records are fully visible.
+  await scroller.evaluate((el) => { el.scrollTop = 0; });
+  const fullyVisible = await memberRows(page).evaluateAll((els, frame) =>
+    els.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= frame.top - 1 && r.bottom <= frame.bottom + 1; }).length,
+    await scroller.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  console.log(`[five-row window] fully visible rows: ${fullyVisible}`);
+  expect(fullyVisible).toBeLessThanOrEqual(5);
+  expect(fullyVisible).toBe(5);
+  // Thumbnails: only check-ins WITH a capture have a picture, each its own bytes; the others say Unavailable.
+  await expect(page.locator('[data-testid^="id-capture-thumb-"]')).toHaveCount(seeded.filter((x) => x.kind === "image").length);
+  for (const s of seeded) {
+    const cell = page.getByTestId(`id-capture-${s.id}`);
+    await cell.scrollIntoViewIfNeeded();
+    if (s.kind === "image") {
+      const thumb = page.getByTestId(`id-capture-thumb-${s.id}`);
+      await expect.poll(() => thumb.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+      const got = await thumb.evaluate(async (el: HTMLImageElement) => {
+        const buf = await (await fetch(el.currentSrc)).arrayBuffer();
+        return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf))).map((b) => b.toString(16).padStart(2, "0")).join("");
+      });
+      expect(got, `thumbnail of check-in ${s.id}`).toBe(s.hash);
+    } else {
+      await expect(cell).toHaveAttribute("data-available", "false");
+      await expect(cell).toHaveText("Unavailable");
+      await expect(cell.locator("img")).toHaveCount(0);
+    }
+  }
+  // Entry/exit: the open check-in says "In progress" (no invented exit); closed ones show their own exit time.
+  await expect(page.getByTestId(`checkin-status-${memberId}`)).toHaveText("In Progress");
+  await expect(page.getByTestId(`checkin-status-${memberId}`)).toHaveAttribute("data-status", "checked_in");
+  // Reference layout: column order, a row number, the magnifier badge on every real thumbnail.
+  const heads = (await scroller.getByRole("columnheader").allTextContents()).map((x) => x.trim());
+  expect(heads).toEqual(["#", "Staff Member", "ID Capture", "Check-in", "Check-out", "Status", "Location", "Assigned Tasks"]);
+  await expect(page.locator('[data-testid^="id-capture-zoom-"]')).toHaveCount(seeded.filter((x) => x.kind === "image").length);
   // No horizontal overflow.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await picture(page, testInfo, "list-desktop");
@@ -301,25 +335,16 @@ test("each ID Capture button opens exactly that check-in's picture, time and typ
   await page.context().close();
 });
 
-test("a check-in without a capture shows 'unavailable' — never another check-in's picture", async () => {
+test("a check-in without a capture shows 'Unavailable' — never another check-in's picture", async () => {
   const page = await openTasks(adminAState, "/admin/tasks", { width: 1280, height: 800 });
   const missing = seeded.filter((x) => x.kind !== "image");
   expect(missing.map((m) => m.kind).sort()).toEqual(["no_evidence", "no_verification", "other_member", "wrong_purpose"]);
   for (const s of missing) {
-    const button = page.getByTestId(`id-capture-${s.id}`);
-    await button.scrollIntoViewIfNeeded();
-    await expect(button).toHaveAttribute("data-available", "false");
-    // No image is requested for it.
-    const requested: string[] = [];
-    page.on("request", (r) => { if (r.url().includes("media-source")) requested.push(r.url()); });
-    await button.click();
-    const viewer = page.getByTestId("id-capture-viewer");
-    await expect(viewer.getByTestId("id-capture-unavailable")).toBeVisible();
-    await expect(viewer.getByTestId("id-capture-image")).toHaveCount(0);
-    await expect(viewer.getByTestId("id-capture-when")).toContainText(clock(s.at));
-    expect(requested, `${s.kind}`).toEqual([]);
-    await viewer.getByRole("button", { name: "Close" }).last().click();
-    await expect(viewer).toHaveCount(0);
+    const cell = page.getByTestId(`id-capture-${s.id}`);
+    await cell.scrollIntoViewIfNeeded();
+    await expect(cell).toHaveAttribute("data-available", "false");
+    await expect(cell).toHaveText("Unavailable");
+    await expect(cell.locator("img")).toHaveCount(0);
   }
   await page.context().close();
 });
@@ -381,7 +406,7 @@ test("Superadmin Tasks list: cards keep their full height and the list scrolls i
   await expect(list).toBeVisible();
   await page.getByTestId("tasks-staff-filter").selectOption({ label: NAME });
   const rowsLoc = list.locator('> li[data-testid^="task-row-"]');
-  await expect(rowsLoc).toHaveCount(7);
+  await expect(rowsLoc).toHaveCount(6);
   const scroller = page.locator('[data-scrolling="true"]').filter({ has: list });
   await expect(scroller).toHaveCount(1);
   await scroller.scrollIntoViewIfNeeded();
@@ -409,12 +434,18 @@ test("Superadmin Tasks list: cards keep their full height and the list scrolls i
     await scroller.evaluate((el) => (el.scrollTop = 0));
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: testInfo.outputPath("page-top.png"), fullPage: true });
+    const rtl = await openTasks(superState, `/admin/super/tasks?date=${await kuwaitDay(0)}`, { width: 1280, height: 900 }, "ar");
+    await rtl.getByTestId("checkins-card").scrollIntoViewIfNeeded();
+    await rtl.getByTestId("checkins-card").locator('[data-scrolling="true"]').evaluate((el) => (el.scrollTop = 0));
+    await rtl.getByTestId("checkins-card").screenshot({ path: testInfo.outputPath("card-ar.png") });
+    await rtl.context().close();
     for (const lang of [undefined, "ar"] as const) {
       const small = await openTasks(superState, `/admin/super/tasks?date=${await kuwaitDay(0)}`, { width: 390, height: 844 }, lang);
       small.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`[console ${lang ?? "en"} ${m.type()}] ${m.text().slice(0, 300)}`); });
       await small.reload();
       await small.getByTestId("tasks-list").waitFor();
       await small.screenshot({ path: testInfo.outputPath(`page-phone-${lang ?? "en"}.png`), fullPage: true });
+      await small.getByTestId("checkins-card").screenshot({ path: testInfo.outputPath(`card-phone-${lang ?? "en"}.png`) });
       const overflow = await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       console.log(`[phone ${lang ?? "en"}] horizontal overflow px: ${overflow}`);
       await small.context().close();
@@ -429,6 +460,6 @@ test("Superadmin Tasks list: cards keep their full height and the list scrolls i
     ol.parentElement!.parentElement!.appendChild(c);
     return Array.from(c.children).filter((e) => e.scrollHeight - e.clientHeight > 1).length;
   });
-  console.log(`[old structure] squashed cards: ${oldSquashed} of 7`);
+  console.log(`[old structure] squashed cards: ${oldSquashed} of 6`);
   await page.context().close();
 });

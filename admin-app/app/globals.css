@@ -519,8 +519,8 @@ audio.hidden-audio {
 /* ------------------------------------------------------------------ */
 .activity-scroll {
   --row-h: 76px;
-  max-height: min(calc(var(--scroll-rows, 6) * var(--row-h)), 68vh);
-  max-height: min(calc(var(--scroll-rows, 6) * var(--row-h)), 68dvh);
+  max-height: min(calc(var(--head-h, 0px) + var(--scroll-rows, 6) * var(--row-h)), 68vh);
+  max-height: min(calc(var(--head-h, 0px) + var(--scroll-rows, 6) * var(--row-h)), 68dvh);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: auto;
@@ -636,5 +636,12 @@ audio.hidden-audio {
   .id-capture-viewer-image {
     max-height: none;
     max-width: 70vw;
+  }
+}
+
+/* Table rows of a bounded activity table are never shorter than --row-h on desktop. */
+@media (min-width: 768px) {
+  .activity-scroll li[role="row"] {
+    min-height: var(--row-h);
   }
 }

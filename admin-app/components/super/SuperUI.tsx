@@ -338,6 +338,9 @@ export function DataTable<T>({
   empty,
   scrollRows,
   scrollLabel,
+  rowHeight,
+  headHeight = 42,
+  headClassName,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -350,6 +353,12 @@ export function DataTable<T>({
   scrollRows?: number;
   /** Accessible name of the scrolling region. */
   scrollLabel?: string;
+  /** Desktop rows are at least this tall (px), so the window holds `scrollRows` rows and no more. */
+  rowHeight?: number;
+  /** Height of the pinned header row (px), added to the window. */
+  headHeight?: number;
+  /** Replaces the default header look (small grey capitals), e.g. a lavender bar with bold titles. */
+  headClassName?: string;
 }) {
   if (rows.length === 0) {
     return empty ? <EmptyState>{empty}</EmptyState> : null;
@@ -360,14 +369,23 @@ export function DataTable<T>({
     <div role="table" className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)] bg-white/70">
      <div
         className={scrolls ? "activity-scroll" : undefined}
-        style={scrolls ? ({ "--scroll-rows": scrollRows } as React.CSSProperties) : undefined}
+        style={
+          scrolls
+            ? ({
+                "--scroll-rows": scrollRows,
+                ...(rowHeight ? { "--row-h": `${rowHeight}px`, "--head-h": `${headHeight}px` } : {}),
+              } as React.CSSProperties)
+            : undefined
+        }
         {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": scrollLabel } : {})}
         data-scrolling={scrolls ? "true" : undefined}
       >
       {/* head (desktop) */}
       <div
         role="row"
-        className={`hidden gap-[16px] border-b border-[var(--g-hairline)] bg-[#F6F6FB] px-[18px] py-[10px] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50 md:grid ${scrolls ? "sticky top-0 z-[2]" : ""}`}
+        className={`hidden gap-[16px] border-b border-[var(--g-hairline)] px-[18px] py-[10px] md:grid ${
+          headClassName ?? "bg-[#F6F6FB] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50"
+        } ${scrolls ? "sticky top-0 z-[2]" : ""}`}
         style={{ gridTemplateColumns: template }}
       >
         {columns.map((c) => (
@@ -381,7 +399,7 @@ export function DataTable<T>({
           <li
             key={rowKey(row)}
             role="row"
-            className="border-t border-[var(--g-hairline)] px-[16px] py-[13px] transition-colors duration-150 first:border-t-0 hover:bg-white/90 md:grid md:items-center md:gap-[16px] md:px-[18px]"
+            className={`border-t border-[var(--g-hairline)] px-[16px] py-[13px] transition-colors duration-150 first:border-t-0 hover:bg-white/90 md:grid md:items-center md:gap-[16px] md:px-[18px] ${rowHeight ? "md:py-[6px]" : ""}`}
             style={{ gridTemplateColumns: template }}
           >
             {columns.map((c) => (
@@ -409,6 +427,7 @@ export function DataTable<T>({
  */
 export function ScrollList({
   rows = 6,
+  rowHeight,
   count,
   label,
   className = "",
@@ -416,6 +435,8 @@ export function ScrollList({
 }: {
   /** Approximate number of rows visible before scrolling starts. */
   rows?: number;
+  /** Height in px of one row including its gap; sizes the window so `rows` rows fit exactly. */
+  rowHeight?: number;
   /** Number of records in the list: at or below `rows` nothing scrolls. */
   count: number;
   label: string;
@@ -426,7 +447,7 @@ export function ScrollList({
   return (
     <div
       className={`${scrolls ? "activity-scroll activity-scroll-cards" : ""} ${className}`}
-      style={scrolls ? ({ "--scroll-rows": rows } as React.CSSProperties) : undefined}
+      style={scrolls ? ({ "--scroll-rows": rows, ...(rowHeight ? { "--row-h": `${rowHeight}px` } : {}) } as React.CSSProperties) : undefined}
       data-scrolling={scrolls ? "true" : undefined}
       {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
     >
