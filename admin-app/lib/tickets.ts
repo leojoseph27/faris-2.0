@@ -63,7 +63,17 @@ export interface Ticket {
   effectiveDepartmentId: number | null;
   /** The task's number in its member's day. */
   seq: number;
+  /** The Issue (the same text as `issue`; kept under its stored name). */
   description: string;
+  issue: string;
+  /** null: the task was assigned before these details existed. */
+  area: string | null;
+  street: string | null;
+  building: string | null;
+  floor: string | null;
+  apartment: string | null;
+  callerName: string | null;
+  callerPhone: string | null;
   /** Kuwait calendar day, YYYY-MM-DD. */
   scheduledDate: string;
   scheduledStart: string;
@@ -178,12 +188,26 @@ export interface TicketInput {
   /** Either the duration or the end time; both must agree when both are sent. */
   durationMinutes?: number;
   endTime?: string;
-  description: string;
+  issue: string;
+  area: string;
+  street: string;
+  building: string;
+  floor: string;
+  apartment: string;
+  callerName: string;
+  callerPhone: string;
   /** The same id always yields the same ticket, so a retried request never assigns twice. */
   requestId?: string;
 }
 
 export type TicketChange = Partial<Omit<TicketInput, "requestId">>;
+
+/** Digits, spaces and + - ( ) only, 5 to 15 digits (the server applies the same rule). */
+export function isValidPhone(value: string): boolean {
+  if (!/^\+?[0-9][0-9\s\-()]*$/.test(value)) return false;
+  const digits = value.replace(/\D/g, "").length;
+  return digits >= 5 && digits <= 15;
+}
 
 /** A refusal that keeps what the ticket API said besides the message. */
 export class TicketApiError extends ApiError {
@@ -251,7 +275,7 @@ export interface TicketListQuery {
   staffId?: number | null;
   /** One status, or "open" for everything that still needs the member. */
   status?: string;
-  /** Task number or description. */
+  /** Task number, issue, building, apartment or caller name. */
   search?: string;
   departmentId?: number | null;
 }

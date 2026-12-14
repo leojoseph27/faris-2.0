@@ -43,6 +43,7 @@ import {
 } from "@/lib/api";
 import { fmtDate } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Superadmin → Staff Management. Every staff member across every
@@ -275,15 +276,16 @@ export default function SuperStaffPage() {
           >
             {t("staff.resetPin")}
           </button>
-          <button
-            type="button"
-            aria-label={t("staff.removeStaffAria")}
-            title={t("staff.removeStaffAria")}
-            onClick={() => setRemoving(m)}
-            className="btn btn-sm btn-danger-soft w-[34px] shrink-0 px-0"
-          >
-            <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
-          </button>
+          <Tooltip label={t("staff.removeStaffAria")}>
+            <button
+              type="button"
+              aria-label={t("staff.removeStaffAria")}
+              onClick={() => setRemoving(m)}
+              className="btn btn-sm btn-danger-soft w-[34px] shrink-0 px-0"
+            >
+              <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
+            </button>
+          </Tooltip>
         </span>
       ),
     },

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { APIRequestContext } from "@playwright/test";
 import { LOCATION, STAFF } from "./env";
 import { departmentIdByName, exec, issueFaceToken, kuwaitDay, kuwaitToday, userIdByName } from "./db";
-import {
+import { DETAILS,
   adminContext,
   anonymousContext,
   createTicket,
@@ -80,7 +80,7 @@ test.describe("role isolation of the new endpoints", () => {
     { name: "POST /api/admin/tickets/[id]/cancel", call: async (ctx) => postJson(ctx, `/api/admin/tickets/${aTicket}/cancel`, { reason: "x" }) },
     {
       name: "POST /api/admin/tickets",
-      call: async (ctx) => postJson(ctx, "/api/admin/tickets", { staffId: a2, date: day, startTime: "15:00", durationMinutes: 30, description: "x", requestId: nextRequestId() }),
+      call: async (ctx) => postJson(ctx, "/api/admin/tickets", { staffId: a2, date: day, startTime: "15:00", durationMinutes: 30, description: "x", ...DETAILS, requestId: nextRequestId() }),
     },
   ];
 

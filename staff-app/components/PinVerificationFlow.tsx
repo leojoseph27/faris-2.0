@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Delete } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import SelfieVerification from "./SelfieVerification";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Two-step identity verification — FACE FIRST, PIN second.
@@ -109,15 +110,17 @@ function PinPad({
         >
           0
         </button>
-        <button
-          type="button"
-          aria-label={t("a11yDeleteDigit")}
-          onClick={back}
-          disabled={busy}
-          className="flex h-[clamp(52px,8dvh,62px)] items-center justify-center rounded-[18px] bg-white text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
-        >
-          <Delete className="h-[22px] w-[22px]" strokeWidth={2} />
-        </button>
+        <Tooltip label={t("a11yDeleteDigit")}>
+          <button
+            type="button"
+            aria-label={t("a11yDeleteDigit")}
+            onClick={back}
+            disabled={busy}
+            className="flex h-[clamp(52px,8dvh,62px)] items-center justify-center rounded-[18px] bg-white text-charcoal shadow-[0_2px_8px_rgba(30,41,82,0.08)] transition active:scale-95 disabled:opacity-50"
+          >
+            <Delete className="h-[22px] w-[22px]" strokeWidth={2} />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );
@@ -391,18 +394,20 @@ export default function PinVerificationFlow({
       aria-label={t("verifyIdentity")}
     >
       <div className="flex items-center justify-between px-4 pt-4">
-        <button
-          type="button"
-          aria-label={t("back")}
-          onClick={() => {
-            faceTokenRef.current = null;
-            setIdentified(null);
-            onCancel();
-          }}
-          className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
-        >
-          <span className="text-[20px] font-bold">✕</span>
-        </button>
+        <Tooltip label={t("back")}>
+          <button
+            type="button"
+            aria-label={t("back")}
+            onClick={() => {
+              faceTokenRef.current = null;
+              setIdentified(null);
+              onCancel();
+            }}
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
+          >
+            <span className="text-[20px] font-bold">✕</span>
+          </button>
+        </Tooltip>
         <StepIndicator active={2} />
         <span className="h-[44px] w-[44px]" aria-hidden="true" />
       </div>

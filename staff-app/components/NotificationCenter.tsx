@@ -13,6 +13,7 @@
 import { Bell, BellOff, CheckCheck, BellRing } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import type { TKey } from "@/lib/i18n";
+import { Tooltip } from "@/components/Tooltip";
 
 export interface StaffNotification {
   id: number;
@@ -28,22 +29,24 @@ export interface StaffNotification {
 export function BellButton({ unread, onClick }: { unread: number; onClick: () => void }) {
   const { t } = useI18n();
   return (
-    <button
-      type="button"
-      aria-label={unread > 0 ? t("a11yNotificationsUnread").replace("{n}", String(unread)) : t("a11yNotifications")}
-      onClick={onClick}
-      className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
-    >
-      <Bell className="h-[20px] w-[20px]" strokeWidth={2} />
-      {unread > 0 && (
-        <span
-          data-testid="notif-badge"
-          className="absolute end-[3px] top-[3px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E23B3B] px-[4px] text-[11px] font-bold leading-none text-white ring-2 ring-white"
-        >
-          {unread > 9 ? "9+" : unread}
-        </span>
-      )}
-    </button>
+    <Tooltip label={t("a11yNotifications")}>
+      <button
+        type="button"
+        aria-label={unread > 0 ? t("a11yNotificationsUnread").replace("{n}", String(unread)) : t("a11yNotifications")}
+        onClick={onClick}
+        className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+      >
+        <Bell className="h-[20px] w-[20px]" strokeWidth={2} />
+        {unread > 0 && (
+          <span
+            data-testid="notif-badge"
+            className="absolute end-[3px] top-[3px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E23B3B] px-[4px] text-[11px] font-bold leading-none text-white ring-2 ring-white"
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -95,14 +98,16 @@ export function NotificationSheet({
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
-        <button
-          type="button"
-          aria-label={t("back")}
-          onClick={onClose}
-          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
-        >
-          <span className="text-[20px] font-bold">✕</span>
-        </button>
+        <Tooltip label={t("back")}>
+          <button
+            type="button"
+            aria-label={t("back")}
+            onClick={onClose}
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
+          >
+            <span className="text-[20px] font-bold">✕</span>
+          </button>
+        </Tooltip>
         <div className="flex min-w-0 items-center gap-[8px]">
           <BellRing className="h-[20px] w-[20px] shrink-0 text-[#6C5CE7]" strokeWidth={2.1} />
           <h1 className="min-w-0 truncate text-[19px] font-bold text-charcoal">{t("a11yNotifications")}</h1>
@@ -256,14 +261,16 @@ export function NotificationSettingsSheet({
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
-        <button
-          type="button"
-          aria-label={t("back")}
-          onClick={onClose}
-          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
-        >
-          <span className="text-[20px] font-bold">✕</span>
-        </button>
+        <Tooltip label={t("back")}>
+          <button
+            type="button"
+            aria-label={t("back")}
+            onClick={onClose}
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
+          >
+            <span className="text-[20px] font-bold">✕</span>
+          </button>
+        </Tooltip>
         <div className="flex min-w-0 items-center gap-[8px]">
           <BellRing className="h-[20px] w-[20px] shrink-0 text-[#6C5CE7]" strokeWidth={2.1} />
           <h1 className="min-w-0 truncate text-[19px] font-bold text-charcoal">{t("a11yNotifications")}</h1>

@@ -3,6 +3,7 @@
 import { CalendarClock, Loader2 } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
+import { TicketSummary } from "./TicketDetails";
 import type { TKey } from "@/lib/i18n";
 
 /**
@@ -21,7 +22,15 @@ import type { TKey } from "@/lib/i18n";
 export interface StaffTicket {
   id: number;
   seq: number;
+  /** The Issue. */
   description: string;
+  area?: string | null;
+  street?: string | null;
+  building?: string | null;
+  floor?: string | null;
+  apartment?: string | null;
+  callerName?: string | null;
+  callerPhone?: string | null;
   scheduledDate: string;
   scheduledStart: string;
   scheduledEnd: string;
@@ -176,9 +185,7 @@ export default function TaskListScreen({
                       {t(key)}
                     </span>
                   </div>
-                  <p dir="auto" className={`mt-[8px] line-clamp-3 break-words text-[15px] font-normal leading-[1.45] ${finished ? "text-charcoal/65" : "text-charcoal/80"}`}>
-                    {k.description}
-                  </p>
+                  <TicketSummary ticket={k} muted={finished} />
                   <p className="mt-[12px] flex items-center gap-[8px] text-[13px] font-medium tabular-nums text-charcoal/60">
                     <svg viewBox="0 0 24 24" className="h-[16px] w-[16px] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       <circle cx="12" cy="13" r="8" />

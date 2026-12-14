@@ -14,6 +14,7 @@ import {
   type StaffCheckin,
 } from "@/lib/tickets";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 type Address = { pending: boolean; text: string | null };
 
@@ -50,6 +51,12 @@ function toRows(staff: StaffCheckin[]): Row[] {
     if (records.length === 0) return [{ key: `u${member.userId}`, member, record: null, latest: true }];
     return records.map((record, i) => ({ key: `c${record.id}`, member, record, latest: i === 0 }));
   })
+    // Newest check-in first, across all members, by the check-in's own timestamp.
+    // Members without a check-in follow, in the order the server gave (by name).
+    .sort((a, b) => {
+      if (!a.record || !b.record) return a.record ? -1 : b.record ? 1 : 0;
+      return Date.parse(b.record.checkedInAt) - Date.parse(a.record.checkedInAt) || b.record.id - a.record.id;
+    })
     .map((row, i) => ({ ...row, n: i + 1 }));
 }
 
@@ -368,32 +375,34 @@ function IdCaptureThumb({ row }: { row: Row }) {
   }
   return (
     <>
-      <button
-        type="button"
-        data-testid={`id-capture-${record.id}`}
-        data-available="true"
-        aria-label={t("checkins.captureThumbAria", { name: member.name, time: when })}
-        onClick={() => setOpen(true)}
-        className="group relative block h-[48px] w-[66px] overflow-hidden rounded-[9px] border border-[var(--g-hairline)] bg-[#E9ECF6] transition hover:ring-2 hover:ring-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/api/media-source?ref=v${record.verificationId}`}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          data-testid={`id-capture-thumb-${record.id}`}
-          className="h-full w-full object-cover object-[center_25%]"
-          onError={() => setBroken(true)}
-        />
-        <span
-          aria-hidden="true"
-          data-testid={`id-capture-zoom-${record.id}`}
-          className="absolute bottom-[3px] end-[3px] flex h-[19px] w-[19px] items-center justify-center rounded-[6px] bg-[#14182E]/80 text-white shadow-sm"
+      <Tooltip label={t("checkins.viewIdCapture")}>
+        <button
+          type="button"
+          data-testid={`id-capture-${record.id}`}
+          data-available="true"
+          aria-label={t("checkins.captureThumbAria", { name: member.name, time: when })}
+          onClick={() => setOpen(true)}
+          className="group relative block h-[48px] w-[66px] overflow-hidden rounded-[9px] border border-[var(--g-hairline)] bg-[#E9ECF6] transition hover:ring-2 hover:ring-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
-          <ZoomIn className="h-[12px] w-[12px]" strokeWidth={2.4} />
-        </span>
-      </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/media-source?ref=v${record.verificationId}`}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            data-testid={`id-capture-thumb-${record.id}`}
+            className="h-full w-full object-cover object-[center_25%]"
+            onError={() => setBroken(true)}
+          />
+          <span
+            aria-hidden="true"
+            data-testid={`id-capture-zoom-${record.id}`}
+            className="absolute bottom-[3px] end-[3px] flex h-[19px] w-[19px] items-center justify-center rounded-[6px] bg-[#14182E]/80 text-white shadow-sm"
+          >
+            <ZoomIn className="h-[12px] w-[12px]" strokeWidth={2.4} />
+          </span>
+        </button>
+      </Tooltip>
       {open && (
         <IdCaptureViewer name={member.name} record={record} when={when} available onClose={() => setOpen(false)} />
       )}
@@ -447,15 +456,17 @@ function IdCaptureViewer({
       <div className="id-capture-viewer" onClick={(e) => e.stopPropagation()}>
         <div className="id-capture-viewer-head">
           <h3 className="text-[18px] font-bold text-charcoal">{t("checkins.idCaptureTitle")}</h3>
-          <button
-            ref={closeRef}
-            type="button"
-            aria-label={t("common.close")}
-            onClick={onClose}
-            className="id-capture-viewer-close"
-          >
-            ✕
-          </button>
+          <Tooltip label={t("common.close")}>
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label={t("common.close")}
+              onClick={onClose}
+              className="id-capture-viewer-close"
+            >
+              ✕
+            </button>
+          </Tooltip>
         </div>
         <dl className="id-capture-viewer-meta text-[14px]">
           <div>

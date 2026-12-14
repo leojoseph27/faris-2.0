@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { ADMIN_LANGS, type AdminLang } from "@/lib/i18n";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * English / العربية language selector for the Admin and Super Admin
@@ -57,22 +58,23 @@ export default function AdminLanguageToggle({
 
   return (
     <div ref={rootRef} className="relative shrink-0">
-      <button
-        type="button"
-        data-testid="admin-language-toggle"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`${t("navigation.languageLabel")}: ${current.label}`}
-        title={t("navigation.languageLabel")}
-        onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-[6px] rounded-full font-semibold transition active:scale-[0.97] ${sizeCls} ${skinCls}`}
-      >
-        <Globe className="h-[16px] w-[16px] shrink-0 opacity-80" strokeWidth={2} />
-        <span lang={current.code} className="max-sm:sr-only">
-          {current.label}
-        </span>
-        <ChevronDown className="h-[14px] w-[14px] shrink-0 opacity-70" strokeWidth={2.2} />
-      </button>
+      <Tooltip label={t("navigation.languageLabel")} side="bottom">
+        <button
+          type="button"
+          data-testid="admin-language-toggle"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={`${t("navigation.languageLabel")}: ${current.label}`}
+          onClick={() => setOpen((v) => !v)}
+          className={`flex items-center gap-[6px] rounded-full font-semibold transition active:scale-[0.97] ${sizeCls} ${skinCls}`}
+        >
+          <Globe className="h-[16px] w-[16px] shrink-0 opacity-80" strokeWidth={2} />
+          <span lang={current.code} className="max-sm:sr-only">
+            {current.label}
+          </span>
+          <ChevronDown className="h-[14px] w-[14px] shrink-0 opacity-70" strokeWidth={2.2} />
+        </button>
+      </Tooltip>
 
       {open && (
         <div

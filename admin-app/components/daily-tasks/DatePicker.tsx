@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { dayLabel, dayLabelLong, dayOffset, monthGrid, monthLabel } from "@/lib/tickets";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 const WEEKDAYS_EN = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
@@ -89,25 +90,29 @@ export default function DatePicker({
           className="absolute end-0 z-[60] mt-[8px] w-[292px] glass-pop anim-pop p-[16px] max-md:fixed max-md:inset-x-[12px] max-md:top-[64px]"
         >
           <div className="flex items-center justify-between">
-            <button
-              type="button"
-              aria-label={t("filters.previousMonth")}
-              data-testid="calendar-prev"
-              onClick={() => (view.month === 0 ? show(view.year - 1, 11) : show(view.year, view.month - 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
-            >
-              <ChevronLeft className="rtl-flip h-5 w-5" />
-            </button>
+            <Tooltip label={t("filters.previousMonth")}>
+              <button
+                type="button"
+                aria-label={t("filters.previousMonth")}
+                data-testid="calendar-prev"
+                onClick={() => (view.month === 0 ? show(view.year - 1, 11) : show(view.year, view.month - 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
+              >
+                <ChevronLeft className="rtl-flip h-5 w-5" />
+              </button>
+            </Tooltip>
             <p className="text-[16px] font-bold text-charcoal">{monthLabel(view.year, view.month)}</p>
-            <button
-              type="button"
-              aria-label={t("filters.nextMonth")}
-              data-testid="calendar-next"
-              onClick={() => (view.month === 11 ? show(view.year + 1, 0) : show(view.year, view.month + 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
-            >
-              <ChevronRight className="rtl-flip h-5 w-5" />
-            </button>
+            <Tooltip label={t("filters.nextMonth")}>
+              <button
+                type="button"
+                aria-label={t("filters.nextMonth")}
+                data-testid="calendar-next"
+                onClick={() => (view.month === 11 ? show(view.year + 1, 0) : show(view.year, view.month + 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
+              >
+                <ChevronRight className="rtl-flip h-5 w-5" />
+              </button>
+            </Tooltip>
           </div>
           <div className="mt-[12px] grid grid-cols-7 text-center text-[12px] font-semibold text-charcoal/50">
             {WEEKDAYS.map((d, i) => (

@@ -6,6 +6,7 @@ import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
 import MediaViewer from "./MediaViewer";
 import type { Attachment } from "@/lib/types";
+import { Tooltip } from "@/components/Tooltip";
 
 /** MM:SS for the card pill, per the reference. */
 function fmtCard(total: number): string {
@@ -55,14 +56,16 @@ export default function AttachmentReview({
     <div className="animate-fade-in fixed inset-0 z-[60] flex flex-col bg-gradient-to-b from-[#F7F8FF] to-[#EDF1FF]">
       {/* Header */}
       <div className="safe-header relative flex items-center justify-center pb-2">
-        <button
-          type="button"
-          aria-label={t("back")}
-          onClick={onClose}
-          className="absolute start-4 flex h-[48px] w-[48px] items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
-        >
-          <ArrowLeft className="h-[22px] w-[22px] rtl:rotate-180" strokeWidth={2.2} />
-        </button>
+        <Tooltip label={t("back")}>
+          <button
+            type="button"
+            aria-label={t("back")}
+            onClick={onClose}
+            className="absolute start-4 flex h-[48px] w-[48px] items-center justify-center rounded-full bg-[#ECEEF6] text-charcoal transition active:scale-95"
+          >
+            <ArrowLeft className="h-[22px] w-[22px] rtl:rotate-180" strokeWidth={2.2} />
+          </button>
+        </Tooltip>
         <h1 className="w-full min-w-0 px-[60px] text-center">
           <FitText max={24} min={14} nowrap className="font-bold tracking-[-0.01em] text-charcoal">
             {`${t("attachments")} (${attachments.length})`}
@@ -93,17 +96,19 @@ export default function AttachmentReview({
                   <span className="anywhere line-clamp-2 text-center text-[13px] font-semibold text-[#111114]">
                     {a.fileName ?? t("attachFile")}
                   </span>
-                  <button
-                    type="button"
-                    aria-label={t("delete")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDelete(a);
-                    }}
-                    className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
-                  >
-                    <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
-                  </button>
+                  <Tooltip label={t("delete")}>
+                    <button
+                      type="button"
+                      aria-label={t("delete")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingDelete(a);
+                      }}
+                      className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                    >
+                      <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
+                    </button>
+                  </Tooltip>
                 </div>
               ) : a.kind === "audio" ? (
                 <div
@@ -120,17 +125,19 @@ export default function AttachmentReview({
                     {fmtCard(a.duration ?? 0)}
                   </span>
                   <span className="text-[12px] font-semibold text-charcoal/50">▶</span>
-                  <button
-                    type="button"
-                    aria-label={t("delete")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDelete(a);
-                    }}
-                    className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
-                  >
-                    <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
-                  </button>
+                  <Tooltip label={t("delete")}>
+                    <button
+                      type="button"
+                      aria-label={t("delete")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingDelete(a);
+                      }}
+                      className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                    >
+                      <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
+                    </button>
+                  </Tooltip>
                 </div>
               ) : (
               <div
@@ -179,17 +186,19 @@ export default function AttachmentReview({
 
                 {/* delete button — stops propagation so opening the
                     viewer never coincides with deleting */}
-                <button
-                  type="button"
-                  aria-label={t("delete")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPendingDelete(a);
-                  }}
-                  className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
-                >
-                  <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
-                </button>
+                <Tooltip label={t("delete")}>
+                  <button
+                    type="button"
+                    aria-label={t("delete")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPendingDelete(a);
+                    }}
+                    className="absolute end-[4px] top-[4px] flex h-[44px] w-[44px] items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition active:scale-90"
+                  >
+                    <Trash2 className="h-[18px] w-[18px] text-end-red" strokeWidth={2.2} />
+                  </button>
+                </Tooltip>
               </div>
               )
             )}

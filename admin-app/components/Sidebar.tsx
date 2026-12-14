@@ -25,6 +25,7 @@ import { useAdminShell } from "@/components/AdminShell";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import AdminLanguageToggle from "@/components/AdminLanguageToggle";
 import DepartmentFilter from "@/components/DepartmentFilter";
+import { Tooltip } from "@/components/Tooltip";
 
 
 // /admin/reports is the same screen as /admin/dashboard (it re-renders the
@@ -176,15 +177,17 @@ export default function Sidebar() {
       <header className="glass-bar sticky top-0 z-30">
         <div className="mx-auto flex h-[60px] max-w-[1560px] items-center gap-[12px] px-[12px] md:px-[24px]">
           {/* Mobile-only menu button */}
-          <button
-            type="button"
-            aria-label={t("navigation.openNavigationMenu")}
-            aria-expanded={navOpen}
-            onClick={() => setNavOpen((v) => !v)}
-            className={`btn btn-ghost h-[38px] w-[38px] shrink-0 p-0 ${isSuper ? "lg:hidden" : "md:hidden"}`}
-          >
-            {navOpen ? <X className="h-[20px] w-[20px]" strokeWidth={2.2} /> : <Menu className="h-[20px] w-[20px]" strokeWidth={2.2} />}
-          </button>
+          <Tooltip label={t("navigation.openNavigationMenu")} side="bottom">
+            <button
+              type="button"
+              aria-label={t("navigation.openNavigationMenu")}
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((v) => !v)}
+              className={`btn btn-ghost h-[38px] w-[38px] shrink-0 p-0 ${isSuper ? "lg:hidden" : "md:hidden"}`}
+            >
+              {navOpen ? <X className="h-[20px] w-[20px]" strokeWidth={2.2} /> : <Menu className="h-[20px] w-[20px]" strokeWidth={2.2} />}
+            </button>
+          </Tooltip>
 
           {/* Brand: product mark + system name */}
           <div className="flex min-w-0 flex-1 items-center gap-[10px] md:flex-none">
@@ -312,23 +315,25 @@ function ProfileMenu({
 
   return (
     <div ref={rootRef} className="relative shrink-0">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t("navigation.accountMenu")}
-        data-testid="account-menu"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-[38px] items-center gap-[8px] rounded-full border border-[var(--g-line)] bg-white/80 ps-[3px] pe-[10px] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition hover:border-[var(--g-line-strong)] hover:bg-white"
-      >
-        <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-gradient-to-b from-[#EEE9FF] to-[#DCD3FF] text-[13px] font-bold text-[#5B3FD1]">
-          {initial}
-        </span>
-        <span className="hidden max-w-[180px] truncate text-[13px] font-semibold text-charcoal xl:block">
-          <bdi className="ltr-isolate">{email}</bdi>
-        </span>
-        <ChevronDown className={`h-[14px] w-[14px] text-charcoal/50 transition-transform duration-200 ${open ? "rotate-180" : ""}`} strokeWidth={2.4} />
-      </button>
+      <Tooltip label={t("navigation.accountMenu")} side="bottom">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={t("navigation.accountMenu")}
+          data-testid="account-menu"
+          onClick={() => setOpen((v) => !v)}
+          className="flex h-[38px] items-center gap-[8px] rounded-full border border-[var(--g-line)] bg-white/80 ps-[3px] pe-[10px] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition hover:border-[var(--g-line-strong)] hover:bg-white"
+        >
+          <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-gradient-to-b from-[#EEE9FF] to-[#DCD3FF] text-[13px] font-bold text-[#5B3FD1]">
+            {initial}
+          </span>
+          <span className="hidden max-w-[180px] truncate text-[13px] font-semibold text-charcoal xl:block">
+            <bdi className="ltr-isolate">{email}</bdi>
+          </span>
+          <ChevronDown className={`h-[14px] w-[14px] text-charcoal/50 transition-transform duration-200 ${open ? "rotate-180" : ""}`} strokeWidth={2.4} />
+        </button>
+      </Tooltip>
 
       {open && (
         <div

@@ -12,6 +12,7 @@ import {
 } from "@/lib/face";
 import { useCamera } from "@/lib/useCamera";
 import type { TKey } from "@/lib/i18n";
+import { Tooltip } from "@/components/Tooltip";
 
 type Stage = "camera" | "verifying" | "verified";
 type Live = "searching" | "detected" | "holding";
@@ -377,14 +378,16 @@ export default function SelfieVerification({
       {/* Top bar — close left, headings centred */}
       <header className="relative z-20 flex flex-col items-center px-6 pl-[max(24px,env(safe-area-inset-left))] pr-[max(24px,env(safe-area-inset-right))] pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex w-full items-center justify-start">
-          <button
-            type="button"
-            aria-label={t("close")}
-            onClick={onClose}
-            className="selfie-close"
-          >
-            <X className="h-5 w-5" strokeWidth={2.5} />
-          </button>
+          <Tooltip label={t("close")}>
+            <button
+              type="button"
+              aria-label={t("close")}
+              onClick={onClose}
+              className="selfie-close"
+            >
+              <X className="h-5 w-5" strokeWidth={2.5} />
+            </button>
+          </Tooltip>
         </div>
         <div className="mt-0.5 text-center">
           <h1 className="anywhere selfie-title text-white drop-shadow-md">

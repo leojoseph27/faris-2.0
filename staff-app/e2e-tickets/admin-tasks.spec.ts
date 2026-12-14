@@ -116,6 +116,16 @@ function dayText(date: string): string {
  * Numbers belong to a member's day, so the moved ticket takes the next
  * free number of its new day — the same rule the API applies.
  */
+/** Fills the Issue and the five other details of the task form. */
+async function fillTicketDetails(page: Page, issue: string) {
+  await page.getByTestId("ticket-issue").fill(issue);
+  await page.getByTestId("ticket-building").fill("Building 12");
+  await page.getByTestId("ticket-floor").fill("3");
+  await page.getByTestId("ticket-apartment").fill("14");
+  await page.getByTestId("ticket-caller-name").fill("Test Caller");
+  await page.getByTestId("ticket-caller-phone").fill("+965 5000 0000");
+}
+
 async function parkedTicket(staffId: number, date: string, start: string, end: string, description: string): Promise<number> {
   for (let tries = 0; tries < 24; tries++) {
     parked += 1;
@@ -627,7 +637,7 @@ test("a task is assigned through the dialog: staff search, calendar, 12-hour clo
   await setTime(page, "Start time", "09", "00", "AM");
   await page.getByLabel("Duration hours").selectOption("1");
   await page.getByLabel("Duration minutes").selectOption("30");
-  await page.getByTestId("ticket-description").fill("Morning stock count");
+  await fillTicketDetails(page, "Morning stock count");
   t1 = (await save(page, "POST", "/backend/api/admin/tickets")).id;
   await expect(page.getByTestId("tasks-notice")).toHaveText(`Task #1 assigned to ${OWN.a3}.`);
   await expect(dialog(page, "New task")).toHaveCount(0);
@@ -662,7 +672,7 @@ test("a task is assigned through the dialog: staff search, calendar, 12-hour clo
   await expect(page.getByTestId("timeline-draft-row")).toContainText("11:00 AM – 12:00 PM");
   await expect(page.locator('[data-testid="timeline-gap"]').last()).toHaveText("30m free");
   await picture(page, testInfo, "dialog-new-task");
-  await page.getByTestId("ticket-description").fill("Call the supplier about the late delivery");
+  await fillTicketDetails(page, "Call the supplier about the late delivery");
   t2 = (await save(page, "POST", "/backend/api/admin/tickets")).id;
   await expect(page.getByTestId("tasks-notice")).toHaveText(`Task #2 assigned to ${OWN.a3}.`);
   const second = rows(page).filter({ hasText: "Call the supplier" });
@@ -699,7 +709,7 @@ test("an overlapping time is refused and the task in the way is marked; a wrong 
   // The end before the start is caught on the page.
   await page.getByTestId("ticket-mode-end").click();
   await setTime(page, "End time", "08", "00", "AM");
-  await page.getByTestId("ticket-description").fill("Overlapping work");
+  await fillTicketDetails(page, "Overlapping work");
   await page.getByTestId("ticket-save").click();
   await expect(page.getByTestId("ticket-error")).toContainText("The end time must be after the start time");
   expect(sent).toEqual([]);
@@ -735,7 +745,7 @@ test("edit, reschedule and reassign: the number follows the rules and the histor
   await page.getByTestId(`task-edit-${t2}`).click();
   await expect(dialog(page, "Edit task #2")).toBeVisible();
   await expect(dialog(page, "Edit task #2")).toContainText(OWN.a3);
-  await page.getByTestId("ticket-description").fill("Call the supplier and the transport company");
+  await fillTicketDetails(page, "Call the supplier and the transport company");
   await save(page, "PATCH", patchPath);
   await expect(row2).toContainText("Call the supplier and the transport company");
   await expect(row2).toContainText("Task #2");
@@ -944,7 +954,7 @@ test("the Superadmin page shows every department, follows the department filter 
   await setTime(page, "Start time", "02", "00", "PM");
   await page.getByLabel("Duration hours").selectOption("0");
   await page.getByLabel("Duration minutes").selectOption("30");
-  await page.getByTestId("ticket-description").fill("Check the cold storage");
+  await fillTicketDetails(page, "Check the cold storage");
   await save(page, "POST", "/backend/api/admin/tickets");
   await expect(page.getByTestId("tasks-notice")).toHaveText(`Task #1 assigned to ${OWN.b2}.`);
 

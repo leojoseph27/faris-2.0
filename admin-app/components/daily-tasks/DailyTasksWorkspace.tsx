@@ -39,6 +39,7 @@ import StaffCheckinsCard from "./StaffCheckinsCard";
 import TasksHeader from "./TasksHeader";
 import TicketDialog from "./TicketDialog";
 import TicketHistory from "./TicketHistory";
+import { Tooltip } from "@/components/Tooltip";
 
 type BadgeTone = "neutral" | "success" | "error" | "info" | "warning";
 const TONE: Record<TicketStatus, BadgeTone> = {
@@ -108,7 +109,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
   const [staff, setStaff] = useState<StaffCheckin[]>([]);
   const [staffState, setStaffState] = useState<"loading" | "ready" | "error">("loading");
   const [staffError, setStaffError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ ticket: Ticket | null; focus: "description" | "date" | "staff" } | null>(null);
+  const [dialog, setDialog] = useState<{ ticket: Ticket | null; focus: "issue" | "date" | "staff" } | null>(null);
   const [history, setHistory] = useState<Ticket | null>(null);
   const [cancelling, setCancelling] = useState<{ ticket: Ticket; reason: string; busy: boolean; error: string | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -267,7 +268,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
               <Btn
                 size="md"
                 icon={<Plus className="h-[17px] w-[17px]" strokeWidth={2.5} />}
-                onClick={() => setDialog({ ticket: null, focus: "description" })}
+                onClick={() => setDialog({ ticket: null, focus: "issue" })}
                 data-testid="tasks-new"
                 disabled={!date}
               >
@@ -425,7 +426,7 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                 </EmptyState>
               </div>
             ) : (
-              <ScrollList count={tickets.length} rows={5} rowHeight={120} label={t("common.scrollableList")} className="mt-[14px]">
+              <ScrollList count={tickets.length} rows={5} rowHeight={160} label={t("common.scrollableList")} className="mt-[14px]">
               <ol className="flex flex-col gap-[10px]" data-testid="tasks-list">
                 {tickets.map((tk) => {
                   const expected = minutesBetween(tk.scheduledStart, tk.scheduledEnd);
@@ -455,10 +456,36 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                             )}
                           </p>
                           {/* bdi: the description keeps its own direction, the line follows the page */}
-                          <p className="mt-[7px] line-clamp-2 break-words text-start text-[15.5px] font-semibold leading-snug text-charcoal">
-                            <bdi>{tk.description}</bdi>
+                          <p className="mt-[7px] line-clamp-1 break-words text-start text-[15.5px] font-semibold leading-snug text-charcoal" title={tk.issue ?? tk.description}>
+                            <bdi>{tk.issue ?? tk.description}</bdi>
                           </p>
-                          <p className="mt-[5px] flex min-w-0 items-center gap-[7px] text-[13.5px] font-semibold text-charcoal/65">
+                          {/* Where and who, when the task has the details (tasks assigned before them show the Issue alone) */}
+                          {(tk.area || tk.street || tk.building || tk.floor || tk.apartment) && (
+                            <p className="mt-[1px] line-clamp-2 text-start text-[13px] font-medium leading-[1.35] text-charcoal/60" data-testid={`task-where-${tk.id}`}>
+                              {[
+                                tk.area && `${t("tasks.areaLabel")}: ${tk.area}`,
+                                tk.street && `${t("tasks.streetLabel")}: ${tk.street}`,
+                                tk.building && `${t("tasks.buildingLabel")}: ${tk.building}`,
+                                tk.floor && `${t("tasks.floorLabel")}: ${tk.floor}`,
+                                tk.apartment && `${t("tasks.apartmentLabel")}: ${tk.apartment}`,
+                              ]
+                                .filter(Boolean)
+                                .map((part, i) => (
+                                  <span key={i}>
+                                    {i > 0 && " · "}
+                                    <bdi>{part}</bdi>
+                                  </span>
+                                ))}
+                            </p>
+                          )}
+                          {(tk.callerName || tk.callerPhone) && (
+                            <p className="truncate text-start text-[13px] font-medium leading-[1.35] text-charcoal/60" data-testid={`task-caller-${tk.id}`}>
+                              {tk.callerName && <bdi>{tk.callerName}</bdi>}
+                              {tk.callerName && tk.callerPhone && " · "}
+                              {tk.callerPhone && <bdi dir="ltr" className="tabular-nums">{tk.callerPhone}</bdi>}
+                            </p>
+                          )}
+                          <p className="mt-[4px] flex min-w-0 items-center gap-[7px] text-[13.5px] font-semibold text-charcoal/65">
                             <span aria-hidden="true" className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#E9ECF6] text-[11px] font-bold text-charcoal/60">
                               {(tk.staffName || staffNames.get(tk.staffId) || "?").slice(0, 1).toUpperCase()}
                             </span>
@@ -497,32 +524,41 @@ export default function DailyTasksWorkspace({ basePath }: { basePath: string }) 
                         <div className="flex flex-wrap items-center gap-[6px] md:flex-nowrap md:justify-end">
                           {editable && (
                             <>
-                              <Btn size="sm" variant="secondary" title={t("common.edit")} className={ICON_BTN} icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "description" })} data-testid={`task-edit-${tk.id}`}>
-                                <span className="md:sr-only">{t("common.edit")}</span>
-                              </Btn>
-                              <Btn size="sm" variant="secondary" title={t("common.reschedule")} className={ICON_BTN} icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "date" })} data-testid={`task-reschedule-${tk.id}`}>
-                                <span className="md:sr-only">{t("common.reschedule")}</span>
-                              </Btn>
-                              <Btn size="sm" variant="secondary" title={t("common.reassign")} className={ICON_BTN} icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "staff" })} data-testid={`task-reassign-${tk.id}`}>
-                                <span className="md:sr-only">{t("common.reassign")}</span>
-                              </Btn>
+                              <Tooltip label={t("tasks.tipEdit")}>
+                                <Btn size="sm" variant="secondary" className={ICON_BTN} icon={<Pencil className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "issue" })} data-testid={`task-edit-${tk.id}`}>
+                                  <span className="md:sr-only">{t("common.edit")}</span>
+                                </Btn>
+                              </Tooltip>
+                              <Tooltip label={t("tasks.tipReschedule")}>
+                                <Btn size="sm" variant="secondary" className={ICON_BTN} icon={<CalendarClock className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "date" })} data-testid={`task-reschedule-${tk.id}`}>
+                                  <span className="md:sr-only">{t("common.reschedule")}</span>
+                                </Btn>
+                              </Tooltip>
+                              <Tooltip label={t("tasks.tipReassign")}>
+                                <Btn size="sm" variant="secondary" className={ICON_BTN} icon={<UserRound className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setDialog({ ticket: tk, focus: "staff" })} data-testid={`task-reassign-${tk.id}`}>
+                                  <span className="md:sr-only">{t("common.reassign")}</span>
+                                </Btn>
+                              </Tooltip>
                             </>
                           )}
-                          <Btn size="sm" variant="ghost" title={t("common.history")} className={ICON_BTN} icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(tk)} data-testid={`task-history-${tk.id}`}>
-                            <span className="md:sr-only">{t("common.history")}</span>
-                          </Btn>
-                          {isCancellable(tk) && (
-                            <Btn
-                              size="sm"
-                              variant="dangerOutline"
-                              title={t("tasks.cancelTask")}
-                              className={`${ICON_BTN} ms-auto md:ms-[4px]`}
-                              icon={<Ban className="h-[15px] w-[15px]" strokeWidth={2.2} />}
-                              onClick={() => setCancelling({ ticket: tk, reason: "", busy: false, error: null })}
-                              data-testid={`task-cancel-${tk.id}`}
-                            >
-                              <span className="md:sr-only">{t("tasks.cancelTask")}</span>
+                          <Tooltip label={t("tasks.tipHistory")}>
+                            <Btn size="sm" variant="ghost" className={ICON_BTN} icon={<History className="h-[15px] w-[15px]" strokeWidth={2.2} />} onClick={() => setHistory(tk)} data-testid={`task-history-${tk.id}`}>
+                              <span className="md:sr-only">{t("common.history")}</span>
                             </Btn>
+                          </Tooltip>
+                          {isCancellable(tk) && (
+                            <Tooltip label={t("tasks.cancelTask")}>
+                              <Btn
+                                size="sm"
+                                variant="dangerOutline"
+                                className={`${ICON_BTN} ms-auto md:ms-[4px]`}
+                                icon={<Ban className="h-[15px] w-[15px]" strokeWidth={2.2} />}
+                                onClick={() => setCancelling({ ticket: tk, reason: "", busy: false, error: null })}
+                                data-testid={`task-cancel-${tk.id}`}
+                              >
+                                <span className="md:sr-only">{t("tasks.cancelTask")}</span>
+                              </Btn>
+                            </Tooltip>
                           )}
                         </div>
                       </div>

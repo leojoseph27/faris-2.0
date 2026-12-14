@@ -7,6 +7,7 @@ import {
   Noto_Sans_Telugu,
 } from "next/font/google";
 import { I18nProvider } from "@/components/I18nProvider";
+import { TooltipHost } from "@/components/Tooltip";
 import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -80,6 +81,7 @@ export default function RootLayout({
     >
       <body>
         <I18nProvider>{children}</I18nProvider>
+        <TooltipHost />
         <PwaRegister />
       </body>
     </html>

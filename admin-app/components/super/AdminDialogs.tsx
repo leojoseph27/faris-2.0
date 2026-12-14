@@ -21,6 +21,7 @@ import {
   resetAdminPassword,
   type AdminAccount,
 } from "@/lib/api";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Admin dialogs for the Superadmin.
@@ -111,14 +112,16 @@ function PasswordChoice({
             placeholder={t("authentication.passwordMinLength", { min: PASSWORD_MIN })}
             className={`${inputClass} pe-[46px]`}
           />
-          <button
-            type="button"
-            aria-label={show ? t("authentication.hidePassword") : t("authentication.showPassword")}
-            onClick={() => setShow((s) => !s)}
-            className="absolute end-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
-          >
-            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-          </button>
+          <Tooltip label={show ? t("authentication.hidePassword") : t("authentication.showPassword")}>
+            <button
+              type="button"
+              aria-label={show ? t("authentication.hidePassword") : t("authentication.showPassword")}
+              onClick={() => setShow((s) => !s)}
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
+            >
+              {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            </button>
+          </Tooltip>
         </div>
       )}
     </fieldset>

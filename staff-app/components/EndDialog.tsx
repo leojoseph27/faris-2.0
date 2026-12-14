@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
+import { Tooltip } from "@/components/Tooltip";
 
 /* Layout thresholds for the two action pills. The card is 310px wide
    (262px inner), so a side-by-side pill offers ~109px of text width.
@@ -100,15 +101,17 @@ export default function EndDialog({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}
-        <button
-          type="button"
-          aria-label={t("close")}
-          onClick={onClose}
-          disabled={ending}
-          className="absolute end-[10px] top-[10px] flex h-[44px] w-[44px] items-center justify-center rounded-full text-[#8E8E93] transition active:scale-95 disabled:opacity-40"
-        >
-          <X className="h-[24px] w-[24px]" strokeWidth={2.2} />
-        </button>
+        <Tooltip label={t("close")}>
+          <button
+            type="button"
+            aria-label={t("close")}
+            onClick={onClose}
+            disabled={ending}
+            className="absolute end-[10px] top-[10px] flex h-[44px] w-[44px] items-center justify-center rounded-full text-[#8E8E93] transition active:scale-95 disabled:opacity-40"
+          >
+            <X className="h-[24px] w-[24px]" strokeWidth={2.2} />
+          </button>
+        </Tooltip>
 
         {/* Stop icon badge */}
         <div className="mx-auto flex h-[64px] w-[64px] items-center justify-center rounded-full bg-[#FDE2E0]">

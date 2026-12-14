@@ -12,7 +12,7 @@ import {
   ticketById,
   userIdByName,
 } from "./db";
-import {
+import { DETAILS,
   adminContext,
   createTicket,
   getJson,
@@ -178,10 +178,11 @@ test.describe("assignment tests 1–16", () => {
       startTime: "21:00",
       durationMinutes: 60,
       description: "   ",
+      ...DETAILS,
       requestId: nextRequestId(),
     });
     expect(blank.status).toBe(400);
-    expect(blank.body.code).toBe("invalid_description");
+    expect(blank.body.code).toBe("invalid_issue");
 
     const nobody = await createTicket(adminA, { staffId: 999999, date: day, startTime: "21:00", durationMinutes: 60 });
     expect(nobody.status).toBe(404);
@@ -352,6 +353,7 @@ test.describe("assignment tests 1–16", () => {
       durationMinutes: 30,
       requestId,
       description: "Idempotent",
+      ...DETAILS,
     };
     const both = await Promise.all([
       postJson(superadmin, "/api/admin/tickets", body),
@@ -458,6 +460,7 @@ test.describe("overlap protection at the database level (C1, S1)", () => {
         startTime: `${hour}:10`,
         endTime: `${hour}:20`,
         description: "Inside the cancelled slot",
+        ...DETAILS,
         requestId: nextRequestId(),
       });
       const cancelA = () => postJson(adminA, `/api/admin/tickets/${aId}/cancel`, { reason: order });

@@ -7,6 +7,7 @@ import { embedFace, grabSquareFrame } from "@/lib/face";
 import { API_BASE } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { invalidate } from "@/lib/apiCache";
+import { Tooltip } from "@/components/Tooltip";
 
 type Stage = "name" | "capture" | "saving" | "done" | "error";
 type PosePhase = "instruction" | "live";
@@ -296,28 +297,32 @@ export default function AdminStaffRegistration({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-[12px]">
             {stage === "capture" && !member && (
-              <button
-                type="button"
-                aria-label={t("faceCapture.backToDetails")}
-                onClick={() => setStage("name")}
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal transition hover:bg-[#14182E]/[0.09]"
-              >
-                <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
-              </button>
+              <Tooltip label={t("faceCapture.backToDetails")}>
+                <button
+                  type="button"
+                  aria-label={t("faceCapture.backToDetails")}
+                  onClick={() => setStage("name")}
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal transition hover:bg-[#14182E]/[0.09]"
+                >
+                  <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
+                </button>
+              </Tooltip>
             )}
             <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">
               {member ? t("staff.registerFace") : t("staff.registerStaff")}
             </h2>
           </div>
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            onClick={onClose}
-            disabled={stage === "saving"}
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
-          >
-            <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
-          </button>
+          <Tooltip label={t("common.close")}>
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              onClick={onClose}
+              disabled={stage === "saving"}
+              className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
+            >
+              <X className="h-[20px] w-[20px]" strokeWidth={2.2} />
+            </button>
+          </Tooltip>
         </div>
 
         {/* Existing member: who the face is being registered for */}
@@ -557,20 +562,22 @@ export default function AdminStaffRegistration({
             <div className="mt-[8px] grid grid-cols-3 gap-[10px]">
               {shots.map((shot, i) =>
                 shot ? (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={t("faceCapture.retakeCapture", { n: i + 1 })}
-                    onClick={() => retake(i)}
-                    disabled={stage !== "capture"}
-                    className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[var(--g-line)] transition active:scale-95"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={shot} alt={t("faceCapture.faceN", { n: i + 1 })} className="h-full w-full object-cover" />
-                    <span className="absolute end-[5px] top-[5px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#0E9F6E]">
-                      <Check className="h-[13px] w-[13px] text-white" strokeWidth={3.2} />
-                    </span>
-                  </button>
+                  <Tooltip label={t("faceCapture.retakeCapture", { n: i + 1 })}>
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={t("faceCapture.retakeCapture", { n: i + 1 })}
+                      onClick={() => retake(i)}
+                      disabled={stage !== "capture"}
+                      className="relative aspect-[3/2] overflow-hidden rounded-[12px] border border-[var(--g-line)] transition active:scale-95"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={shot} alt={t("faceCapture.faceN", { n: i + 1 })} className="h-full w-full object-cover" />
+                      <span className="absolute end-[5px] top-[5px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[#0E9F6E]">
+                        <Check className="h-[13px] w-[13px] text-white" strokeWidth={3.2} />
+                      </span>
+                    </button>
+                  </Tooltip>
                 ) : (
                   <div
                     key={i}

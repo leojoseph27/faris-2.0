@@ -13,6 +13,7 @@ import {
   startRecording,
   type ProtectionWarning,
 } from "@/lib/pendingMedia";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Explicit MediaRecorder state machine — React state is always derived
@@ -428,19 +429,21 @@ export default function AudioRecorder({
   return (
     <div className="mt-[42px] flex w-full items-center justify-center gap-[18px]">
       {/* Pause — left of the recording circle, same size/style as before */}
-      <button
-        type="button"
-        aria-label={status === "recording" ? t("a11yPauseRec") : t("a11yResumeRec")}
-        onClick={togglePause}
-        disabled={!canPause}
-        className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
-      >
-        {status === "paused" ? (
-          <Play className="ml-[2px] h-[22px] w-[22px] fill-charcoal" />
-        ) : (
-          <Pause className="h-[22px] w-[22px] fill-charcoal" />
-        )}
-      </button>
+      <Tooltip label={status === "recording" ? t("a11yPauseRec") : t("a11yResumeRec")}>
+        <button
+          type="button"
+          aria-label={status === "recording" ? t("a11yPauseRec") : t("a11yResumeRec")}
+          onClick={togglePause}
+          disabled={!canPause}
+          className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
+        >
+          {status === "paused" ? (
+            <Play className="ml-[2px] h-[22px] w-[22px] fill-charcoal" />
+          ) : (
+            <Pause className="h-[22px] w-[22px] fill-charcoal" />
+          )}
+        </button>
+      </Tooltip>
 
       {/* Recording circle: Stop pill → waveform → timer. Slightly smaller
           diameter (52vw cap) so the side buttons keep a clear margin on
@@ -465,15 +468,17 @@ export default function AudioRecorder({
       </div>
 
       {/* Delete — right of the recording circle, same size/style as before */}
-      <button
-        type="button"
-        aria-label={t("a11yDiscardRec")}
-        onClick={() => setConfirmDiscard(true)}
-        disabled={!canPause}
-        className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
-      >
-        <Trash2 className="h-[22px] w-[22px]" strokeWidth={2} />
-      </button>
+      <Tooltip label={t("a11yDiscardRec")}>
+        <button
+          type="button"
+          aria-label={t("a11yDiscardRec")}
+          onClick={() => setConfirmDiscard(true)}
+          disabled={!canPause}
+          className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-[#D7DAE3] bg-white text-charcoal shadow-[0_4px_12px_rgba(30,41,82,0.10)] transition active:scale-95 disabled:opacity-40"
+        >
+          <Trash2 className="h-[22px] w-[22px]" strokeWidth={2} />
+        </button>
+      </Tooltip>
 
       {/* Discard confirmation */}
       {confirmDiscard && (

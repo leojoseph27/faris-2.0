@@ -195,10 +195,15 @@ class Params {
 /* Shared queries                                                      */
 /* ------------------------------------------------------------------ */
 
+/** Search matches the Issue, the area / street / building / apartment and the caller's name. */
+const SEARCH_TEXT_MATCH = (param: string) =>
+  `(t.description ILIKE ${param} OR t.area ILIKE ${param} OR t.street ILIKE ${param} OR t.building ILIKE ${param} OR t.apartment ILIKE ${param} OR t.caller_name ILIKE ${param})`;
+
 const TICKET_SELECT = `
   SELECT t.id, t.staff_id, u.name AS staff_name, t.department_id,
          ${TICKET_DEPARTMENT_SQL} AS effective_department_id,
-         t.seq, t.description, t.scheduled_start, t.scheduled_end,
+         t.seq, t.description, t.area, t.street, t.building, t.floor, t.apartment, t.caller_name, t.caller_phone,
+         t.scheduled_start, t.scheduled_end,
          t.scheduled_date::text AS scheduled_date,
          t.original_scheduled_start, t.original_scheduled_end,
          t.status, t.revision, t.cancellation_reason, t.created_at, t.updated_at,
@@ -322,7 +327,17 @@ export interface TicketView {
   /** Department the ticket currently belongs to (an unstarted ticket follows its member). */
   effectiveDepartmentId: number | null;
   seq: number;
+  /** The Issue. (Stored in the `description` column; also sent as `issue`.) */
   description: string;
+  issue: string;
+  /** Where and who. null: the task was assigned before these details existed. */
+  area: string | null;
+  street: string | null;
+  building: string | null;
+  floor: string | null;
+  apartment: string | null;
+  callerName: string | null;
+  callerPhone: string | null;
   /** Kuwait calendar day, YYYY-MM-DD. */
   scheduledDate: string;
   scheduledStart: string;
@@ -341,6 +356,10 @@ function iso(value: unknown): string {
   return new Date(value as string).toISOString();
 }
 
+function detail(v: unknown): string | null {
+  return v == null || String(v).trim() === "" ? null : String(v);
+}
+
 export function toTicketView(r: Record<string, unknown>): TicketView {
   return {
     id: Number(r.id),
@@ -351,6 +370,14 @@ export function toTicketView(r: Record<string, unknown>): TicketView {
       r.effective_department_id == null ? null : Number(r.effective_department_id),
     seq: Number(r.seq),
     description: String(r.description ?? ""),
+    issue: String(r.description ?? ""),
+    area: detail(r.area),
+    street: detail(r.street),
+    building: detail(r.building),
+    floor: detail(r.floor),
+    apartment: detail(r.apartment),
+    callerName: detail(r.caller_name),
+    callerPhone: detail(r.caller_phone),
     scheduledDate: String(r.scheduled_date).slice(0, 10),
     scheduledStart: iso(r.scheduled_start),
     scheduledEnd: iso(r.scheduled_end),
@@ -682,9 +709,102 @@ function requireStaffInScope(admin: AdminPayload, departmentId: number | null): 
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Task details: Issue, Building, Floor, Apartment, Caller name / phone */
+/* ------------------------------------------------------------------ */
+
+export interface TicketDetails {
+  issue: string;
+  area: string | null;
+  street: string | null;
+  building: string | null;
+  floor: string | null;
+  apartment: string | null;
+  callerName: string | null;
+  callerPhone: string | null;
+}
+
+const DETAIL_FIELDS = [
+  { key: "area", column: "area", code: "invalid_area", label: "the area", max: 120 },
+  { key: "street", column: "street", code: "invalid_street", label: "the street", max: 120 },
+  { key: "building", column: "building", code: "invalid_building", label: "the building", max: 120 },
+  { key: "floor", column: "floor", code: "invalid_floor", label: "the floor", max: 40 },
+  { key: "apartment", column: "apartment", code: "invalid_apartment", label: "the apartment", max: 40 },
+  { key: "callerName", column: "caller_name", code: "invalid_caller_name", label: "the caller's name", max: 120 },
+  { key: "callerPhone", column: "caller_phone", code: "invalid_caller_phone", label: "the caller's phone number", max: 30 },
+] as const;
+
+/** Digits, spaces and + - ( ) only, with 5 to 15 digits. */
+export function validPhone(value: string): boolean {
+  if (!/^\+?[0-9][0-9\s\-()]*$/.test(value)) return false;
+  const digits = value.replace(/\D/g, "").length;
+  return digits >= 5 && digits <= 15;
+}
+
+function readIssue(body: Record<string, unknown>): string | undefined {
+  // `description` is the older name of the same field.
+  const raw = body.issue !== undefined ? body.issue : body.description;
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || !raw.trim()) throw badField("invalid_issue", "Describe the issue.");
+  return raw.trim().slice(0, 2000);
+}
+
+/** One detail from a body: undefined = not sent, null = sent empty. */
+function readDetail(body: Record<string, unknown>, f: (typeof DETAIL_FIELDS)[number]): string | null | undefined {
+  const raw = body[f.key];
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== "string") throw badField(f.code, `Enter ${f.label}.`);
+  const text = raw.trim();
+  if (!text) return null;
+  if (text.length > f.max) throw badField(f.code, `${f.label[0].toUpperCase()}${f.label.slice(1)} is too long.`);
+  if (f.key === "callerPhone" && !validPhone(text)) {
+    throw badField(f.code, "Enter a valid phone number (digits, +, spaces, - and brackets).");
+  }
+  return text;
+}
+
+/**
+ * The details of a new task: all six are required.
+ * An edit: the Issue is always required; the other five are required once
+ * the task has them (or is given any of them). A task assigned before the
+ * details existed can still be rescheduled or reassigned as it is.
+ */
+function resolveDetails(
+  body: Record<string, unknown>,
+  current: Partial<TicketDetails> | null,
+): TicketDetails {
+  const issue = readIssue(body) ?? current?.issue;
+  if (!issue) throw badField("invalid_issue", "Describe the issue.");
+  const out: Record<string, string | null> = {};
+  let anyGiven = false;
+  for (const f of DETAIL_FIELDS) {
+    const sent = readDetail(body, f);
+    const value = sent !== undefined ? sent : ((current as Record<string, string | null> | null)?.[f.key] ?? null);
+    out[f.key] = value;
+    if (value) anyGiven = true;
+  }
+  // A task that already has details can never lose them by blanking the fields.
+  const hadDetails =
+    current != null && DETAIL_FIELDS.some((f) => (current as Record<string, unknown>)[f.key]);
+  if (current === null || anyGiven || hadDetails) {
+    for (const f of DETAIL_FIELDS) {
+      if (!out[f.key]) throw badField(f.code, `Enter ${f.label}.`);
+    }
+  }
+  return { issue, ...(out as Omit<TicketDetails, "issue">) };
+}
+
 export interface CreateTicketInput {
   staffId: unknown;
-  description: unknown;
+  issue?: unknown;
+  /** Older name of `issue`. */
+  description?: unknown;
+  building: unknown;
+  floor: unknown;
+  apartment: unknown;
+  callerName: unknown;
+  callerPhone: unknown;
   requestId?: unknown;
   date: unknown;
   startTime: unknown;
@@ -698,10 +818,8 @@ export async function createTicket(
 ): Promise<{ ticket: TicketView; created: boolean }> {
   const staffId = Number(body.staffId);
   if (!Number.isInteger(staffId) || staffId <= 0) throw badField("invalid_staff", "Choose a staff member.");
-  if (typeof body.description !== "string" || !body.description.trim()) {
-    throw badField("invalid_description", "Describe the task.");
-  }
-  const description = body.description.trim().slice(0, 2000);
+  const details = resolveDetails(body, null);
+  const description = details.issue;
   let requestId: string | null = null;
   if (body.requestId != null) {
     if (typeof body.requestId !== "string" || body.requestId.trim().length < 8 || body.requestId.length > 128) {
@@ -744,11 +862,16 @@ export async function createTicket(
       try {
         const ins = await c.query(
           `INSERT INTO task_tickets
-             (staff_id, department_id, seq, description, scheduled_start, scheduled_end,
-              original_scheduled_start, original_scheduled_end, status, request_id, created_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $5, $6, 'scheduled', $7, $8)
+             (staff_id, department_id, seq, description, building, floor, apartment, caller_name, caller_phone, area, street,
+              scheduled_start, scheduled_end, original_scheduled_start, original_scheduled_end,
+              status, request_id, created_by)
+           VALUES ($1, $2, $3, $4, $9, $10, $11, $12, $13, $14, $15, $5, $6, $5, $6, 'scheduled', $7, $8)
            RETURNING id`,
-          [staffId, departmentId, seq, description, resolved.start, resolved.end, requestId ?? randomUUID(), admin.sub],
+          [
+            staffId, departmentId, seq, description, resolved.start, resolved.end, requestId ?? randomUUID(), admin.sub,
+            details.building, details.floor, details.apartment, details.callerName, details.callerPhone,
+            details.area, details.street,
+          ],
         );
         return Number(ins.rows[0].id);
       } catch (e) {
@@ -770,6 +893,13 @@ export async function createTicket(
         scheduledStart: resolved.start.toISOString(),
         scheduledEnd: resolved.end.toISOString(),
         description,
+        area: details.area,
+        street: details.street,
+        building: details.building,
+        floor: details.floor,
+        apartment: details.apartment,
+        callerName: details.callerName,
+        callerPhone: details.callerPhone,
         status: "scheduled",
       },
       { id: admin.sub, role: admin.role },
@@ -835,6 +965,13 @@ function assignmentSnapshot(row: Record<string, unknown>): Record<string, unknow
     scheduledStart: iso(row.scheduled_start),
     scheduledEnd: iso(row.scheduled_end),
     description: String(row.description ?? ""),
+    area: detail(row.area),
+    street: detail(row.street),
+    building: detail(row.building),
+    floor: detail(row.floor),
+    apartment: detail(row.apartment),
+    callerName: detail(row.caller_name),
+    callerPhone: detail(row.caller_phone),
   };
 }
 
@@ -871,16 +1008,23 @@ export async function updateTicket(
       });
     }
 
-    let description = String(cur.description);
-    let descriptionChanged = false;
-    if (body.description !== undefined) {
-      if (typeof body.description !== "string" || !body.description.trim()) {
-        throw badField("invalid_description", "Describe the task.");
-      }
-      const next = body.description.trim().slice(0, 2000);
-      descriptionChanged = next !== description;
-      description = next;
-    }
+    // The Issue and the details (building, floor, apartment, caller): sent
+    // fields replace the current ones; see resolveDetails for what is required.
+    const currentDetails: TicketDetails = {
+      issue: String(cur.description),
+      area: detail(cur.area),
+      street: detail(cur.street),
+      building: detail(cur.building),
+      floor: detail(cur.floor),
+      apartment: detail(cur.apartment),
+      callerName: detail(cur.caller_name),
+      callerPhone: detail(cur.caller_phone),
+    };
+    const nextDetails = resolveDetails(body, currentDetails);
+    const description = nextDetails.issue;
+    const descriptionChanged = (Object.keys(currentDetails) as Array<keyof TicketDetails>).some(
+      (k) => nextDetails[k] !== currentDetails[k],
+    );
 
     let nextStaffId = Number(cur.staff_id);
     let nextDate = String(cur.scheduled_date).slice(0, 10);
@@ -967,9 +1111,15 @@ export async function updateTicket(
           `UPDATE task_tickets
            SET staff_id = $2, department_id = $3, seq = $4, description = $5,
                scheduled_start = $6, scheduled_end = $7, status = $8,
+               building = $10, floor = $11, apartment = $12, caller_name = $13, caller_phone = $14,
+               area = $15, street = $16,
                revision = revision + 1, updated_by = $9, updated_at = now()
            WHERE id = $1`,
-          [ticketId, nextStaffId, departmentId, seq, description, nextStart, nextEnd, status, admin.sub],
+          [
+            ticketId, nextStaffId, departmentId, seq, description, nextStart, nextEnd, status, admin.sub,
+            nextDetails.building, nextDetails.floor, nextDetails.apartment, nextDetails.callerName, nextDetails.callerPhone,
+            nextDetails.area, nextDetails.street,
+          ],
         );
       } catch (e) {
         return mapWriteError(c, e, nextStaffId, nextStart, nextEnd, ticketId);
@@ -986,6 +1136,13 @@ export async function updateTicket(
       scheduledStart: nextStart.toISOString(),
       scheduledEnd: nextEnd.toISOString(),
       description,
+      area: nextDetails.area,
+      street: nextDetails.street,
+      building: nextDetails.building,
+      floor: nextDetails.floor,
+      apartment: nextDetails.apartment,
+      callerName: nextDetails.callerName,
+      callerPhone: nextDetails.callerPhone,
       status,
     };
     const actor = { id: admin.sub, role: admin.role };
@@ -1035,8 +1192,26 @@ export async function updateTicket(
         c,
         ticketId,
         "edited_description",
-        { description: String(lockedCur.description) },
-        { description },
+        {
+          description: String(lockedCur.description),
+          area: detail(lockedCur.area),
+          street: detail(lockedCur.street),
+          building: detail(lockedCur.building),
+          floor: detail(lockedCur.floor),
+          apartment: detail(lockedCur.apartment),
+          callerName: detail(lockedCur.caller_name),
+          callerPhone: detail(lockedCur.caller_phone),
+        },
+        {
+          description,
+          area: nextDetails.area,
+          street: nextDetails.street,
+          building: nextDetails.building,
+          floor: nextDetails.floor,
+          apartment: nextDetails.apartment,
+          callerName: nextDetails.callerName,
+          callerPhone: nextDetails.callerPhone,
+        },
         actor,
       );
       notifications.push({
@@ -1150,9 +1325,10 @@ export async function listTickets(filter: TicketFilter): Promise<TicketPage> {
     const term = filter.search.trim().slice(0, 100);
     if (/^\d{1,6}$/.test(term)) {
       const p = q.add(Number(term));
-      where += ` AND (t.seq = ${p} OR t.description ILIKE ${q.add(`%${term.replace(/[\\%_]/g, "\\$&")}%`)})`;
+      const like = q.add(`%${term.replace(/[\\%_]/g, "\\$&")}%`);
+      where += ` AND (t.seq = ${p} OR ${SEARCH_TEXT_MATCH(like)})`;
     } else if (term) {
-      where += ` AND t.description ILIKE ${q.add(`%${term.replace(/[\\%_]/g, "\\$&")}%`)}`;
+      where += ` AND ${SEARCH_TEXT_MATCH(q.add(`%${term.replace(/[\\%_]/g, "\\$&")}%`))}`;
     }
   }
   where += scoped(q, filter.scope);

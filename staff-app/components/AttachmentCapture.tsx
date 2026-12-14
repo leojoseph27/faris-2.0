@@ -10,6 +10,7 @@ import type { Attachment } from "@/lib/types";
 import { enqueuePendingItem, removePendingItem } from "@/lib/pendingMedia";
 import type { CompressPhotoResult } from "@/lib/imageCompress";
 import { DOCUMENT_ACCEPT, MAX_UPLOAD_BYTES, kindForPickedFile } from "@/lib/mediaTypes";
+import { Tooltip } from "@/components/Tooltip";
 
 export type CapturePayload = {
   blob: Blob;
@@ -443,14 +444,16 @@ export default function AttachmentCapture({
           one line instead of overlapping the close button and the
           Photo/Video selector below. */}
       <div className="safe-header relative z-20 flex items-center gap-[10px]">
-        <button
-          type="button"
-          aria-label={t("a11yCloseCapture")}
-          onClick={onClose}
-          className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
-        >
-          <X className="h-6 w-6" strokeWidth={2.2} />
-        </button>
+        <Tooltip label={t("a11yCloseCapture")}>
+          <button
+            type="button"
+            aria-label={t("a11yCloseCapture")}
+            onClick={onClose}
+            className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
+          >
+            <X className="h-6 w-6" strokeWidth={2.2} />
+          </button>
+        </Tooltip>
         <h1 className="min-w-0 flex-1 text-center text-[28px] font-bold text-white">
           <FitText max={28} min={13} nowrap className="text-center leading-tight">
             {t("addAttachments")}
@@ -486,22 +489,26 @@ export default function AttachmentCapture({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={pendingPhoto} alt={t("a11yCapturedPhoto")} className="h-full w-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-10 bg-gradient-to-t from-black/70 to-transparent pb-10 pt-16">
-            <button
-              type="button"
-              aria-label={t("a11yRetake")}
-              onClick={() => setPendingPhoto(null)}
-              className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white transition active:scale-95"
-            >
-              <X className="h-6 w-6" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("a11ySavePhoto")}
-              onClick={confirmPhoto}
-              className="flex h-14 w-14 items-center justify-center rounded-full bg-[#00A314] text-white shadow-lg transition active:scale-95"
-            >
-              <Check className="h-7 w-7" strokeWidth={2.5} />
-            </button>
+            <Tooltip label={t("a11yRetake")}>
+              <button
+                type="button"
+                aria-label={t("a11yRetake")}
+                onClick={() => setPendingPhoto(null)}
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white transition active:scale-95"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </Tooltip>
+            <Tooltip label={t("a11ySavePhoto")}>
+              <button
+                type="button"
+                aria-label={t("a11ySavePhoto")}
+                onClick={confirmPhoto}
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-[#00A314] text-white shadow-lg transition active:scale-95"
+              >
+                <Check className="h-7 w-7" strokeWidth={2.5} />
+              </button>
+            </Tooltip>
           </div>
         </div>
       )}
@@ -524,78 +531,83 @@ export default function AttachmentCapture({
       {/* Bottom control panel */}
       <div className="relative z-20 mt-auto flex h-[130px] items-center justify-between bg-[#161618]/95 px-[26px] pl-[max(26px,env(safe-area-inset-left))] pr-[max(26px,env(safe-area-inset-right))]">
         {/* Latest capture thumbnail + count badge */}
-        <button
-          type="button"
-          aria-label={t("a11yReviewAttachments")}
-          onClick={() => setReviewing(true)}
-          className="relative h-[58px] w-[58px] transition active:scale-95"
-        >
-          <span className="relative flex h-full w-full overflow-hidden rounded-[12px] border-[3px] border-white/90 bg-[#2A2A2E]">
-            {latest?.kind === "document" ? (
-              <span className="flex h-full w-full items-center justify-center text-white">
-                <FileText className="h-[24px] w-[24px]" strokeWidth={2} />
-              </span>
-            ) : latest && latest.kind !== "audio" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={latest.kind === "video" ? (latest.poster ?? latest.url) : latest.url}
-                alt={t("a11yLatestAttachment")}
-                className="h-full w-full object-cover"
-              />
-            ) : null}
-            {latest?.kind === "video" && (
-              <span className="absolute inset-0 flex items-center justify-center">
-                <Play className="h-[18px] w-[18px] fill-white text-white" />
+        <Tooltip label={t("a11yReviewAttachments")}>
+          <button
+            type="button"
+            aria-label={t("a11yReviewAttachments")}
+            onClick={() => setReviewing(true)}
+            className="relative h-[58px] w-[58px] transition active:scale-95"
+          >
+            <span className="relative flex h-full w-full overflow-hidden rounded-[12px] border-[3px] border-white/90 bg-[#2A2A2E]">
+              {latest?.kind === "document" ? (
+                <span className="flex h-full w-full items-center justify-center text-white">
+                  <FileText className="h-[24px] w-[24px]" strokeWidth={2} />
+                </span>
+              ) : latest && latest.kind !== "audio" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={latest.kind === "video" ? (latest.poster ?? latest.url) : latest.url}
+                  alt={t("a11yLatestAttachment")}
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
+              {latest?.kind === "video" && (
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <Play className="h-[18px] w-[18px] fill-white text-white" />
+                </span>
+              )}
+            </span>
+            {attachments.length > 0 && (
+              <span className="absolute -end-[10px] -top-[10px] flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-[#0A84FF] px-1 text-[13px] font-bold text-white">
+                {attachments.length}
               </span>
             )}
-          </span>
-          {attachments.length > 0 && (
-            <span className="absolute -end-[10px] -top-[10px] flex h-[24px] min-w-[24px] items-center justify-center rounded-full bg-[#0A84FF] px-1 text-[13px] font-bold text-white">
-              {attachments.length}
-            </span>
-          )}
-        </button>
+          </button>
+        </Tooltip>
 
         {/* Double-ring shutter / red record button */}
-        <button
-          type="button"
-          aria-label={
-            mode === "photo"
-              ? t("takePhoto")
-              : recording
-                ? t("stopRecording")
-                : t("startRecording")
-          }
-          onClick={mode === "photo" ? capturePhoto : toggleRecording}
-          disabled={!ready}
-          className="absolute left-1/2 -translate-x-1/2"
-        >
-          {mode === "photo" ? (
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[4px] border-white p-[5px] transition active:scale-95">
-              <span className="h-full w-full rounded-full bg-white" />
-            </span>
-          ) : recording ? (
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[4px] border-white bg-[#FF2D20] p-[5px] transition active:scale-95">
-              <span className="h-full w-full rounded-[7px] bg-white" />
-            </span>
-          ) : (
-            <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[4px] border-white bg-[#111114] p-[6px] transition active:scale-95">
-              <span className="h-full w-full rounded-full bg-[#FF2D20]" />
-            </span>
-          )}
-        </button>
+        <Tooltip label={mode === "photo" ? t("takePhoto") : recording ? t("stopRecording") : t("startRecording")}>
+          <button
+            type="button"
+            aria-label={
+              mode === "photo"
+                ? t("takePhoto")
+                : recording
+                  ? t("stopRecording")
+                  : t("startRecording")
+            }
+            onClick={mode === "photo" ? capturePhoto : toggleRecording}
+            disabled={!ready}
+            className="absolute left-1/2 -translate-x-1/2"
+          >
+            {mode === "photo" ? (
+              <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[4px] border-white p-[5px] transition active:scale-95">
+                <span className="h-full w-full rounded-full bg-white" />
+              </span>
+            ) : recording ? (
+              <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[4px] border-white bg-[#FF2D20] p-[5px] transition active:scale-95">
+                <span className="h-full w-full rounded-[7px] bg-white" />
+              </span>
+            ) : (
+              <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[4px] border-white bg-[#111114] p-[6px] transition active:scale-95">
+                <span className="h-full w-full rounded-full bg-[#FF2D20]" />
+              </span>
+            )}
+          </button>
+        </Tooltip>
 
         {/* Attach an existing file (PDF, office document, photo/video) */}
-        <button
-          type="button"
-          aria-label={t("attachFile")}
-          title={t("attachFile")}
-          onClick={() => fileInputRef.current?.click()}
-          disabled={recording}
-          className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white/15 text-white transition active:scale-95 disabled:opacity-40"
-        >
-          <Paperclip className="h-[24px] w-[24px]" strokeWidth={2.1} />
-        </button>
+        <Tooltip label={t("attachFile")}>
+          <button
+            type="button"
+            aria-label={t("attachFile")}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={recording}
+            className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white/15 text-white transition active:scale-95 disabled:opacity-40"
+          >
+            <Paperclip className="h-[24px] w-[24px]" strokeWidth={2.1} />
+          </button>
+        </Tooltip>
         <input
           ref={fileInputRef}
           type="file"

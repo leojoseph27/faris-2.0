@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_Arabic } from "next/font/google";
 import { AdminI18nProvider } from "@/components/AdminI18nProvider";
+import { TooltipHost } from "@/components/Tooltip";
 import { ADMIN_LANG_STORAGE_KEY } from "@/lib/i18n";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans">
         <AdminI18nProvider>{children}</AdminI18nProvider>
+        <TooltipHost />
       </body>
     </html>
   );

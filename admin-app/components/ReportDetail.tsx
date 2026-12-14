@@ -23,6 +23,7 @@ import LocationsCard from "./LocationsCard";
 import AttachmentsCard from "./AttachmentsCard";
 import TranscriptionsView from "./TranscriptionsView";
 import TaskAudioSummary from "./TaskAudioSummary";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * ConnectivityCard is temporarily hidden per request — the connectivity
@@ -117,14 +118,16 @@ export default function ReportDetail({
       {/* Detail header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-[12px]">
-          <button
-            type="button"
-            aria-label={t("common.back")}
-            onClick={onBack}
-            className="btn btn-secondary h-[38px] w-[38px] rounded-full p-0"
-          >
-            <ArrowLeft className="rtl-flip h-[18px] w-[18px]" strokeWidth={2.2} />
-          </button>
+          <Tooltip label={t("common.back")}>
+            <button
+              type="button"
+              aria-label={t("common.back")}
+              onClick={onBack}
+              className="btn btn-secondary h-[38px] w-[38px] rounded-full p-0"
+            >
+              <ArrowLeft className="rtl-flip h-[18px] w-[18px]" strokeWidth={2.2} />
+            </button>
+          </Tooltip>
           <h2 className="text-[22px] font-bold tracking-[-0.02em] text-charcoal">{t("reports.report")}</h2>
         </div>
       </div>

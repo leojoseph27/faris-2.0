@@ -20,8 +20,9 @@ import {
   type TicketChange,
   type TicketConflict,
   type TicketInput,
+  isValidPhone,
 } from "@/lib/tickets";
-import { Btn, Field, Modal, ModalHeader, Notice, selectClass } from "@/components/super/SuperUI";
+import { Btn, Field, Modal, ModalHeader, Notice, inputClass, selectClass } from "@/components/super/SuperUI";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import DatePicker from "./DatePicker";
 import ScheduleTimeline, { type Draft } from "./ScheduleTimeline";
@@ -40,13 +41,39 @@ const DURATION_MINUTES = ["00", "15", "30", "45"];
  * Before anything is sent, the member's day is shown with the draft in it;
  * if the server still refuses the time, the task in the way is marked.
  */
+type DetailField = "staff" | "issue" | "area" | "street" | "building" | "floor" | "apartment" | "callerName" | "callerPhone";
+
+/** What the server answers for a refused detail, as a translated message and its field. */
+const DETAIL_ERRORS: Record<string, [string, DetailField]> = {
+  invalid_issue: ["tasks.describeIssue", "issue"],
+  invalid_area: ["tasks.enterArea", "area"],
+  invalid_street: ["tasks.enterStreet", "street"],
+  invalid_building: ["tasks.enterBuilding", "building"],
+  invalid_floor: ["tasks.enterFloor", "floor"],
+  invalid_apartment: ["tasks.enterApartment", "apartment"],
+  invalid_caller_name: ["tasks.enterCallerName", "callerName"],
+  invalid_caller_phone: ["tasks.invalidCallerPhone", "callerPhone"],
+};
+
+const FIELD_ID: Record<DetailField, string> = {
+  staff: "ticket-staff",
+  issue: "ticket-issue",
+  area: "ticket-area",
+  street: "ticket-street",
+  building: "ticket-building",
+  floor: "ticket-floor",
+  apartment: "ticket-apartment",
+  callerName: "ticket-caller-name",
+  callerPhone: "ticket-caller-phone",
+};
+
 export default function TicketDialog({
   ticket,
   date,
   today,
   staff,
   departments,
-  focus = "description",
+  focus = "issue",
   onClose,
   onSaved,
 }: {
@@ -59,7 +86,7 @@ export default function TicketDialog({
   staff: StaffCheckin[];
   departments: Department[];
   /** Which field the dialog opens on: "date" for a reschedule, "staff" for a reassignment. */
-  focus?: "description" | "date" | "staff";
+  focus?: "issue" | "date" | "staff";
   onClose: () => void;
   onSaved: (ticket: Ticket, message: string) => void;
 }) {
@@ -77,12 +104,19 @@ export default function TicketDialog({
   const [end, setEnd] = useState<ClockValue>(() =>
     clockFromHm(ticket ? kuwaitHm(ticket.scheduledEnd) : "10:00"),
   );
-  const [description, setDescription] = useState(ticket?.description ?? "");
+  const [issue, setIssue] = useState(ticket?.issue ?? ticket?.description ?? "");
+  const [area, setArea] = useState(ticket?.area ?? "");
+  const [street, setStreet] = useState(ticket?.street ?? "");
+  const [building, setBuilding] = useState(ticket?.building ?? "");
+  const [floor, setFloor] = useState(ticket?.floor ?? "");
+  const [apartment, setApartment] = useState(ticket?.apartment ?? "");
+  const [callerName, setCallerName] = useState(ticket?.callerName ?? "");
+  const [callerPhone, setCallerPhone] = useState(ticket?.callerPhone ?? "");
   const [departmentFilter, setDepartmentFilter] = useState<number | null>(null);
   const [schedule, setSchedule] = useState<StaffSchedule | null>(null);
   const [scheduleState, setScheduleState] = useState<"idle" | "loading" | "error" | "ready">("idle");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<{ text: string; field?: "staff" | "other" } | null>(null);
+  const [error, setError] = useState<{ text: string; field?: DetailField } | null>(null);
   const [conflict, setConflict] = useState<TicketConflict | null>(null);
   // One id per new task: a request that is retried after a lost answer can
   // never assign the task twice.
@@ -94,6 +128,17 @@ export default function TicketDialog({
     // Only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Editing the refused field clears its message.
+  const edited = (field: DetailField, set: (v: string) => void) => (e: { target: { value: string } }) => {
+    set(e.target.value);
+    setError((cur) => (cur?.field === field ? null : cur));
+  };
+
+  // The refused field takes the cursor, so the fix starts where the problem is.
+  useEffect(() => {
+    if (error?.field) document.getElementById(FIELD_ID[error.field])?.focus();
+  }, [error]);
 
   const startHm = clockToHm(start);
   const durationMinutes = Number(duration.hours) * 60 + Number(duration.minutes);
@@ -133,7 +178,22 @@ export default function TicketDialog({
 
   const submit = async () => {
     if (staffId == null) return setError({ text: t("tasks.chooseStaffMember"), field: "staff" });
-    if (!description.trim()) return setError({ text: t("tasks.describeTask") });
+    if (!issue.trim()) return setError({ text: t("tasks.describeIssue"), field: "issue" });
+    // A new task needs all six. A task assigned before the details existed
+    // can still be rescheduled or reassigned as it is; once any detail is
+    // entered (or the task has them), all of them are required.
+    const hadDetails = Boolean(ticket && (ticket.area || ticket.street || ticket.building || ticket.floor || ticket.apartment || ticket.callerName || ticket.callerPhone));
+    const anyDetail = [area, street, building, floor, apartment, callerName, callerPhone].some((v) => v.trim());
+    if (!ticket || hadDetails || anyDetail) {
+      if (!area.trim()) return setError({ text: t("tasks.enterArea"), field: "area" });
+      if (!street.trim()) return setError({ text: t("tasks.enterStreet"), field: "street" });
+      if (!building.trim()) return setError({ text: t("tasks.enterBuilding"), field: "building" });
+      if (!floor.trim()) return setError({ text: t("tasks.enterFloor"), field: "floor" });
+      if (!apartment.trim()) return setError({ text: t("tasks.enterApartment"), field: "apartment" });
+      if (!callerName.trim()) return setError({ text: t("tasks.enterCallerName"), field: "callerName" });
+      if (!callerPhone.trim()) return setError({ text: t("tasks.enterCallerPhone"), field: "callerPhone" });
+      if (!isValidPhone(callerPhone.trim())) return setError({ text: t("tasks.invalidCallerPhone"), field: "callerPhone" });
+    }
     if (!startHm || !endHm) return setError({ text: t("tasks.chooseStartAndEndTime") });
     if (mode === "duration" && durationMinutes < 5) return setError({ text: t("tasks.minDuration") });
     if (mode === "end" && hmToMinutes(endHm) <= hmToMinutes(startHm)) {
@@ -149,7 +209,15 @@ export default function TicketDialog({
     try {
       if (ticket) {
         const change: TicketChange & { expectedRevision: number } = { expectedRevision: ticket.revision };
-        if (description.trim() !== ticket.description) change.description = description.trim();
+        // Only what changed is sent; the server keeps the rest as it is.
+        if (issue.trim() !== (ticket.issue ?? ticket.description)) change.issue = issue.trim();
+        if (area.trim() !== (ticket.area ?? "")) change.area = area.trim();
+        if (street.trim() !== (ticket.street ?? "")) change.street = street.trim();
+        if (building.trim() !== (ticket.building ?? "")) change.building = building.trim();
+        if (floor.trim() !== (ticket.floor ?? "")) change.floor = floor.trim();
+        if (apartment.trim() !== (ticket.apartment ?? "")) change.apartment = apartment.trim();
+        if (callerName.trim() !== (ticket.callerName ?? "")) change.callerName = callerName.trim();
+        if (callerPhone.trim() !== (ticket.callerPhone ?? "")) change.callerPhone = callerPhone.trim();
         // A change of member, day or time always carries the complete new schedule.
         const timeChanged = startHm !== kuwaitHm(ticket.scheduledStart) || endHm !== kuwaitHm(ticket.scheduledEnd);
         if (staffId !== ticket.staffId || day !== ticket.scheduledDate || timeChanged) {
@@ -166,7 +234,14 @@ export default function TicketDialog({
           staffId,
           date: day,
           startTime: startHm,
-          description: description.trim(),
+          issue: issue.trim(),
+          area: area.trim(),
+          street: street.trim(),
+          building: building.trim(),
+          floor: floor.trim(),
+          apartment: apartment.trim(),
+          callerName: callerName.trim(),
+          callerPhone: callerPhone.trim(),
           requestId: requestId.current,
         };
         if (mode === "end") input.endTime = endHm;
@@ -181,6 +256,9 @@ export default function TicketDialog({
         setError({ text: e.message });
       } else if (e instanceof TicketApiError && e.code === "stale_revision") {
         setError({ text: t("tasks.overlapChangedByOther") });
+      } else if (e instanceof TicketApiError && e.code && DETAIL_ERRORS[e.code]) {
+        const [key, field] = DETAIL_ERRORS[e.code];
+        setError({ text: t(key), field });
       } else if (e instanceof ApiError) {
         setError({ text: e.message });
       } else {
@@ -295,18 +373,50 @@ export default function TicketDialog({
           )}
         </div>
 
-        <Field label={t("tasks.descriptionLabel")} htmlFor="ticket-description">
+        <Field label={t("tasks.issueLabel")} htmlFor="ticket-issue" error={error?.field === "issue" ? error.text : null}>
           <textarea
-            id="ticket-description"
-            data-testid="ticket-description"
+            id="ticket-issue"
+            data-testid="ticket-issue"
             rows={3}
             maxLength={2000}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t("tasks.whatHasToBeDone")}
+            value={issue}
+            dir="auto"
+            onChange={edited("issue", setIssue)}
+            placeholder={t("tasks.issuePlaceholder")}
+            aria-invalid={error?.field === "issue" || undefined}
             className="min-h-[92px] w-full resize-y rounded-[12px] border border-[var(--g-line)] bg-white px-[14px] py-[12px] text-[15px] text-charcoal placeholder:text-charcoal/35 focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </Field>
+
+        <div className="grid gap-[16px] md:grid-cols-2">
+          <Field label={t("tasks.areaLabel")} htmlFor="ticket-area" error={error?.field === "area" ? error.text : null}>
+            <input id="ticket-area" data-testid="ticket-area" className={inputClass} dir="auto" maxLength={120} autoComplete="off" value={area} onChange={edited("area", setArea)} placeholder={t("tasks.areaPlaceholder")} aria-invalid={error?.field === "area" || undefined} />
+          </Field>
+          <Field label={t("tasks.streetLabel")} htmlFor="ticket-street" error={error?.field === "street" ? error.text : null}>
+            <input id="ticket-street" data-testid="ticket-street" className={inputClass} dir="auto" maxLength={120} autoComplete="off" value={street} onChange={edited("street", setStreet)} placeholder={t("tasks.streetPlaceholder")} aria-invalid={error?.field === "street" || undefined} />
+          </Field>
+        </div>
+
+        <div className="grid gap-[16px] md:grid-cols-3">
+          <Field label={t("tasks.buildingLabel")} htmlFor="ticket-building" error={error?.field === "building" ? error.text : null}>
+            <input id="ticket-building" data-testid="ticket-building" className={inputClass} dir="auto" maxLength={120} autoComplete="off" value={building} onChange={edited("building", setBuilding)} placeholder={t("tasks.buildingPlaceholder")} aria-invalid={error?.field === "building" || undefined} />
+          </Field>
+          <Field label={t("tasks.floorLabel")} htmlFor="ticket-floor" error={error?.field === "floor" ? error.text : null}>
+            <input id="ticket-floor" data-testid="ticket-floor" className={inputClass} dir="auto" maxLength={40} autoComplete="off" value={floor} onChange={edited("floor", setFloor)} placeholder={t("tasks.floorPlaceholder")} aria-invalid={error?.field === "floor" || undefined} />
+          </Field>
+          <Field label={t("tasks.apartmentLabel")} htmlFor="ticket-apartment" error={error?.field === "apartment" ? error.text : null}>
+            <input id="ticket-apartment" data-testid="ticket-apartment" className={inputClass} dir="auto" maxLength={40} autoComplete="off" value={apartment} onChange={edited("apartment", setApartment)} placeholder={t("tasks.apartmentPlaceholder")} aria-invalid={error?.field === "apartment" || undefined} />
+          </Field>
+        </div>
+
+        <div className="grid gap-[16px] md:grid-cols-2">
+          <Field label={t("tasks.callerNameLabel")} htmlFor="ticket-caller-name" error={error?.field === "callerName" ? error.text : null}>
+            <input id="ticket-caller-name" data-testid="ticket-caller-name" className={inputClass} dir="auto" maxLength={120} autoComplete="off" value={callerName} onChange={edited("callerName", setCallerName)} placeholder={t("tasks.callerNamePlaceholder")} aria-invalid={error?.field === "callerName" || undefined} />
+          </Field>
+          <Field label={t("tasks.callerPhoneLabel")} htmlFor="ticket-caller-phone" error={error?.field === "callerPhone" ? error.text : null}>
+            <input id="ticket-caller-phone" data-testid="ticket-caller-phone" className={`${inputClass} text-start rtl:text-right`} type="tel" inputMode="tel" dir="ltr" maxLength={30} autoComplete="off" value={callerPhone} onChange={edited("callerPhone", setCallerPhone)} placeholder={t("tasks.callerPhonePlaceholder")} aria-invalid={error?.field === "callerPhone" || undefined} />
+          </Field>
+        </div>
 
         <ScheduleTimeline
           schedule={schedule}
@@ -316,7 +426,7 @@ export default function TicketDialog({
           excludeId={ticket?.id ?? null}
         />
 
-        {error && (
+        {error && (!error.field || error.field === "staff") && (
           <div data-testid="ticket-error">
             <Notice tone="error">{error.text}</Notice>
           </div>

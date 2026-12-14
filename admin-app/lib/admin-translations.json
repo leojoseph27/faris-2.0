@@ -1570,10 +1570,6 @@
       "en": "Choose the staff member.",
       "ar": "اختر الموظف."
     },
-    "describeTask": {
-      "en": "Describe the task.",
-      "ar": "صف المهمة."
-    },
     "chooseStartAndEndTime": {
       "en": "Choose the start time and the end.",
       "ar": "اختر وقت البدء ووقت الانتهاء."
@@ -1630,21 +1626,13 @@
       "en": "Duration minutes",
       "ar": "دقائق المدة"
     },
-    "descriptionLabel": {
-      "en": "Description",
-      "ar": "الوصف"
-    },
-    "whatHasToBeDone": {
-      "en": "What has to be done?",
-      "ar": "ما المطلوب تنفيذه؟"
-    },
     "forDayKuwaitTime": {
       "en": "For {date} (Kuwait time)",
       "ar": "ليوم {date} (بتوقيت الكويت)"
     },
     "searchTasksAria": {
-      "en": "Search by task number or description",
-      "ar": "البحث برقم المهمة أو الوصف"
+      "en": "Search number, issue, address or caller",
+      "ar": "البحث برقم المهمة أو المشكلة أو العنوان أو المتصل"
     },
     "filterByStaffAria": {
       "en": "Filter by staff member",
@@ -1817,6 +1805,122 @@
     "notStarted": {
       "en": "Not started",
       "ar": "لم تبدأ"
+    },
+    "issueLabel": {
+      "en": "Issue",
+      "ar": "المشكلة"
+    },
+    "buildingLabel": {
+      "en": "Building",
+      "ar": "المبنى"
+    },
+    "floorLabel": {
+      "en": "Floor",
+      "ar": "الطابق"
+    },
+    "apartmentLabel": {
+      "en": "Apartment",
+      "ar": "الشقة"
+    },
+    "callerNameLabel": {
+      "en": "Caller Name",
+      "ar": "اسم المتصل"
+    },
+    "callerPhoneLabel": {
+      "en": "Caller Phone",
+      "ar": "هاتف المتصل"
+    },
+    "issuePlaceholder": {
+      "en": "What is the problem?",
+      "ar": "ما هي المشكلة؟"
+    },
+    "buildingPlaceholder": {
+      "en": "e.g. Building 12",
+      "ar": "مثال: مبنى 12"
+    },
+    "floorPlaceholder": {
+      "en": "e.g. 3",
+      "ar": "مثال: 3"
+    },
+    "apartmentPlaceholder": {
+      "en": "e.g. 14",
+      "ar": "مثال: 14"
+    },
+    "callerNamePlaceholder": {
+      "en": "Who reported it?",
+      "ar": "من أبلغ عن المشكلة؟"
+    },
+    "callerPhonePlaceholder": {
+      "en": "e.g. +965 5000 0000",
+      "ar": "مثال: ‎+965 5000 0000"
+    },
+    "describeIssue": {
+      "en": "Describe the issue.",
+      "ar": "صف المشكلة."
+    },
+    "enterBuilding": {
+      "en": "Enter the building.",
+      "ar": "أدخل المبنى."
+    },
+    "enterFloor": {
+      "en": "Enter the floor.",
+      "ar": "أدخل الطابق."
+    },
+    "enterApartment": {
+      "en": "Enter the apartment.",
+      "ar": "أدخل الشقة."
+    },
+    "enterCallerName": {
+      "en": "Enter the caller's name.",
+      "ar": "أدخل اسم المتصل."
+    },
+    "enterCallerPhone": {
+      "en": "Enter the caller's phone number.",
+      "ar": "أدخل رقم هاتف المتصل."
+    },
+    "invalidCallerPhone": {
+      "en": "Enter a valid phone number, for example +965 5000 0000.",
+      "ar": "أدخل رقم هاتف صالحًا، مثل ‎+965 5000 0000."
+    },
+    "areaLabel": {
+      "en": "Area",
+      "ar": "المنطقة"
+    },
+    "streetLabel": {
+      "en": "Street",
+      "ar": "الشارع"
+    },
+    "areaPlaceholder": {
+      "en": "e.g. Salmiya",
+      "ar": "مثال: السالمية"
+    },
+    "streetPlaceholder": {
+      "en": "e.g. Street 5",
+      "ar": "مثال: شارع 5"
+    },
+    "enterArea": {
+      "en": "Enter the area.",
+      "ar": "أدخل المنطقة."
+    },
+    "enterStreet": {
+      "en": "Enter the street.",
+      "ar": "أدخل الشارع."
+    },
+    "tipEdit": {
+      "en": "Edit task",
+      "ar": "تعديل المهمة"
+    },
+    "tipReschedule": {
+      "en": "Reschedule task",
+      "ar": "إعادة جدولة المهمة"
+    },
+    "tipReassign": {
+      "en": "Reassign task to another staff member",
+      "ar": "إعادة تعيين المهمة لموظف آخر"
+    },
+    "tipHistory": {
+      "en": "View task history",
+      "ar": "عرض سجل المهمة"
     }
   },
   "ticketHistory": {
@@ -1845,8 +1949,8 @@
       "ar": "تم تعديل الوقت"
     },
     "eventDescriptionEdited": {
-      "en": "Description edited",
-      "ar": "تم تعديل الوصف"
+      "en": "Details edited",
+      "ar": "تم تعديل التفاصيل"
     },
     "eventStarted": {
       "en": "Started",
@@ -2145,6 +2249,10 @@
     "colStaffMember": {
       "en": "Staff Member",
       "ar": "الموظف"
+    },
+    "viewIdCapture": {
+      "en": "View ID capture",
+      "ar": "عرض التقاط الهوية"
     }
   },
   "reports": {

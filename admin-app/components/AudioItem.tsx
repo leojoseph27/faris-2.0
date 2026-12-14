@@ -5,6 +5,7 @@ import { AlertTriangle, Pause, Play } from "lucide-react";
 import { fmtDur, type AudioRecording } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { audioName } from "@/lib/i18n";
+import { Tooltip } from "@/components/Tooltip";
 
 /** Deterministic decorative waveform bars (one per recording id). */
 function waveform(seed: number, bars = 42): number[] {
@@ -92,18 +93,20 @@ export default function AudioItem({ rec }: { rec: AudioRecording }) {
 
   return (
     <div className="flex items-center gap-[14px] rounded-[16px] border border-[var(--g-hairline)] bg-[#FBFBFE] px-[14px] py-[10px]">
-      <button
-        type="button"
-        aria-label={playing ? t("media.pause") : t("media.play")}
-        onClick={toggle}
-        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white text-accent shadow-[0_2px_8px_rgba(30,41,82,0.12)] transition active:scale-95"
-      >
-        {playing ? (
-          <Pause className="h-[20px] w-[20px] fill-accent" />
-        ) : (
-          <Play className="ml-[2px] h-[20px] w-[20px] fill-accent" />
-        )}
-      </button>
+      <Tooltip label={playing ? t("media.pause") : t("media.play")}>
+        <button
+          type="button"
+          aria-label={playing ? t("media.pause") : t("media.play")}
+          onClick={toggle}
+          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white text-accent shadow-[0_2px_8px_rgba(30,41,82,0.12)] transition active:scale-95"
+        >
+          {playing ? (
+            <Pause className="h-[20px] w-[20px] fill-accent" />
+          ) : (
+            <Play className="ml-[2px] h-[20px] w-[20px] fill-accent" />
+          )}
+        </button>
+      </Tooltip>
 
       <span className="shrink-0 text-[16px] font-bold text-charcoal">{audioName(rec.name, t)}</span>
 

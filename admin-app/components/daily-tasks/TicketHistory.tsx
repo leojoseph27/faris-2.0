@@ -66,11 +66,29 @@ export function describeEvent(e: TicketEvent, t: AdminT): string {
       const number = prev.seq !== next.seq ? t("ticketHistory.rescheduledSeq", { from: text(prev.seq), to: text(next.seq) }) : "";
       return [who, day, number].filter(Boolean).join(" · ");
     }
-    case "edited_description":
-      return t("ticketHistory.rescheduledDate", {
-        from: `“${text(prev.description)}”`,
-        to: `“${text(next.description)}”`,
-      });
+    case "edited_description": {
+      // Issue and details: one clause per field that changed. An event written
+      // before the details existed only carries the description (the Issue).
+      const FIELDS: Array<[string, string]> = [
+        ["description", "tasks.issueLabel"],
+        ["area", "tasks.areaLabel"],
+        ["street", "tasks.streetLabel"],
+        ["building", "tasks.buildingLabel"],
+        ["floor", "tasks.floorLabel"],
+        ["apartment", "tasks.apartmentLabel"],
+        ["callerName", "tasks.callerNameLabel"],
+        ["callerPhone", "tasks.callerPhoneLabel"],
+      ];
+      return FIELDS.filter(([k]) => text(prev[k]) !== text(next[k]))
+        .map(
+          ([k, label]) =>
+            `${t(label)}: ${t("ticketHistory.rescheduledDate", {
+              from: text(prev[k]) ? `“${text(prev[k])}”` : "—",
+              to: text(next[k]) ? `“${text(next[k])}”` : "—",
+            })}`,
+        )
+        .join(" · ");
+    }
     case "started": {
       const number = next.taskNumber ? text(next.taskNumber) : "";
       return number ? t("ticketHistory.fromStaffAppNumber", { number }) : t("ticketHistory.fromStaffApp");

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, X } from "lucide-react";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 /** Weekday initials for the grid header, in the active language. */
 function weekdayHeads(locale: string): string[] {
@@ -319,14 +320,16 @@ export default function DateRangePicker({
           {/* Dual calendar */}
           <div className="mt-[14px] md:mt-0">
             <div className="flex items-start justify-center gap-[10px]">
-              <button
-                type="button"
-                aria-label={t("filters.previousMonth")}
-                onClick={() => shiftMonths(-1)}
-                className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
-              >
-                <ChevronLeft className="rtl-flip h-5 w-5" />
-              </button>
+              <Tooltip label={t("filters.previousMonth")}>
+                <button
+                  type="button"
+                  aria-label={t("filters.previousMonth")}
+                  onClick={() => shiftMonths(-1)}
+                  className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
+                >
+                  <ChevronLeft className="rtl-flip h-5 w-5" />
+                </button>
+              </Tooltip>
               <MonthGrid month={leftMonth} draftFrom={draftFrom} draftTo={draftTo} onPick={pick} locale={intlLocale} />
               <MonthGrid
                 month={rightMonth}
@@ -336,14 +339,16 @@ export default function DateRangePicker({
                 locale={intlLocale}
                 mobileHidden
               />
-              <button
-                type="button"
-                aria-label={t("filters.nextMonth")}
-                onClick={() => shiftMonths(1)}
-                className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
-              >
-                <ChevronRight className="rtl-flip h-5 w-5" />
-              </button>
+              <Tooltip label={t("filters.nextMonth")}>
+                <button
+                  type="button"
+                  aria-label={t("filters.nextMonth")}
+                  onClick={() => shiftMonths(1)}
+                  className="mt-[2px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal hover:bg-[#F1F2F6]"
+                >
+                  <ChevronRight className="rtl-flip h-5 w-5" />
+                </button>
+              </Tooltip>
             </div>
 
             {/* From / To + actions — wraps on mobile, one row on desktop */}

@@ -7,6 +7,7 @@ import { API_BASE } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import AdminLanguageToggle from "@/components/AdminLanguageToggle";
 import { Eye, EyeOff, Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * /admin/login — the single management login. Department Admins and the
@@ -112,18 +113,20 @@ export default function AdminLoginPage() {
                 placeholder={t("authentication.enterPassword")}
                 className="field h-[46px] pe-12"
               />
-              <button
-                type="button"
-                aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
-                onClick={() => setShowPassword((s) => !s)}
-                className="absolute end-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-5 w-5" strokeWidth={2} />
-                ) : (
-                  <Eye className="h-5 w-5" strokeWidth={2} />
-                )}
-              </button>
+              <Tooltip label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}>
+                <button
+                  type="button"
+                  aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-charcoal/50 transition hover:text-charcoal"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5" strokeWidth={2} />
+                  ) : (
+                    <Eye className="h-5 w-5" strokeWidth={2} />
+                  )}
+                </button>
+              </Tooltip>
             </div>
           </div>
 

@@ -27,6 +27,7 @@ import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
 import { fetchReports, reportsKey } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 /** Display number: staff task number, else the ticket's #seq, else Task-<n>. */
 function displayNumber(r: Report): string {
@@ -711,18 +712,20 @@ export default function ReportsWorkspace({
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className="flex flex-col items-start gap-[10px] overflow-y-auto surface p-[24px]">
                     <div className="flex w-full flex-wrap items-center gap-[10px]">
-                      <button
-                        type="button"
-                        aria-label={t("reports.backToTaskList")}
-                        onClick={
-                          fromSearch || selectedStaffId === null
-                            ? goStaffList
-                            : () => goStaff((selectedGroup ?? selected).staffId)
-                        }
-                        className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
-                      >
-                        <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
-                      </button>
+                      <Tooltip label={t("reports.backToTaskList")}>
+                        <button
+                          type="button"
+                          aria-label={t("reports.backToTaskList")}
+                          onClick={
+                            fromSearch || selectedStaffId === null
+                              ? goStaffList
+                              : () => goStaff((selectedGroup ?? selected).staffId)
+                          }
+                          className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda]"
+                        >
+                          <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
+                        </button>
+                      </Tooltip>
                       <span className="flex items-center gap-[6px] text-[18px] font-bold text-accent">
                         <ClipboardList className="h-[18px] w-[18px]" strokeWidth={2.2} />
                         {displayNumber(selected)}
@@ -804,14 +807,16 @@ export default function ReportsWorkspace({
                     <div className="flex min-w-0 items-center gap-[14px]">
                       {/* Mobile only: on desktop the staff sidebar is always
                           visible, so the back arrow is redundant there. */}
-                      <button
-                        type="button"
-                        aria-label={t("reports.backToStaffList")}
-                        onClick={goStaffList}
-                        className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda] md:hidden"
-                      >
-                        <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
-                      </button>
+                      <Tooltip label={t("reports.backToStaffList")}>
+                        <button
+                          type="button"
+                          aria-label={t("reports.backToStaffList")}
+                          onClick={goStaffList}
+                          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[var(--g-line)] bg-white text-charcoal shadow-[0_1px_4px_rgba(30,41,82,0.06)] transition hover:border-[#c9cdda] md:hidden"
+                        >
+                          <ArrowLeft className="rtl-flip h-[20px] w-[20px]" strokeWidth={2.2} />
+                        </button>
+                      </Tooltip>
                       <div className="min-w-0">
                         <h2 className="flex flex-wrap items-center gap-[10px] text-[22px] font-bold text-charcoal">
                           {effectiveGroup.staffName}

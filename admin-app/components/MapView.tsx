@@ -7,6 +7,7 @@ import type { GeoPoint } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import type { Feature, Polygon } from "geojson";
 import type * as MaplibreNS from "maplibre-gl";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * MapLibre GL map showing the session locations: green start marker, red
@@ -335,14 +336,16 @@ export default function MapView({
             style={{ height: "min(78vh, 720px)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              aria-label={t("checkins.closeMap")}
-              className="absolute end-[170px] top-[14px] z-[10000] flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white/95 text-charcoal shadow-md hover:bg-white"
-            >
-              <X className="h-[18px] w-[18px]" strokeWidth={2.5} />
-            </button>
+            <Tooltip label={t("checkins.closeMap")}>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label={t("checkins.closeMap")}
+                className="absolute end-[170px] top-[14px] z-[10000] flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white/95 text-charcoal shadow-md hover:bg-white"
+              >
+                <X className="h-[18px] w-[18px]" strokeWidth={2.5} />
+              </button>
+            </Tooltip>
             <div className="h-full w-full overflow-hidden rounded-[12px]">
               <RouteMap start={start} end={end} focusEnd />
             </div>

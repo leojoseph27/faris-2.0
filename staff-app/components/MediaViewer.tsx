@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X, Pause, Play, RotateCcw, FileText, Download, ExternalLink } from "lucide-react";
 import { useI18n } from "./I18nProvider";
 import type { Attachment } from "@/lib/types";
+import { Tooltip } from "@/components/Tooltip";
 
 /** MM:SS for player readouts. */
 function fmt(total: number): string {
@@ -101,17 +102,19 @@ export default function MediaViewer({
     >
       {/* Top bar: close + counter */}
       <div className="relative z-30 flex items-center px-4 pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] pt-[max(10px,env(safe-area-inset-top))]">
-        <button
-          type="button"
-          aria-label={t("close")}
-          onClick={() => {
-            stopAllRef.current?.();
-            onClose();
-          }}
-          className="flex h-[46px] w-[46px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
-        >
-          <X className="h-6 w-6" strokeWidth={2.2} />
-        </button>
+        <Tooltip label={t("close")}>
+          <button
+            type="button"
+            aria-label={t("close")}
+            onClick={() => {
+              stopAllRef.current?.();
+              onClose();
+            }}
+            className="flex h-[46px] w-[46px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95"
+          >
+            <X className="h-6 w-6" strokeWidth={2.2} />
+          </button>
+        </Tooltip>
         {/* pointer-events-none: the counter spans the full bar width and
             would otherwise sit on top of the close button and swallow its
             taps, leaving the viewer impossible to dismiss. */}
@@ -151,24 +154,28 @@ export default function MediaViewer({
       {/* Prev / next for multi-item galleries */}
       {items.length > 1 && (
         <div className="z-30 flex items-center justify-center gap-[70px] pb-[max(18px,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            aria-label={t("a11yPrevAttachment")}
-            disabled={index === 0}
-            onClick={() => goTo(index - 1)}
-            className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
-          >
-            <ArrowLeft className="rtl-flip h-6 w-6" />
-          </button>
-          <button
-            type="button"
-            aria-label={t("a11yNextAttachment")}
-            disabled={index === items.length - 1}
-            onClick={() => goTo(index + 1)}
-            className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
-          >
-            <ArrowRight className="rtl-flip h-6 w-6" />
-          </button>
+          <Tooltip label={t("a11yPrevAttachment")}>
+            <button
+              type="button"
+              aria-label={t("a11yPrevAttachment")}
+              disabled={index === 0}
+              onClick={() => goTo(index - 1)}
+              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
+            >
+              <ArrowLeft className="rtl-flip h-6 w-6" />
+            </button>
+          </Tooltip>
+          <Tooltip label={t("a11yNextAttachment")}>
+            <button
+              type="button"
+              aria-label={t("a11yNextAttachment")}
+              disabled={index === items.length - 1}
+              onClick={() => goTo(index + 1)}
+              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition active:scale-95 disabled:opacity-30"
+            >
+              <ArrowRight className="rtl-flip h-6 w-6" />
+            </button>
+          </Tooltip>
         </div>
       )}
     </div>
@@ -386,26 +393,30 @@ function AudioPlayer({
     <div className="flex w-full max-w-[340px] flex-col items-center gap-5 rounded-[28px] bg-[#EFEAFB] px-6 py-7">
       <AudioWave />
       <div className="flex items-center gap-6">
-        <button
-          type="button"
-          aria-label={t("a11yRestart")}
-          onClick={restart}
-          className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-white text-charcoal shadow transition active:scale-95"
-        >
-          <RotateCcw className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label={playing ? "Pause" : "Play"}
-          onClick={toggle}
-          className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#6C5CE7] text-white shadow-lg transition active:scale-95"
-        >
-          {playing ? (
-            <Pause className="h-7 w-7 fill-white" />
-          ) : (
-            <Play className="ml-[3px] h-7 w-7 fill-white" />
-          )}
-        </button>
+        <Tooltip label={t("a11yRestart")}>
+          <button
+            type="button"
+            aria-label={t("a11yRestart")}
+            onClick={restart}
+            className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-white text-charcoal shadow transition active:scale-95"
+          >
+            <RotateCcw className="h-5 w-5" />
+          </button>
+        </Tooltip>
+        <Tooltip label={playing ? t("pause") : t("play")}>
+          <button
+            type="button"
+            aria-label={playing ? t("pause") : t("play")}
+            onClick={toggle}
+            className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#6C5CE7] text-white shadow-lg transition active:scale-95"
+          >
+            {playing ? (
+              <Pause className="h-7 w-7 fill-white" />
+            ) : (
+              <Play className="ml-[3px] h-7 w-7 fill-white" />
+            )}
+          </button>
+        </Tooltip>
       </div>
       {/* Progress */}
       <div className="w-full">

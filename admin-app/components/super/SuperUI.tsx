@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, Loader2, X } from "lucide-react";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
 import { durationLabel, elapsedLabel } from "@/lib/tickets";
+import { Tooltip } from "@/components/Tooltip";
 
 /**
  * Building blocks shared by the Admin and Super Admin portals. They draw
@@ -280,15 +281,17 @@ export function ModalHeader({
   return (
     <div className="flex items-center justify-between gap-[12px]">
       <h2 className="text-[19px] font-bold leading-snug tracking-[-0.015em] text-charcoal">{title}</h2>
-      <button
-        type="button"
-        aria-label={t("common.close")}
-        onClick={onClose}
-        disabled={busy}
-        className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
-      >
-        <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
-      </button>
+      <Tooltip label={t("common.close")}>
+        <button
+          type="button"
+          aria-label={t("common.close")}
+          onClick={onClose}
+          disabled={busy}
+          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
+        >
+          <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
+        </button>
+      </Tooltip>
     </div>
   );
 }

@@ -81,6 +81,14 @@ export interface TicketJson {
   departmentId: number;
   seq: number;
   description: string;
+  issue: string;
+  area: string | null;
+  street: string | null;
+  building: string | null;
+  floor: string | null;
+  apartment: string | null;
+  callerName: string | null;
+  callerPhone: string | null;
   scheduledDate: string;
   scheduledStart: string;
   scheduledEnd: string;
@@ -152,9 +160,29 @@ export interface NewTicket {
   startTime: string;
   durationMinutes?: number | null;
   endTime?: string | null;
+  /** The Issue; `description` is the older name of the same field. */
   description?: string;
+  issue?: string;
+  area?: string;
+  street?: string;
+  building?: string;
+  floor?: string;
+  apartment?: string;
+  callerName?: string;
+  callerPhone?: string;
   requestId?: string;
 }
+
+/** A complete set of task details: every new task needs all six fields. */
+export const DETAILS = {
+  area: "Salmiya",
+  street: "Street 5",
+  building: "Building 12",
+  floor: "3",
+  apartment: "14",
+  callerName: "Test Caller",
+  callerPhone: "+965 5000 0000",
+} as const;
 
 let ticketCounter = 0;
 
@@ -169,7 +197,8 @@ export async function createTicket(
   ticket: NewTicket,
 ): Promise<TicketBody> {
   return postJson(ctx, "/api/admin/tickets", {
-    description: `Task ${ticketCounter + 1}`,
+    ...(ticket.issue === undefined ? { description: `Task ${ticketCounter + 1}` } : {}),
+    ...DETAILS,
     ...ticket,
     requestId: ticket.requestId ?? nextRequestId(),
   });

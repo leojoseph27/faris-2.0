@@ -161,6 +161,13 @@ test.beforeAll(async ({ browser }) => {
     seeded.push({ id: Number(c.id), at: new Date(c.at).toISOString(), kind, hash: kind === "image" ? sha(colour) : undefined });
   }
 
+  // A check-in by the second member in the middle of the first member's: the list is ordered by time, not by name.
+  await exec(
+    `INSERT INTO staff_checkins (user_id, location, session_expires_at, checked_in_at, signed_out_at, signout_reason)
+     VALUES ($1, $2::jsonb, now() + interval '8 hours', now() - interval '10 minutes', now() - interval '8 minutes', 'reauthenticated')`,
+    [otherId, JSON.stringify({ lat: 29.3759, lng: 47.9774 })],
+  );
+
   // Six tasks today for the member, so the Tasks list has to scroll.
   const superApi = await adminContext("superadmin");
   const today = await kuwaitDay(0);
@@ -225,7 +232,7 @@ test("one row and one ID Capture thumbnail per check-in; the list shows five row
   expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
   // At the top of the list: at most five records are fully visible.
   await scroller.evaluate((el) => { el.scrollTop = 0; });
-  const fullyVisible = await memberRows(page).evaluateAll((els, frame) =>
+  const fullyVisible = await scroller.locator('li[role="row"]').evaluateAll((els, frame) =>
     els.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= frame.top - 1 && r.bottom <= frame.bottom + 1; }).length,
     await scroller.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
   console.log(`[five-row window] fully visible rows: ${fullyVisible}`);
@@ -462,4 +469,35 @@ test("Superadmin Tasks list: cards keep their full height and the list scrolls i
   });
   console.log(`[old structure] squashed cards: ${oldSquashed} of 6`);
   await page.context().close();
+});
+
+test("Staff Check-ins: newest check-in first across all members (by check-in time, not by name)", async () => {
+  const sql = (scope: string) => `
+    SELECT c.id FROM staff_checkins c JOIN users u ON u.id = c.user_id
+    WHERE u.role = 'labor' AND u.removed_at IS NULL ${scope}
+      AND c.checked_in_at < ((CURRENT_DATE AT TIME ZONE 'Asia/Kuwait')::date + TIME '00:00' AT TIME ZONE 'Asia/Kuwait') + interval '24 hours'
+      AND (c.signed_out_at IS NULL OR c.signed_out_at >= ((now() AT TIME ZONE 'Asia/Kuwait')::date + TIME '00:00' AT TIME ZONE 'Asia/Kuwait'))
+    ORDER BY c.checked_in_at DESC, c.id DESC`;
+  const shown = (page: Page) =>
+    page.locator('[data-testid^="id-capture-"]').evaluateAll((els) =>
+      els.map((e) => e.getAttribute("data-testid")!).filter((t) => /^id-capture-\d+$/.test(t)).map((t) => Number(t.slice(11))));
+  const deptA = await departmentIdByName(DEPARTMENTS.A);
+  for (const [label, state, route, scope] of [
+    ["Admin", adminAState, "/admin/tasks", `AND u.department_id = ${deptA}`],
+    ["Superadmin", superState, "/admin/super/tasks", ""],
+  ] as const) {
+    const page = await openTasks(state, route, { width: 1280, height: 900 });
+    await expect(memberRows(page)).toHaveCount(8);
+    const ids = await shown(page);
+    const expected = (await rows<{ id: number }>(sql(scope))).map((r) => Number(r.id));
+    expect(ids, `${label}: table order equals check-in time, newest first`).toEqual(expected);
+    // The second member's check-in sits in the middle, between this member's own.
+    const mine = seeded.map((s) => s.id);
+    const inMiddle = ids.findIndex((id) => !mine.includes(id) && ids.indexOf(id) > 0 && ids.indexOf(id) < ids.length - 1);
+    expect(inMiddle, `${label}: interleaved check-in of the other member is not grouped by name`).toBeGreaterThan(0);
+    // The very first row is the newest check-in of all.
+    const first = await rows<{ id: number }>(sql(scope) + " LIMIT 1");
+    expect(ids[0]).toBe(Number(first[0].id));
+    await page.context().close();
+  }
 });

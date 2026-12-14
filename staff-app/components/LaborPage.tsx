@@ -31,6 +31,7 @@ import PwaInstallButton from "@/components/PwaInstallButton";
 import EndDialog from "@/components/EndDialog";
 import { createEndProgress, type EndProgress } from "@/lib/endProgress";
 import ConnectionLostPopup from "@/components/ConnectionLostPopup";
+import { TicketFullDetails } from "./TicketDetails";
 import TaskListScreen, {
   greetingKeyFor,
   ticketClock,
@@ -65,6 +66,7 @@ import {
   type PendingItem,
   type ProtectionWarning,
 } from "@/lib/pendingMedia";
+import { Tooltip } from "@/components/Tooltip";
 
 const USER_KEY = "blk-users-user";
 /** The ticket list is refreshed while the member is on the welcome screen. */
@@ -73,7 +75,7 @@ const LIST_POLL_MS = 30 * 1000;
  * How long the completed view stays before the app returns to the day's
  * tickets (the session itself is not ended — Part 11).
  */
-const LOGOUT_AFTER_COMPLETE_MS = 3 * 60 * 1000;
+const LOGOUT_AFTER_COMPLETE_MS = 30 * 1000;
 /** Connectivity heartbeat cadence (must match lib/heartbeat.ts server threshold). */
 const HEARTBEAT_INTERVAL_MS = 30 * 1000;
 
@@ -1360,7 +1362,7 @@ export default function LaborPage({
   const signOutIn = backToListAt ? Math.max(0, Math.ceil((backToListAt - now) / 1000)) : null;
 
   // Fires the automatic return to the welcome screen the moment the
-  // 3-minute window expires (the session cookie stays; no sign-out).
+  // 30-second window expires (the session cookie stays; no sign-out).
   useEffect(() => {
     if (backToListAt !== null && now >= backToListAt) {
       void backToTasks();
@@ -1498,14 +1500,16 @@ export default function LaborPage({
           style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
         >
           <div className="flex items-center gap-[6px]">
-            <button
-              type="button"
-              aria-label={t("selectLanguage")}
-              onClick={() => setOverlay("language")}
-              className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
-            >
-              <Globe className="h-[20px] w-[20px]" strokeWidth={2} />
-            </button>
+            <Tooltip label={t("selectLanguage")}>
+              <button
+                type="button"
+                aria-label={t("selectLanguage")}
+                onClick={() => setOverlay("language")}
+                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#E4E6F0] bg-white text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
+              >
+                <Globe className="h-[20px] w-[20px]" strokeWidth={2} />
+              </button>
+            </Tooltip>
             {phase === "ticket" && (
               <button
                 type="button"
@@ -1544,40 +1548,46 @@ export default function LaborPage({
                   void fetchNotifications(true);
                 }}
               />
-              <button
-                type="button"
-                aria-label={t("notifSettingsTitle")}
-                data-testid="notification-settings"
-                onClick={() => {
-                  setPushError(null);
-                  setPushSettingsOpen(true);
-                  // Warm the VAPID key + service worker (no prompt, no
-                  // subscription) so the toggle tap can subscribe at once.
-                  void prepareSubscribe();
-                }}
-                className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
-              >
-                <Settings className="h-[20px] w-[20px]" strokeWidth={2} />
-                {pushState === "enabled" && (
-                  <span className="absolute end-[9px] top-[9px] h-[8px] w-[8px] rounded-full bg-[#1A8F36] ring-2 ring-white" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
-                aria-label={t("changePin")}
-                onClick={() => setShowChangePin(true)}
-                className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
-              >
-                <KeyRound className="h-[20px] w-[20px]" strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                aria-label={t("signOut")}
-                onClick={() => void signOutFromList()}
-                className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
-              >
-                <LogOut className="rtl-flip h-[20px] w-[20px]" strokeWidth={2} />
-              </button>
+              <Tooltip label={t("notifSettingsTitle")}>
+                <button
+                  type="button"
+                  aria-label={t("notifSettingsTitle")}
+                  data-testid="notification-settings"
+                  onClick={() => {
+                    setPushError(null);
+                    setPushSettingsOpen(true);
+                    // Warm the VAPID key + service worker (no prompt, no
+                    // subscription) so the toggle tap can subscribe at once.
+                    void prepareSubscribe();
+                  }}
+                  className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+                >
+                  <Settings className="h-[20px] w-[20px]" strokeWidth={2} />
+                  {pushState === "enabled" && (
+                    <span className="absolute end-[9px] top-[9px] h-[8px] w-[8px] rounded-full bg-[#1A8F36] ring-2 ring-white" aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
+              <Tooltip label={t("changePin")}>
+                <button
+                  type="button"
+                  aria-label={t("changePin")}
+                  onClick={() => setShowChangePin(true)}
+                  className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+                >
+                  <KeyRound className="h-[20px] w-[20px]" strokeWidth={2} />
+                </button>
+              </Tooltip>
+              <Tooltip label={t("signOut")}>
+                <button
+                  type="button"
+                  aria-label={t("signOut")}
+                  onClick={() => void signOutFromList()}
+                  className="flex h-[44px] w-[44px] items-center justify-center rounded-full text-charcoal transition active:bg-charcoal/10"
+                >
+                  <LogOut className="rtl-flip h-[20px] w-[20px]" strokeWidth={2} />
+                </button>
+              </Tooltip>
             </div>
           )}
         </div>
@@ -1651,7 +1661,7 @@ export default function LaborPage({
         )}
 
         {/* SCREEN 2 — Selected task details: the ticket number prominently,
-            the full description, schedule and status, a Back control to the
+            the six task details (Issue, Building, Floor, Apartment, Caller Name and Phone), schedule and status, a Back control to the
             day's tickets, and the existing large green Start circle. The
             face + location verification and the start API run exactly as
             before when Start is pressed. */}
@@ -1688,9 +1698,7 @@ export default function LaborPage({
                   {t(STATUS_KEY[selectedTicket.status] ?? "statusScheduled")}
                 </span>
               </div>
-              <p dir="auto" className="mt-[8px] whitespace-pre-line break-words text-[15px] font-medium leading-relaxed text-charcoal/80">
-                {selectedTicket.description}
-              </p>
+              <TicketFullDetails ticket={selectedTicket} />
               <p className="mt-[10px] flex items-center gap-[6px] text-[13px] font-semibold tabular-nums text-charcoal/60">
                 <CalendarClock className="h-[14px] w-[14px]" />
                 <span>
@@ -1846,61 +1854,67 @@ export default function LaborPage({
               <div className="mt-[12px] flex gap-[10px] overflow-x-auto pb-[2px]">
                 {attachments.map((a) =>
                   a.kind === "photo" ? (
-                    <button
-                      key={a.id}
-                      type="button"
-                      aria-label={t("a11yPreviewPhoto")}
-                      onClick={() => openViewer(attachments, a.id)}
-                      className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
-                    >
-                      <img src={a.optimizedUrl ?? a.url} alt={t("a11yPhoto")} className="h-full w-full object-cover" />
-                    </button>
+                    <Tooltip label={t("a11yPreviewPhoto")}>
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-label={t("a11yPreviewPhoto")}
+                        onClick={() => openViewer(attachments, a.id)}
+                        className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
+                      >
+                        <img src={a.optimizedUrl ?? a.url} alt={t("a11yPhoto")} className="h-full w-full object-cover" />
+                      </button>
+                    </Tooltip>
                   ) : (
-                    <button
-                      key={a.id}
-                      type="button"
-                      aria-label={t("a11yPreviewVideo")}
-                      onClick={() => openViewer(attachments, a.id)}
-                      className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
-                    >
-                      {a.poster ? (
-                        <img src={a.poster} alt={t("a11yVideo")} className="h-full w-full object-cover" />
-                      ) : null}
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                        <Play className="h-[22px] w-[22px] fill-white text-white" />
-                      </span>
-                      <span className="absolute inset-x-[6px] bottom-[5px] rounded-full bg-black/60 px-[6px] py-[2px] text-center text-[10px] font-semibold tabular-nums text-white">
-                        {fmtHMS(a.duration ?? 0)}
-                      </span>
-                    </button>
+                    <Tooltip label={t("a11yPreviewVideo")}>
+                      <button
+                        key={a.id}
+                        type="button"
+                        aria-label={t("a11yPreviewVideo")}
+                        onClick={() => openViewer(attachments, a.id)}
+                        className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EDF0F8]"
+                      >
+                        {a.poster ? (
+                          <img src={a.poster} alt={t("a11yVideo")} className="h-full w-full object-cover" />
+                        ) : null}
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                          <Play className="h-[22px] w-[22px] fill-white text-white" />
+                        </span>
+                        <span className="absolute inset-x-[6px] bottom-[5px] rounded-full bg-black/60 px-[6px] py-[2px] text-center text-[10px] font-semibold tabular-nums text-white">
+                          {fmtHMS(a.duration ?? 0)}
+                        </span>
+                      </button>
+                    </Tooltip>
                   ),
                 )}
                 {audio.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    aria-label={t("a11yPreviewAudio")}
-                    onClick={() => openViewer(audio, a.id)}
-                    className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px] border border-[#C9BEE8] bg-[#EFEAFB] transition active:scale-95"
-                  >
-                    <svg viewBox="0 0 40 20" className="h-[22px] w-[30px]" aria-hidden="true">
-                      {[3, 8, 13, 18, 23, 28, 33, 37].map((x, i) => (
-                        <line
-                          key={x}
-                          x1={x}
-                          x2={x}
-                          y1={i % 2 === 0 ? 4 : 2}
-                          y2={i % 2 === 0 ? 16 : 18}
-                          stroke="#111114"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
-                      ))}
-                    </svg>
-                    <span className="text-[11px] font-semibold tabular-nums text-[#111114]">
-                      {fmtMMSS(a.duration ?? 0)}
-                    </span>
-                  </button>
+                  <Tooltip label={t("a11yPreviewAudio")}>
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-label={t("a11yPreviewAudio")}
+                      onClick={() => openViewer(audio, a.id)}
+                      className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px] border border-[#C9BEE8] bg-[#EFEAFB] transition active:scale-95"
+                    >
+                      <svg viewBox="0 0 40 20" className="h-[22px] w-[30px]" aria-hidden="true">
+                        {[3, 8, 13, 18, 23, 28, 33, 37].map((x, i) => (
+                          <line
+                            key={x}
+                            x1={x}
+                            x2={x}
+                            y1={i % 2 === 0 ? 4 : 2}
+                            y2={i % 2 === 0 ? 16 : 18}
+                            stroke="#111114"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                          />
+                        ))}
+                      </svg>
+                      <span className="text-[11px] font-semibold tabular-nums text-[#111114]">
+                        {fmtMMSS(a.duration ?? 0)}
+                      </span>
+                    </button>
+                  </Tooltip>
                 ))}
                 <button
                   type="button"

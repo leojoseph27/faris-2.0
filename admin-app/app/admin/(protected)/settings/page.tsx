@@ -24,6 +24,7 @@ import AdminStaffRegistration from "@/components/AdminStaffRegistration";
 import { Spinner } from "@/components/super/SuperUI";
 import { fetchStaff, removeStaff, resetStaffPin, staffKey, type StaffMember } from "@/lib/api";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 type Registering = "new" | { id: number; name: string } | null;
 
@@ -275,18 +276,19 @@ function SettingsContent() {
                                 <KeyRound className="h-[16px] w-[16px]" strokeWidth={2.2} />
                                 {t("staff.resetPin")}
                               </button>
-                              <button
-                                type="button"
-                                aria-label={t("staff.removeStaffAria")}
-                                title={t("staff.removeStaffAria")}
-                                onClick={() => {
-                                  setRemoveError(null);
-                                  setRemoving(m);
-                                }}
-                                className="btn btn-md btn-danger-soft w-[40px] shrink-0 px-0"
-                              >
-                                <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
-                              </button>
+                              <Tooltip label={t("staff.removeStaffAria")}>
+                                <button
+                                  type="button"
+                                  aria-label={t("staff.removeStaffAria")}
+                                  onClick={() => {
+                                    setRemoveError(null);
+                                    setRemoving(m);
+                                  }}
+                                  className="btn btn-md btn-danger-soft w-[40px] shrink-0 px-0"
+                                >
+                                  <Trash2 className="h-[16px] w-[16px]" strokeWidth={2.2} />
+                                </button>
+                              </Tooltip>
                             </span>
                           </span>
                         </li>
@@ -339,15 +341,17 @@ function SettingsContent() {
           <div className="glass-pop anim-dialog bg-white/95 w-full max-w-[420px] rounded-[22px] p-[22px]">
             <div className="flex items-center justify-between">
               <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">{t("staff.removeStaffTitle")}</h2>
-              <button
-                type="button"
-                aria-label={t("common.close")}
-                disabled={removeBusy}
-                onClick={() => setRemoving(null)}
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
-              >
-                <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
-              </button>
+              <Tooltip label={t("common.close")}>
+                <button
+                  type="button"
+                  aria-label={t("common.close")}
+                  disabled={removeBusy}
+                  onClick={() => setRemoving(null)}
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
+                >
+                  <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
+                </button>
+              </Tooltip>
             </div>
             <p className="mt-[14px] text-[15px] leading-relaxed text-charcoal">
               {tn("staff.removeNameQuestion", { name: <span className="font-bold">{removing.name}</span> })}
@@ -409,15 +413,17 @@ function SettingsContent() {
           <div className="glass-pop anim-dialog bg-white/95 w-full max-w-[420px] rounded-[22px] p-[22px]">
             <div className="flex items-center justify-between">
               <h2 className="text-[19px] font-bold tracking-[-0.015em] text-charcoal">{t("staff.resetPinTitle")}</h2>
-              <button
-                type="button"
-                aria-label={t("common.close")}
-                disabled={pinResetBusy}
-                onClick={() => setPinResetting(null)}
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
-              >
-                <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
-              </button>
+              <Tooltip label={t("common.close")}>
+                <button
+                  type="button"
+                  aria-label={t("common.close")}
+                  disabled={pinResetBusy}
+                  onClick={() => setPinResetting(null)}
+                  className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#14182E]/[0.05] text-charcoal/60 transition hover:bg-[#14182E]/[0.09] hover:text-charcoal disabled:opacity-40"
+                >
+                  <X className="h-[17px] w-[17px]" strokeWidth={2.4} />
+                </button>
+              </Tooltip>
             </div>
             <p className="mt-[14px] text-[15px] leading-relaxed text-charcoal">
               {tn("staff.resetPinFor", { name: <span className="font-bold">{pinResetting.name}</span> })}

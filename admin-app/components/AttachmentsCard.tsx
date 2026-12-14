@@ -6,6 +6,7 @@ import { fmtDur, type MediaItem } from "@/lib/data";
 import AudioItem from "./AudioItem";
 import type { AudioRecording } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
+import { Tooltip } from "@/components/Tooltip";
 
 type Tab = "media" | "documents" | "audio";
 
@@ -105,55 +106,57 @@ function Thumbnail({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
   const label = t(isVideo ? "media.video" : "media.photo");
 
   return (
-    <button
-      type="button"
-      aria-label={t("media.previewKind", { kind: label })}
-      onClick={onOpen}
-      className="relative h-[104px] w-[148px] shrink-0 overflow-hidden rounded-[14px] bg-[#1F2433] transition hover:opacity-90"
-    >
-      {failed ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center text-[11px] font-semibold text-white/80">
-          <AlertTriangle className="h-[18px] w-[18px]" />
-          {t("media.loadFailed")}
-        </span>
-      ) : isVideo ? (
-        <video
-          // #t= nudges Safari to paint the first frame as a poster.
-          src={`${item.url}#t=0.1`}
-          preload="metadata"
-          muted
-          playsInline
-          onError={() => setFailed(true)}
-          className="pointer-events-none h-full w-full object-cover"
-        />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={item.optimizedUrl ?? item.url}
-          alt={label}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      )}
-      {!isVideo ? (
-        <span className="absolute end-[6px] top-[6px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-black/45">
-          <ImageIcon className="h-[12px] w-[12px] text-white" strokeWidth={2.2} />
-        </span>
-      ) : (
-        <>
-          <span className="absolute inset-0 bg-black/20" />
-          <span className="absolute inset-0 flex items-center justify-center">
-            <Play className="h-[30px] w-[30px] fill-white text-white drop-shadow" />
+    <Tooltip label={t("media.previewKind", { kind: label })}>
+      <button
+        type="button"
+        aria-label={t("media.previewKind", { kind: label })}
+        onClick={onOpen}
+        className="relative h-[104px] w-[148px] shrink-0 overflow-hidden rounded-[14px] bg-[#1F2433] transition hover:opacity-90"
+      >
+        {failed ? (
+          <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center text-[11px] font-semibold text-white/80">
+            <AlertTriangle className="h-[18px] w-[18px]" />
+            {t("media.loadFailed")}
           </span>
-          {item.duration ? (
-            <span className="absolute bottom-[6px] end-[6px] rounded-full bg-black/65 px-[8px] py-[2px] text-[11px] font-semibold tabular-nums text-white">
-              {fmtDur(item.duration)}
+        ) : isVideo ? (
+          <video
+            // #t= nudges Safari to paint the first frame as a poster.
+            src={`${item.url}#t=0.1`}
+            preload="metadata"
+            muted
+            playsInline
+            onError={() => setFailed(true)}
+            className="pointer-events-none h-full w-full object-cover"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.optimizedUrl ?? item.url}
+            alt={label}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        )}
+        {!isVideo ? (
+          <span className="absolute end-[6px] top-[6px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-black/45">
+            <ImageIcon className="h-[12px] w-[12px] text-white" strokeWidth={2.2} />
+          </span>
+        ) : (
+          <>
+            <span className="absolute inset-0 bg-black/20" />
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Play className="h-[30px] w-[30px] fill-white text-white drop-shadow" />
             </span>
-          ) : null}
-        </>
-      )}
-    </button>
+            {item.duration ? (
+              <span className="absolute bottom-[6px] end-[6px] rounded-full bg-black/65 px-[8px] py-[2px] text-[11px] font-semibold tabular-nums text-white">
+                {fmtDur(item.duration)}
+              </span>
+            ) : null}
+          </>
+        )}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -250,14 +253,16 @@ function PreviewModal({ item, onClose }: { item: MediaItem; onClose: () => void 
             </a>
           )}
         </div>
-        <button
-          type="button"
-          aria-label={t("media.closePreview")}
-          onClick={onClose}
-          className="absolute end-[10px] top-[10px] flex h-[36px] w-[36px] items-center justify-center rounded-full bg-black/60 text-white transition active:scale-95"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <Tooltip label={t("media.closePreview")}>
+          <button
+            type="button"
+            aria-label={t("media.closePreview")}
+            onClick={onClose}
+            className="absolute end-[10px] top-[10px] flex h-[36px] w-[36px] items-center justify-center rounded-full bg-black/60 text-white transition active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );
