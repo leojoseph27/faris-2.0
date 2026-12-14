@@ -100,7 +100,7 @@ export default function MediaViewer({
       style={{ touchAction: "none", overscrollBehavior: "contain" }}
     >
       {/* Top bar: close + counter */}
-      <div className="relative z-30 flex items-center px-4 pt-[max(10px,env(safe-area-inset-top))]">
+      <div className="relative z-30 flex items-center px-4 pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] pt-[max(10px,env(safe-area-inset-top))]">
         <button
           type="button"
           aria-label={t("close")}

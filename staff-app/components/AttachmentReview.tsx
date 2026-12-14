@@ -54,7 +54,7 @@ export default function AttachmentReview({
   return (
     <div className="animate-fade-in fixed inset-0 z-[60] flex flex-col bg-gradient-to-b from-[#F7F8FF] to-[#EDF1FF]">
       {/* Header */}
-      <div className="relative flex items-center justify-center px-4 pt-5 pb-2">
+      <div className="safe-header relative flex items-center justify-center pb-2">
         <button
           type="button"
           aria-label={t("back")}

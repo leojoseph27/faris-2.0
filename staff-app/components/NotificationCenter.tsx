@@ -92,7 +92,7 @@ export function NotificationSheet({
       role="dialog"
       aria-modal="true"
       aria-label={t("a11yNotifications")}
-      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
         <button
@@ -253,7 +253,7 @@ export function NotificationSettingsSheet({
       role="dialog"
       aria-modal="true"
       aria-label={t("notifSettingsTitle")}
-      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <div className="flex items-center justify-between gap-[8px] px-4 pt-4">
         <button

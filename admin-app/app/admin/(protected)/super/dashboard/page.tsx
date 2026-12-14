@@ -347,6 +347,8 @@ export default function SuperOverviewPage() {
                   rows={stats.activity}
                   rowKey={(a) => a.staffId}
                   empty={t("dashboard.noStaffActivity")}
+                  scrollRows={6}
+                  scrollLabel={t("common.scrollableList")}
                 />
               </Card>
             </div>

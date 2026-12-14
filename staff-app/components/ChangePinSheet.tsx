@@ -93,7 +93,7 @@ export default function ChangePinSheet({
   return (
     <div
       className="animate-fade-in fixed inset-x-0 top-0 z-[70] flex items-end bg-black/60"
-      style={{ bottom: kb }}
+      style={{ bottom: kb, paddingTop: "env(safe-area-inset-top)" }}
       role="dialog"
       aria-modal="true"
       aria-label={t("changePinTitle")}
@@ -101,7 +101,11 @@ export default function ChangePinSheet({
     >
       <div
         className="animate-slide-up max-h-full w-full overflow-y-auto rounded-t-[32px] bg-white px-6 pb-8 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
-        style={{ paddingBottom: kb > 0 ? "20px" : "calc(28px + env(safe-area-inset-bottom))" }}
+        style={{
+          paddingBottom: kb > 0 ? "20px" : "calc(28px + env(safe-area-inset-bottom))",
+          paddingLeft: "max(24px, env(safe-area-inset-left))",
+          paddingRight: "max(24px, env(safe-area-inset-right))",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         <span className="mx-auto block h-[5px] w-[64px] rounded-full bg-[#C9CCD6]" aria-hidden="true" />

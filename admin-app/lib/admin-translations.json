@@ -299,6 +299,10 @@
     "hoursMany": {
       "en": "{count} hours",
       "ar": "{count} س"
+    },
+    "scrollableList": {
+      "en": "Scrollable list",
+      "ar": "قائمة قابلة للتمرير"
     }
   },
   "navigation": {
@@ -1801,6 +1805,18 @@
     "completedOfTotal": {
       "en": "{completed} of {total} done",
       "ar": "أُنجز {completed} من {total}"
+    },
+    "actualLabel": {
+      "en": "Actual",
+      "ar": "الفعلي"
+    },
+    "overviewAria": {
+      "en": "Filter tasks by status",
+      "ar": "تصفية المهام حسب الحالة"
+    },
+    "notStarted": {
+      "en": "Not started",
+      "ar": "لم تبدأ"
     }
   },
   "ticketHistory": {
@@ -2021,6 +2037,54 @@
     "evidenceMissing": {
       "en": "No capture",
       "ar": "لا يوجد التقاط"
+    },
+    "idCaptureButton": {
+      "en": "ID Capture",
+      "ar": "التقاط الهوية"
+    },
+    "idCaptureTitle": {
+      "en": "ID Capture",
+      "ar": "التقاط الهوية"
+    },
+    "idCaptureOpenFor": {
+      "en": "View ID capture of {name}, {time}",
+      "ar": "عرض التقاط هوية {name}، {time}"
+    },
+    "idCaptureNoneFor": {
+      "en": "No ID capture for {name}, {time}",
+      "ar": "لا يوجد التقاط هوية لـ {name}، {time}"
+    },
+    "captureTypeLabel": {
+      "en": "Capture type",
+      "ar": "نوع الالتقاط"
+    },
+    "captureTypeCheckIn": {
+      "en": "Check-in",
+      "ar": "تسجيل الحضور"
+    },
+    "captureDateTimeLabel": {
+      "en": "Date and time",
+      "ar": "التاريخ والوقت"
+    },
+    "captureStaffLabel": {
+      "en": "Staff member",
+      "ar": "الموظف"
+    },
+    "captureUnavailableTitle": {
+      "en": "ID capture unavailable",
+      "ar": "التقاط الهوية غير متاح"
+    },
+    "captureUnavailableBody": {
+      "en": "No ID capture was saved for this check-in.",
+      "ar": "لم يتم حفظ أي التقاط هوية لتسجيل الحضور هذا."
+    },
+    "checkinRecordLabel": {
+      "en": "Check-in",
+      "ar": "تسجيل حضور"
+    },
+    "moreTasks": {
+      "en": "+{count} more",
+      "ar": "+{count} أخرى"
     }
   },
   "reports": {

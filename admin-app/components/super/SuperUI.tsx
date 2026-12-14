@@ -336,22 +336,38 @@ export function DataTable<T>({
   rows,
   rowKey,
   empty,
+  scrollRows,
+  scrollLabel,
 }: {
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string | number;
   empty: ReactNode;
+  /**
+   * Activity lists that can grow long: show about this many rows, then
+   * scroll INSIDE the table (header stays pinned). Omit for ordinary tables.
+   */
+  scrollRows?: number;
+  /** Accessible name of the scrolling region. */
+  scrollLabel?: string;
 }) {
   if (rows.length === 0) {
     return empty ? <EmptyState>{empty}</EmptyState> : null;
   }
   const template = columns.map((c) => c.width ?? "minmax(0,1fr)").join(" ");
+  const scrolls = scrollRows != null && rows.length > scrollRows;
   return (
     <div role="table" className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)] bg-white/70">
+     <div
+        className={scrolls ? "activity-scroll" : undefined}
+        style={scrolls ? ({ "--scroll-rows": scrollRows } as React.CSSProperties) : undefined}
+        {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": scrollLabel } : {})}
+        data-scrolling={scrolls ? "true" : undefined}
+      >
       {/* head (desktop) */}
       <div
         role="row"
-        className="hidden gap-[16px] border-b border-[var(--g-hairline)] bg-[#F6F6FB]/80 px-[18px] py-[10px] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50 md:grid"
+        className={`hidden gap-[16px] border-b border-[var(--g-hairline)] bg-[#F6F6FB] px-[18px] py-[10px] text-[12px] font-semibold uppercase tracking-[0.04em] text-charcoal/50 md:grid ${scrolls ? "sticky top-0 z-[2]" : ""}`}
         style={{ gridTemplateColumns: template }}
       >
         {columns.map((c) => (
@@ -380,6 +396,41 @@ export function DataTable<T>({
           </li>
         ))}
       </ul>
+     </div>
+    </div>
+  );
+}
+
+/**
+ * Bounded scrolling wrapper for repeated activity lists that are not a
+ * DataTable (task cards, audit entries): shows about `rows` rows, then
+ * scrolls inside itself. The heading and filters stay outside it, and the
+ * page keeps scrolling normally (no scroll trapping).
+ */
+export function ScrollList({
+  rows = 6,
+  count,
+  label,
+  className = "",
+  children,
+}: {
+  /** Approximate number of rows visible before scrolling starts. */
+  rows?: number;
+  /** Number of records in the list: at or below `rows` nothing scrolls. */
+  count: number;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const scrolls = count > rows;
+  return (
+    <div
+      className={`${scrolls ? "activity-scroll activity-scroll-cards" : ""} ${className}`}
+      style={scrolls ? ({ "--scroll-rows": rows } as React.CSSProperties) : undefined}
+      data-scrolling={scrolls ? "true" : undefined}
+      {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
+    >
+      {children}
     </div>
   );
 }

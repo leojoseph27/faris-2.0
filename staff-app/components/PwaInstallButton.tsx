@@ -122,7 +122,11 @@ export default function PwaInstallButton() {
         >
           <div
             className="animate-slide-up w-full flex flex-col rounded-t-[32px] bg-white px-6 pb-8 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
-            style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom))" }}
+            style={{
+              paddingBottom: "calc(32px + env(safe-area-inset-bottom))",
+              paddingLeft: "max(24px, env(safe-area-inset-left))",
+              paddingRight: "max(24px, env(safe-area-inset-right))",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <span className="mx-auto h-[5px] w-[64px] rounded-full bg-[#C9CCD6]" aria-hidden="true" />

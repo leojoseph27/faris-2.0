@@ -411,7 +411,7 @@ export default function AttachmentCapture({
       {flash && <div className="absolute inset-0 z-10 animate-pulse bg-white/80" />}
       {/* Non-blocking queue indicator with live upload progress */}
       {uploadQueue.length > 0 && (
-        <div className="absolute left-1/2 top-[172px] z-20 flex max-w-[86vw] -translate-x-1/2 items-center gap-[8px] rounded-full bg-black/60 px-[16px] py-[8px] backdrop-blur-sm">
+        <div className="absolute left-1/2 top-[calc(172px+env(safe-area-inset-top))] z-20 flex max-w-[86vw] -translate-x-1/2 items-center gap-[8px] rounded-full bg-black/60 px-[16px] py-[8px] backdrop-blur-sm">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
           <FitText
             max={14}
@@ -431,7 +431,7 @@ export default function AttachmentCapture({
           compressed size and the saving. Shown apart from the upload
           percentage so the two are never confused. */}
       {uploadQueue.length > 0 && compressing?.stage === "done" && compressing.info?.changed && (
-        <div className="absolute left-1/2 top-[218px] z-20 max-w-[86vw] -translate-x-1/2 rounded-full bg-black/50 px-[14px] py-[6px] backdrop-blur-sm">
+        <div className="absolute left-1/2 top-[calc(218px+env(safe-area-inset-top))] z-20 max-w-[86vw] -translate-x-1/2 rounded-full bg-black/50 px-[14px] py-[6px] backdrop-blur-sm">
           <FitText max={12} min={10} nowrap className="text-center font-semibold text-white/85">
             {`${fmtSize(compressing.info.originalBytes)} → ${fmtSize(compressing.info.compressedBytes)} · −${compressing.info.savedPercent}%`}
           </FitText>
@@ -442,7 +442,7 @@ export default function AttachmentCapture({
           row (not absolutely positioned) so long translations shrink to
           one line instead of overlapping the close button and the
           Photo/Video selector below. */}
-      <div className="relative z-20 flex items-center gap-[10px] px-4 pt-4">
+      <div className="safe-header relative z-20 flex items-center gap-[10px]">
         <button
           type="button"
           aria-label={t("a11yCloseCapture")}
@@ -508,7 +508,7 @@ export default function AttachmentCapture({
 
       {/* Video timer pill */}
       {mode === "video" && (
-        <div className="absolute left-1/2 top-[150px] z-20 flex -translate-x-1/2 items-center gap-[10px] rounded-full bg-black/60 px-[18px] py-[10px] backdrop-blur-sm">
+        <div className="absolute left-1/2 top-[calc(150px+env(safe-area-inset-top))] z-20 flex -translate-x-1/2 items-center gap-[10px] rounded-full bg-black/60 px-[18px] py-[10px] backdrop-blur-sm">
           <span
             className={`h-[14px] w-[14px] rounded-full bg-[#FF2D20] ${
               recording ? "animate-pulse" : ""
@@ -522,7 +522,7 @@ export default function AttachmentCapture({
       )}
 
       {/* Bottom control panel */}
-      <div className="relative z-20 mt-auto flex h-[130px] items-center justify-between bg-[#161618]/95 px-[26px]">
+      <div className="relative z-20 mt-auto flex h-[130px] items-center justify-between bg-[#161618]/95 px-[26px] pl-[max(26px,env(safe-area-inset-left))] pr-[max(26px,env(safe-area-inset-right))]">
         {/* Latest capture thumbnail + count badge */}
         <button
           type="button"

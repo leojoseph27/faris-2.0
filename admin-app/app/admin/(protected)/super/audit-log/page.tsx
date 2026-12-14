@@ -4,7 +4,7 @@ import { peek } from "@/lib/apiCache";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, ScrollText, ShieldCheck } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
-import { Badge, Btn, Card, Notice, PageHeader, Spinner, selectClass } from "@/components/super/SuperUI";
+import { Badge, Btn, Card, Notice, PageHeader, ScrollList, Spinner, selectClass } from "@/components/super/SuperUI";
 import { ApiError, auditKey, fetchAuditLogs, type AuditLogEntry } from "@/lib/api";
 import { fmtDate, fmtClock, fmtDurLong } from "@/lib/data";
 import { useAdminI18n } from "@/components/AdminI18nProvider";
@@ -205,7 +205,8 @@ export default function SuperAuditLogPage() {
                 {t("audit.noEntriesOfType")}
               </p>
             ) : (
-              <ol className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)]" data-testid="audit-log-list">
+              <ScrollList count={shown.length} rows={6} label={t("common.scrollableList")} className="overflow-hidden rounded-[14px] border border-[var(--g-hairline)]">
+              <ol data-testid="audit-log-list">
                 {shown.map((l) => (
                   <li
                     key={l.id}
@@ -239,6 +240,7 @@ export default function SuperAuditLogPage() {
                   </li>
                 ))}
               </ol>
+              </ScrollList>
             )}
           </Card>
         </div>

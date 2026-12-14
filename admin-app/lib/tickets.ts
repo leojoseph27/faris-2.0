@@ -133,6 +133,20 @@ export const CHECKIN_KEY: Record<CheckinStatus, string> = {
   not_checked_in: "statuses.notCheckedIn",
 };
 
+/** One check-in of a member, with the facts of THAT check-in only. */
+export interface CheckinRecord {
+  id: number;
+  /** This check-in's own PIN+face verification (the source of its ID capture). */
+  verificationId: number | null;
+  /** True only when that verification is the member's own check-in verification and saved an image. */
+  hasCapture: boolean;
+  checkedInAt: string;
+  signedOutAt: string | null;
+  signoutReason: string | null;
+  expiresAt: string;
+  location: { lat: number; lng: number } | null;
+}
+
 export interface StaffCheckin {
   userId: number;
   name: string;
@@ -149,6 +163,8 @@ export interface StaffCheckin {
     expiresAt: string;
     location: { lat: number; lng: number } | null;
   } | null;
+  /** Every check-in of the member that overlaps the day, newest first. */
+  checkins?: CheckinRecord[];
   /** The member's tickets of the day. */
   tasks: { total: number; completed: number; inProgress: number; open: number; seqs: number[] };
 }

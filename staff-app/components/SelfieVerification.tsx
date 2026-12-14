@@ -375,7 +375,7 @@ export default function SelfieVerification({
       <div aria-hidden="true" className="camera-vignette pointer-events-none absolute inset-0 z-[5]" />
 
       {/* Top bar — close left, headings centred */}
-      <header className="relative z-20 flex flex-col items-center px-6 pt-[max(10px,env(safe-area-inset-top))]">
+      <header className="relative z-20 flex flex-col items-center px-6 pl-[max(24px,env(safe-area-inset-left))] pr-[max(24px,env(safe-area-inset-right))] pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex w-full items-center justify-start">
           <button
             type="button"

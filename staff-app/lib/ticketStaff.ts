@@ -442,6 +442,19 @@ export async function endTicketTask(
 
 export type CheckinStatus = "checked_in" | "signed_out" | "not_checked_in";
 
+export interface CheckinRecordView {
+  id: number;
+  /** The check-in's own PIN+face verification (null for check-ins that predate it). */
+  verificationId: number | null;
+  /** True only when that verification belongs to the same member, is a check-in verification and saved an image. */
+  hasCapture: boolean;
+  checkedInAt: string;
+  signedOutAt: string | null;
+  signoutReason: string | null;
+  expiresAt: string;
+  location: unknown;
+}
+
 export interface StaffCheckinView {
   userId: number;
   name: string;
@@ -458,6 +471,13 @@ export interface StaffCheckinView {
     expiresAt: string;
     location: unknown;
   } | null;
+  /**
+   * EVERY check-in of the member whose session overlaps the day, newest
+   * first (`checkin` above is the first of these). Each record carries its
+   * OWN verification, so the Admin can show the exact ID capture of that
+   * particular check-in and never another one's.
+   */
+  checkins: CheckinRecordView[];
   /** The member's tickets for the selected day. */
   tasks: {
     total: number;
@@ -512,11 +532,47 @@ export async function checkinsForDay(scope: DepartmentScope, date: string): Prom
      ORDER BY lower(u.name), u.id`,
     params,
   );
+  // Every check-in of the day (not just the latest) for the members listed.
+  const userIds = res.rows.map((r) => Number(r.id));
+  const records = new Map<number, CheckinRecordView[]>();
+  if (userIds.length > 0) {
+    const all = await pool.query(
+      `SELECT c.id, c.user_id, c.verification_id, c.checked_in_at, c.signed_out_at, c.signout_reason,
+              c.session_expires_at, c.location,
+              (v.id IS NOT NULL AND v.evidence_path IS NOT NULL) AS has_capture
+       FROM staff_checkins c
+       -- The capture counts only when the verification is the member's own
+       -- check-in verification: a mismatched row is treated as "no capture".
+       LEFT JOIN staff_verifications v
+         ON v.id = c.verification_id AND v.user_id = c.user_id AND v.purpose = 'check_in'
+       WHERE c.user_id = ANY($2::int[])
+         AND c.checked_in_at < (($1::date + TIME '00:00') AT TIME ZONE 'Asia/Kuwait') + interval '24 hours'
+         AND (c.signed_out_at IS NULL
+              OR c.signed_out_at >= (($1::date + TIME '00:00') AT TIME ZONE 'Asia/Kuwait'))
+       ORDER BY c.checked_in_at DESC, c.id DESC`,
+      [date, userIds],
+    );
+    for (const row of all.rows) {
+      const list = records.get(Number(row.user_id)) ?? [];
+      list.push({
+        id: Number(row.id),
+        verificationId: row.verification_id == null ? null : Number(row.verification_id),
+        hasCapture: row.has_capture === true,
+        checkedInAt: new Date(row.checked_in_at as string).toISOString(),
+        signedOutAt: row.signed_out_at == null ? null : new Date(row.signed_out_at as string).toISOString(),
+        signoutReason: row.signout_reason == null ? null : String(row.signout_reason),
+        expiresAt: new Date(row.session_expires_at as string).toISOString(),
+        location: row.location ?? null,
+      });
+      records.set(Number(row.user_id), list);
+    }
+  }
   return res.rows.map((r) => ({
     userId: Number(r.id),
     name: String(r.name),
     departmentId: r.department_id == null ? null : Number(r.department_id),
     departmentName: r.department_name == null ? null : String(r.department_name),
+    checkins: records.get(Number(r.id)) ?? [],
     status:
       r.checkin_id == null ? "not_checked_in" : r.signed_out_at == null ? "checked_in" : "signed_out",
     checkin:

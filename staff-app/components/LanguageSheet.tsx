@@ -25,7 +25,11 @@ export default function LanguageSheet({ onClose }: { onClose: () => void }) {
     >
       <div
         className="animate-slide-up flex max-h-[88dvh] min-h-[min(60dvh,420px)] w-full flex-col rounded-t-[32px] bg-white px-5 pt-3 shadow-[0_-16px_50px_rgba(0,0,0,0.30)]"
-        style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
+        style={{
+          paddingBottom: "max(20px, env(safe-area-inset-bottom))",
+          paddingLeft: "max(20px, env(safe-area-inset-left))",
+          paddingRight: "max(20px, env(safe-area-inset-right))",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag indicator */}

@@ -403,6 +403,20 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
   background: rgba(255, 255, 255, 0.3);
 }
 
+/* ------------------------------------------------------------------ */
+/* Safe-area utilities for full-screen overlays (iPhone notch, Dynamic */
+/* Island, home indicator, landscape side insets). viewport-fit=cover  */
+/* is set in the root layout, so env(safe-area-inset-*) is real.       */
+/* Insets are physical (left/right), so they are RTL-neutral. Use ONE  */
+/* of these per edge on the overlay's header; never on a parent AND    */
+/* its header.                                                         */
+/* ------------------------------------------------------------------ */
+.safe-header {
+  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
 /* Capture flash feedback */
 @keyframes selfie-flash {
   0% { opacity: 0.9; }
