@@ -48,7 +48,7 @@ function ui(lang: Lang) {
     selectLanguage: t("selectLanguage"),
     start: t("start"),
     takeSelfie: t("takeSelfie"),
-    faceMatched: t("faceMatched"),
+    welcome: t("welcomeName").split("{name}")[0].trim(),
     attachments: t("attachments"),
     addMore: t("addMore"),
     addAttachments: t("addAttachments"),
@@ -153,7 +153,7 @@ async function startTask(page: Page, u: UI) {
     .getByRole("heading", { name: u.takeSelfie })
     .waitFor({ timeout: 10_000 });
   // No capture step: the still face is verified automatically.
-  await page.getByText(new RegExp(u.faceMatched)).waitFor({ timeout: 20_000 });
+  await page.getByText(new RegExp(u.welcome)).waitFor({ timeout: 20_000 });
   // Active screen: timer + End pill
   await page.getByRole("timer").waitFor({ timeout: 10_000 });
 }

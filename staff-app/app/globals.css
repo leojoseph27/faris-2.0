@@ -442,15 +442,22 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
 }
 
 /* Face guide fills the space left by header + sheet, keeps the
-   design's 13:17 frame ratio, and never exceeds the design size. */
+   design's 13:17 frame ratio, and scales with the viewport instead of a
+   fixed pixel size: 2/3 of the short screen side (260px on a 390px phone,
+   as designed), clamped 200–640px so it grows on tablets/desktop and stays
+   sensible on small phones. Height-limited screens (landscape, short
+   windows) shrink it to the space actually left, so it never overflows.
+   Everything that depends on it (corner brackets, face-fit check) reads
+   the live box, so rotation/resize needs no extra code. */
 .selfie-guide {
+  --guide-w: clamp(200px, 66.67vmin, 640px);
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100%;
-  max-height: 340px;
-  max-width: min(70vw, 260px);
+  max-height: calc(var(--guide-w) * 17 / 13);
+  max-width: var(--guide-w);
   aspect-ratio: 13 / 17;
   margin: 14px; /* room for the corner brackets outside the frame */
 }

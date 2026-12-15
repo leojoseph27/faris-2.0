@@ -119,7 +119,7 @@ test.describe("Automatic live face verification", () => {
 
     // Live status: searching → holding (the mocked face is already centred).
     await expect(status(page)).toHaveText("Hold still", { timeout: 15_000 });
-    await expect(page.getByText("Face matched")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^Welcome, /)).toBeVisible({ timeout: 15_000 });
     // After the match the location step completes on its own (permission
     // already granted in this browser) and Check In lands on the welcome
     // screen — or, when an earlier test left a running task, that task's
@@ -147,7 +147,7 @@ test.describe("Automatic live face verification", () => {
     // Moving into the guide → hold → exactly one verification.
     face.setFace("centre");
     await expect(status(page)).toHaveText("Hold still", { timeout: 15_000 });
-    await expect(page.getByText("Face matched")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^Welcome, /)).toBeVisible({ timeout: 15_000 });
     expect(face.requests.verify).toBe(1);
   });
 
@@ -162,7 +162,7 @@ test.describe("Automatic live face verification", () => {
     await expect
       .poll(() => videoIsLive(page), { timeout: 15_000 })
       .toBe(true);
-    await expect(status(page)).toHaveText("Position your face in the camera");
+    await expect(status(page)).toHaveText("Detecting face…");
     await page.waitForTimeout(2500);
     expect(face.requests.detect).toBeGreaterThan(2);
     expect(face.requests.verify).toBe(0);
@@ -231,7 +231,7 @@ test.describe("Automatic live face verification", () => {
     await ensureNoActiveTask(page);
     await openSelfie(page);
 
-    await expect(page.getByText("Face matched")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^Welcome, /)).toBeVisible({ timeout: 15_000 });
     // The parent replaces the selfie screen once verification succeeds
     // (the location dialog of Check In follows).
     await expect(page.getByRole("heading", { name: "Take a Selfie" })).toHaveCount(0, {
@@ -272,14 +272,15 @@ test.describe("Automatic live face verification", () => {
     // A fresh, live stream — every earlier one stays released and is
     // never reused; exactly one stream is live.
     expectOneLiveStream((await cameraState(page)).streams);
-    // One loop polls ~every 300 ms: over 2.4 s that is well under a dozen
-    // passes. Two loops would roughly double it.
+    // One loop waits ~60 ms between passes and the (mocked) reply is
+    // instant: over 2.4 s that is ~25-30 passes. Two loops would roughly
+    // double it (50+).
     const from = face.requests.detect;
     await page.waitForTimeout(2400);
     const passes = face.requests.detect - from;
     console.log("detection passes in 2.4 s after re-entering:", passes);
     expect(passes).toBeGreaterThanOrEqual(3);
-    expect(passes).toBeLessThanOrEqual(11);
+    expect(passes).toBeLessThanOrEqual(42);
     expect(face.requests.verify).toBe(0);
   });
 });

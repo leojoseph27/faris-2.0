@@ -17,17 +17,65 @@ import { Tooltip } from "@/components/Tooltip";
 type Stage = "camera" | "verifying" | "verified";
 type Live = "searching" | "detected" | "holding";
 
-/** Gap between live detection passes (no request per camera frame). */
-const DETECT_INTERVAL_MS = 300;
-/** Consecutive in-guide, motionless detections before a frame is captured. */
-const HOLD_SAMPLES = 4;
+/**
+ * Gap between live detection passes. One detection is in flight at a
+ * time, so this is only the breather between a reply and the next frame
+ * (the request itself is the real pacing) — no request per camera frame.
+ */
+const DETECT_INTERVAL_MS = 60;
+/** In-guide, motionless detections needed before a frame is captured… */
+const HOLD_SAMPLES = 3;
+/**
+ * …spread over at least this long. Polling faster must not make the
+ * stillness check any shorter in wall-clock terms, so stability is judged
+ * on elapsed time as well as on the sample count.
+ */
+const HOLD_MIN_SPAN_MS = 450;
+/** Detections older than this no longer count towards the hold. */
+const HOLD_MAX_AGE_MS = 1500;
+/** Minimum spacing of the burst frames sent for multi-frame agreement. */
+const BURST_GAP_MS = 60;
 /** Allowed drift of the face centre across the hold, as a frame fraction. */
 const HOLD_TOLERANCE = 0.03;
 /** Wait after a failed verification; grows with consecutive failures. */
-const FAIL_COOLDOWN_MS = 2500;
+const FAIL_COOLDOWN_MS = 1500;
 const MAX_COOLDOWN_MS = 10000;
 /** Back-off when the face service cannot be reached. */
 const DETECT_ERROR_DELAY_MS = 1000;
+/** How long "Welcome, name" stays up before the flow moves on. */
+const WELCOME_MS = 650;
+
+/** Larger screens get a sharper preview (the video fills the whole view). */
+function idealCameraSize(): { width: number; height: number } {
+  if (typeof window === "undefined") return { width: 1280, height: 720 };
+  return Math.max(window.innerWidth, window.innerHeight) >= 900
+    ? { width: 1920, height: 1080 }
+    : { width: 1280, height: 720 };
+}
+
+/** Resolves once the video has presented a new frame (or after a short cap). */
+function nextVideoFrame(video: HTMLVideoElement, minGapMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const v = video as HTMLVideoElement & {
+        requestVideoFrameCallback?: (cb: () => void) => number;
+        cancelVideoFrameCallback?: (id: number) => void;
+      };
+      if (typeof v.requestVideoFrameCallback !== "function") return resolve();
+      let done = false;
+      const id = v.requestVideoFrameCallback(() => {
+        done = true;
+        resolve();
+      });
+      setTimeout(() => {
+        if (!done) {
+          v.cancelVideoFrameCallback?.(id);
+          resolve();
+        }
+      }, 120);
+    }, minGapMs);
+  });
+}
 
 /**
  * Start → full-screen selfie verification (iPhone Safari tuned).
@@ -68,7 +116,8 @@ export default function SelfieVerification({
    */
   pinToken?: string | null;
 }) {
-  const { videoRef, status, error, retry } = useCamera("user");
+  const [cameraSize] = useState(idealCameraSize);
+  const { videoRef, status, error, retry } = useCamera("user", true, cameraSize);
   const { t } = useI18n();
   const [stage, setStage] = useState<Stage>("camera");
   const [live, setLive] = useState<Live>("searching");
@@ -83,7 +132,7 @@ export default function SelfieVerification({
   const mainRef = useRef<HTMLElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   /** Face centres of the current hold attempt (normalised frame coords). */
-  const holdRef = useRef<{ cx: number; cy: number; w: number }[]>([]);
+  const holdRef = useRef<{ cx: number; cy: number; w: number; t: number }[]>([]);
   const cooldownUntilRef = useRef(0);
   const failuresRef = useRef(0);
   /** Only one verification may run at a time. */
@@ -173,28 +222,39 @@ export default function SelfieVerification({
   const verify = useCallback(
     async (video: HTMLVideoElement) => {
       if (verifyingRef.current) return;
+      verifyingRef.current = true;
       const canvas = grabSquareFrame(video);
-      if (!canvas) return;
-      // Two more frames ~130ms apart: the service averages the burst and
-      // requires every frame to point at the same person.
+      if (!canvas) {
+        verifyingRef.current = false;
+        fail(t("noFace"));
+        return;
+      }
+      // Two more frames a moment apart: the service averages the burst and
+      // requires every frame to point at the same person. Each is a new
+      // camera frame, not a copy of the first.
       const burst: HTMLCanvasElement[] = [];
       for (let i = 0; i < 2; i++) {
-        await new Promise((res) => setTimeout(res, 130));
+        await nextVideoFrame(video, BURST_GAP_MS);
         const f = grabSquareFrame(video);
         if (f) burst.push(f);
       }
-      // Display copy framed/mirrored exactly like the live preview, so the
-      // frozen shot isn't zoomed or flipped compared to what the user saw.
-      const preview = grabPreviewFrame(video);
-      setShotUrl((preview ?? canvas).toDataURL("image/jpeg", 0.9));
+      if (!mountedRef.current) {
+        verifyingRef.current = false;
+        return;
+      }
       setStage("verifying");
       flash();
 
       const abort = new AbortController();
-      verifyingRef.current = true;
       verifyAbortRef.current = abort;
       try {
-        const result = await verifyFaceRemote(canvas, abort.signal, purpose, pinTokenRef.current, burst);
+        // The request is dispatched first; the frozen display copy (framed
+        // and mirrored exactly like the live preview) is built while it
+        // is on its way, not before it.
+        const request = verifyFaceRemote(canvas, abort.signal, purpose, pinTokenRef.current, burst);
+        const preview = grabPreviewFrame(video);
+        setShotUrl((preview ?? canvas).toDataURL("image/jpeg", 0.9));
+        const result = await request;
         if (!mountedRef.current) return;
         if (!result || !result.faceFound) {
           fail(t("noFace"));
@@ -269,43 +329,58 @@ export default function SelfieVerification({
           if (cooldown > 0) {
             delay = cooldown;
           } else {
-            setNote(null);
+            // The previous guidance stays up until this reply replaces or
+            // clears it (clearing here made it blink on every request).
             const result = await detectFaceRemote(frame, abort.signal);
             if (cancelled) return;
             const face = result.faceFound ? result.face : null;
             const issue = face ? result.issues?.[0] : undefined;
             const guide = guideRef.current?.getBoundingClientRect();
+            // The face box is in the coordinates of the displayed video,
+            // so it is mapped through that same box — the one the guide
+            // is laid over — whatever the viewport or orientation.
+            const view = video?.getBoundingClientRect();
             if (face && issue) {
               // Right frame, wrong conditions (light, head turn, 2nd face):
               // say what to fix instead of capturing a weak photo.
               holdRef.current = [];
               setNote(t(issueKey(issue)));
               setLive("detected");
-            } else if (face && guide && fitsGuide(face, frame, guide)) {
-              holdRef.current.push({
+            } else if (face && guide && view && fitsGuide(face, frame, guide, view)) {
+              setNote(null);
+              const hold = holdRef.current;
+              const now = performance.now();
+              hold.push({
                 cx: (face.x + face.w / 2) / frame.width,
                 cy: (face.y + face.h / 2) / frame.height,
                 w: face.w / frame.width,
+                t: now,
               });
-              if (holdRef.current.length > HOLD_SAMPLES) {
-                holdRef.current.shift();
-              }
+              while (hold.length > 1 && now - hold[0].t > HOLD_MAX_AGE_MS) hold.shift();
+              // Judge stillness on the shortest recent window that has
+              // enough samples over enough time, so an early wobble ages
+              // out instead of delaying the capture.
+              while (hold.length > HOLD_SAMPLES && now - hold[1].t >= HOLD_MIN_SPAN_MS) hold.shift();
               setLive("holding");
             } else if (face) {
               // Face in frame, but not properly inside the guide.
+              setNote(null);
               holdRef.current = [];
               setLive("detected");
             } else {
+              setNote(null);
               holdRef.current = [];
               failuresRef.current = 0; // person gone — start the cooldown ladder over
               setLive("searching");
             }
             // Only a face that has stayed in the guide without moving
             // for the whole window is captured and verified.
+            const hold = holdRef.current;
             if (
               video &&
-              holdRef.current.length >= HOLD_SAMPLES &&
-              isStill(holdRef.current)
+              hold.length >= HOLD_SAMPLES &&
+              hold[hold.length - 1].t - hold[0].t >= HOLD_MIN_SPAN_MS &&
+              isStill(hold)
             ) {
               void verify(video);
               return;
@@ -348,7 +423,7 @@ export default function SelfieVerification({
         token: token!.token,
         tokenExpiresAt: token!.expiresAt,
       });
-    }, 900);
+    }, WELCOME_MS);
     return () => clearTimeout(timer);
   }, [stage, identity, shotUrl]);
 
@@ -357,7 +432,7 @@ export default function SelfieVerification({
       ? "holdStill"
       : live === "detected"
         ? "faceDetected"
-        : "positionFace";
+        : "detectingFace";
 
   return (
     <main
@@ -435,7 +510,7 @@ export default function SelfieVerification({
       {stage === "verified" && shotUrl && identity && (
         <Review
           url={shotUrl}
-          label={`${t("faceMatched")}: ${identity.name}`}
+          label={t("welcomeName").replace("{name}", identity.name)}
           icon={<Check className="h-6 w-6 text-white" strokeWidth={3} />}
         />
       )}
@@ -502,11 +577,12 @@ function fitsGuide(
   face: { x: number; y: number; w: number; h: number },
   frame: { width: number; height: number },
   guide: DOMRect,
+  view: DOMRect,
 ): boolean {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const cx = vw - ((face.x + face.w / 2) / frame.width) * vw;
-  const cy = ((face.y + face.h / 2) / frame.height) * vh;
+  const vw = view.width;
+  const vh = view.height;
+  const cx = view.left + vw - ((face.x + face.w / 2) / frame.width) * vw;
+  const cy = view.top + ((face.y + face.h / 2) / frame.height) * vh;
   const gx = guide.left + guide.width / 2;
   const gy = guide.top + guide.height / 2;
   // Oval radii match .face-oval-frame (50% x / 46% y).

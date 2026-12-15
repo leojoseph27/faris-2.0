@@ -133,10 +133,22 @@ export function grabSquareFrame(
  */
 export function grabPreviewFrame(
   video: HTMLVideoElement,
-  aspect = window.innerWidth / Math.max(window.innerHeight, 1),
+  aspect = displayAspect(video),
   width = 720,
 ): HTMLCanvasElement | null {
   return drawCoverFrame(video, width, aspect, true);
+}
+
+/**
+ * Aspect ratio of the box the video is actually displayed in. The preview
+ * is object-cover inside that box, so detection frames cropped to this
+ * aspect map linearly onto it — and onto the guide laid over it — on any
+ * viewport, orientation or browser chrome (falls back to the window).
+ */
+export function displayAspect(video: HTMLVideoElement): number {
+  const w = video.clientWidth || window.innerWidth;
+  const h = video.clientHeight || window.innerHeight;
+  return w / Math.max(h, 1);
 }
 
 /**
@@ -184,12 +196,7 @@ export function grabDetectFrame(
   video: HTMLVideoElement,
   width = 320,
 ): HTMLCanvasElement | null {
-  return drawCoverFrame(
-    video,
-    width,
-    window.innerWidth / Math.max(window.innerHeight, 1),
-    false,
-  );
+  return drawCoverFrame(video, width, displayAspect(video), false);
 }
 
 /**
@@ -240,8 +247,10 @@ export async function verifyFaceRemote(
   token?: string;
   tokenExpiresAt?: string;
 } | null> {
-  const blob = await canvasToBlob(canvas);
-  const extra = await Promise.all(extraFrames.map((c) => canvasToBlob(c)));
+  // Encode every frame of the burst concurrently.
+  const [blob, ...extra] = await Promise.all(
+    [canvas, ...extraFrames].map((c) => canvasToBlob(c)),
+  );
   const result = await postFrame("verify", blob, signal, purpose, pinToken, extra);
   return {
     faceFound: result.faceFound,

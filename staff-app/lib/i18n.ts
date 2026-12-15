@@ -201,6 +201,8 @@ export type TKey =
   | "register"
   | "verifyingLabel"
   | "faceMatched"
+  | "welcomeName"
+  | "detectingFace"
   | "registerStaff"
   | "nameRequired"
   | "threeRequired"
@@ -603,8 +605,10 @@ const en: Dict = {
   capturedImages: "Captured Images",
   retake: "Retake",
   register: "Register",
-  verifyingLabel: "Verifying your identity…",
+  verifyingLabel: "Identifying…",
   faceMatched: "Face matched",
+  welcomeName: "Welcome, {name}",
+  detectingFace: "Detecting face…",
   registerStaff: "Register staff",
   nameRequired: "Please enter your full name.",
   threeRequired: "Capture all 3 face images before registering.",
@@ -651,6 +655,8 @@ const en: Dict = {
 };
 
 const ml: PartialDict = {
+  welcomeName: "സ്വാഗതം, {name}",
+  detectingFace: "മുഖം കണ്ടെത്തുന്നു…",
   locTimeoutBody: "നിങ്ങളുടെ ലൊക്കേഷൻ ലഭിക്കാൻ കൂടുതൽ സമയമെടുത്തു. ജനലിനടുത്തോ പുറത്തോ നീങ്ങി വീണ്ടും ശ്രമിക്കുക അമർത്തുക.",
   locUnavailableBody: "നിങ്ങൾ എവിടെയാണെന്ന് ഉപകരണത്തിന് കണ്ടെത്താനായില്ല. ലൊക്കേഷൻ സേവനങ്ങൾ ഓണാണെന്ന് ഉറപ്പാക്കി വീണ്ടും ശ്രമിക്കുക അമർത്തുക.",
   locNoResponseBody: "നിങ്ങളുടെ ഫോണിൽ നിന്ന് FARIS-ന് മറുപടി ലഭിച്ചില്ല. അനുമതി സന്ദേശം കാണുന്നുണ്ടെങ്കിൽ അനുവദിക്കുക തിരഞ്ഞെടുക്കുക. iPhone-ൽ ക്രമീകരണങ്ങൾ → സ്വകാര്യതയും സുരക്ഷയും → ലൊക്കേഷൻ സേവനങ്ങൾ → Safari വെബ്സൈറ്റുകൾ എന്നത് ആപ്പ് ഉപയോഗിക്കുമ്പോൾ എന്നാക്കി FARIS വീണ്ടും തുറന്ന് വീണ്ടും ശ്രമിക്കുക അമർത്തുക.",
@@ -947,6 +953,8 @@ const ml: PartialDict = {
 };
 
 const hi: PartialDict = {
+  welcomeName: "स्वागत है, {name}",
+  detectingFace: "चेहरा खोजा जा रहा है…",
   locTimeoutBody: "आपकी लोकेशन मिलने में बहुत समय लगा। खिड़की के पास या बाहर जाएँ, फिर दोबारा कोशिश करें दबाएँ।",
   locUnavailableBody: "आपका डिवाइस आपकी लोकेशन का पता नहीं लगा सका। सुनिश्चित करें कि लोकेशन सर्विसेज़ चालू हैं, फिर दोबारा कोशिश करें दबाएँ।",
   locNoResponseBody: "FARIS को आपके फ़ोन से कोई उत्तर नहीं मिला। अनुमति संदेश दिख रहा हो तो अनुमति दें चुनें। iPhone पर सेटिंग्स → गोपनीयता और सुरक्षा → लोकेशन सर्विसेज़ → Safari वेबसाइट को ऐप के उपयोग के दौरान पर सेट करें, फिर FARIS दोबारा खोलकर दोबारा कोशिश करें दबाएँ।",
@@ -1243,6 +1251,8 @@ const hi: PartialDict = {
 };
 
 const ta: PartialDict = {
+  welcomeName: "வரவேற்கிறோம், {name}",
+  detectingFace: "முகம் கண்டறியப்படுகிறது…",
   locTimeoutBody: "உங்கள் இருப்பிடம் கிடைக்க நீண்ட நேரமானது. ஜன்னல் அருகில் அல்லது வெளியே சென்று மீண்டும் முயற்சி என்பதைத் தட்டவும்.",
   locUnavailableBody: "நீங்கள் எங்கே இருக்கிறீர்கள் என்பதை உங்கள் சாதனத்தால் கண்டறிய முடியவில்லை. இருப்பிடச் சேவைகள் இயக்கத்தில் உள்ளதா எனச் சரிபார்த்து மீண்டும் முயற்சி என்பதைத் தட்டவும்.",
   locNoResponseBody: "உங்கள் தொலைபேசியிலிருந்து FARIS க்கு பதில் கிடைக்கவில்லை. அனுமதிச் செய்தி தெரிந்தால் அனுமதி என்பதைத் தேர்ந்தெடுக்கவும். iPhone இல் அமைப்புகள் → தனியுரிமை & பாதுகாப்பு → இருப்பிடச் சேவைகள் → Safari வலைத்தளங்கள் என்பதை ஆப்பைப் பயன்படுத்தும் போது என அமைத்து, FARIS ஐ மீண்டும் திறந்து மீண்டும் முயற்சி என்பதைத் தட்டவும்.",
@@ -1539,6 +1549,8 @@ const ta: PartialDict = {
 };
 
 const ar: PartialDict = {
+  welcomeName: "مرحبًا، {name}",
+  detectingFace: "جارٍ البحث عن الوجه…",
   locTimeoutBody: "استغرق تحديد موقعك وقتًا طويلًا. انتقل قرب نافذة أو إلى الخارج ثم اضغط إعادة المحاولة.",
   locUnavailableBody: "تعذّر على جهازك تحديد مكانك. تأكد من تشغيل خدمات الموقع ثم اضغط إعادة المحاولة.",
   locNoResponseBody: "لم يصل أي رد من هاتفك. إذا ظهرت رسالة إذن فاختر السماح. على الآيفون: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← مواقع Safari الإلكترونية، واختر أثناء استخدام التطبيق، ثم أعد فتح FARIS واضغط إعادة المحاولة.",
@@ -1841,6 +1853,8 @@ const ar: PartialDict = {
 };
 
 const te: PartialDict = {
+  welcomeName: "స్వాగతం, {name}",
+  detectingFace: "ముఖాన్ని గుర్తిస్తోంది…",
   locTimeoutBody: "మీ లొకేషన్ రావడానికి ఎక్కువ సమయం పట్టింది. కిటికీ దగ్గరకు లేదా బయటకు వెళ్లి మళ్లీ ప్రయత్నించు నొక్కండి.",
   locUnavailableBody: "మీరు ఎక్కడ ఉన్నారో మీ పరికరం గుర్తించలేకపోయింది. లొకేషన్ సేవలు ఆన్‌లో ఉన్నాయో చూసి, మళ్లీ ప్రయత్నించు నొక్కండి.",
   locNoResponseBody: "మీ ఫోన్ నుండి FARIS కు సమాధానం రాలేదు. అనుమతి సందేశం కనిపిస్తే అనుమతించు ఎంచుకోండి. iPhone లో సెట్టింగ్స్ → గోప్యత & భద్రత → లొకేషన్ సేవలు → Safari వెబ్‌సైట్‌లను యాప్ వాడుతున్నప్పుడు కు సెట్ చేసి, FARIS ను మళ్లీ తెరిచి మళ్లీ ప్రయత్నించు నొక్కండి.",

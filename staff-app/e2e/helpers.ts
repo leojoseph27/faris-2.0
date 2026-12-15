@@ -46,12 +46,19 @@ export async function mockFaceApi(
   const vp = page.viewportSize() ?? { width: 390, height: 844 };
   const fw = 320;
   const fh = Math.round((fw * vp.height) / vp.width);
-  const w = Math.round((156 / vp.width) * fw);
-  const h = Math.round(w * 1.25);
 
   await page.route("**/api/face/detect", async (route) => {
     requests.detect += 1;
     if (face === "none") return route.fulfill({ json: { faceFound: false } });
+    // The guide scales with the screen, and a face only counts when it is
+    // 40-95% of the guide's width — so the mocked face is 60% of whatever
+    // guide is on screen now (156px on the 390px phone, as before).
+    const guideW = await page
+      .evaluate(() => document.querySelector(".selfie-guide")?.getBoundingClientRect().width ?? 0)
+      .catch(() => 0);
+    const screenFace = guideW > 0 ? guideW * 0.6 : 156;
+    const w = Math.round((screenFace / vp.width) * fw);
+    const h = Math.round(w * 1.25);
     const cx = face === "centre" ? fw / 2 : fw * 0.08;
     return route.fulfill({
       json: {
@@ -216,7 +223,7 @@ export async function ensureActiveTask(page: Page, ticketDescription = "E2E tick
   await card.click();
   await page.getByRole("button", { name: /^Start #/ }).click();
   await expect(page.getByRole("heading", { name: "Take a Selfie" })).toBeVisible();
-  await expect(page.getByText("Face matched")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/^Welcome, /)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: /^End$/ })).toBeVisible({
     timeout: 10_000,
   });

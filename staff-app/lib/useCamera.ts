@@ -51,7 +51,11 @@ export function cameraErrorMessage(kind: CameraErrorKind): string {
 export function useCamera(
   facingMode: "user" | "environment" = "user",
   enabled = true,
+  /** Ideal capture size; read once per start, never restarts the stream. */
+  size?: { width: number; height: number },
 ) {
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const attemptRef = useRef(0);
@@ -103,8 +107,8 @@ export function useCamera(
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: sizeRef.current?.width ?? 1280 },
+          height: { ideal: sizeRef.current?.height ?? 720 },
         },
         audio: false,
       });
