@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, Loader2 } from "lucide-react";
+import { CalendarClock, FileCheck2, FileText, Loader2 } from "lucide-react";
+import { Tooltip } from "./Tooltip";
 import { useI18n } from "./I18nProvider";
 import FitText from "./FitText";
 import { TicketSummary } from "./TicketDetails";
@@ -108,12 +109,18 @@ export default function TaskListScreen({
   selectedTicketId,
   refreshing,
   onSelect,
+  inspections,
+  onOpenInspection,
 }: {
   data: StaffScreenData;
   /** The ticket the member tapped (highlighted until Start is confirmed). */
   selectedTicketId: number | null;
   refreshing: boolean;
   onSelect: (ticket: StaffTicket) => void;
+  /** Which tasks already have an inspection form: a saved draft or a submitted report. */
+  inspections?: Record<number, "draft" | "submitted">;
+  /** Opens the Maintenance Inspection Form (or the submitted report) of a completed task. */
+  onOpenInspection?: (ticket: StaffTicket) => void;
 }) {
   const { t, lang, rtl } = useI18n();
 
@@ -154,13 +161,13 @@ export default function TaskListScreen({
             const finished = k.status === "completed" || k.status === "cancelled";
             const key = STATUS_KEY[k.status] ?? "statusScheduled";
             return (
-              <li key={k.id}>
+              <li key={k.id} className="relative">
                 <button
                   type="button"
                   data-testid={`ticket-${k.id}`}
                   onClick={() => startable && onSelect(k)}
                   aria-pressed={selected}
-                  className={`w-full rounded-[18px] border bg-white p-[16px] text-start shadow-[0_1px_2px_rgba(30,41,82,0.05),0_8px_20px_-10px_rgba(30,41,82,0.14)] transition active:scale-[0.99] ${
+                  className={`w-full rounded-[18px] border bg-white p-[16px] ${k.status === "completed" && onOpenInspection ? "pb-[40px]" : ""} text-start shadow-[0_1px_2px_rgba(30,41,82,0.05),0_8px_20px_-10px_rgba(30,41,82,0.14)] transition active:scale-[0.99] ${
                     selected
                       ? "border-[#029220] ring-2 ring-[#029220]/25"
                       : finished
@@ -196,6 +203,13 @@ export default function TaskListScreen({
                     </bdi>
                   </p>
                 </button>
+                {k.status === "completed" && onOpenInspection && (
+                  <InspectionIcon
+                    state={inspections?.[k.id]}
+                    onClick={() => onOpenInspection(k)}
+                    ticketId={k.id}
+                  />
+                )}
               </li>
             );
           })}
@@ -211,5 +225,41 @@ export default function TaskListScreen({
         </p>
       )}
     </div>
+  );
+}
+
+/** The document icon beside a completed task: opens its inspection form, or the report once submitted. */
+function InspectionIcon({
+  state,
+  onClick,
+  ticketId,
+}: {
+  state?: "draft" | "submitted";
+  onClick: () => void;
+  ticketId: number;
+}) {
+  const { t } = useI18n();
+  const submitted = state === "submitted";
+  const label = submitted ? t("inspectionReport") : t("inspectionForm");
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        data-testid={`inspection-doc-${ticketId}`}
+        data-state={state ?? "none"}
+        className={`absolute bottom-[8px] end-[10px] flex h-[48px] w-[48px] items-center justify-center rounded-full border transition active:scale-95 ${
+          submitted
+            ? "border-[#BFE3CC] bg-[#E4F8EA] text-[#1A8F36]"
+            : "border-[#C9D1E3] bg-white text-[#1B305C] shadow-[0_1px_2px_rgba(30,41,82,0.08)]"
+        }`}
+      >
+        {submitted ? <FileCheck2 className="h-[24px] w-[24px]" strokeWidth={2} /> : <FileText className="h-[24px] w-[24px]" strokeWidth={2} />}
+        {state === "draft" && (
+          <span aria-hidden="true" className="absolute end-[6px] top-[6px] h-[9px] w-[9px] rounded-full bg-[#E0A21B] ring-2 ring-white" />
+        )}
+      </button>
+    </Tooltip>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CalendarClock,
   Camera,
@@ -274,6 +275,7 @@ export default function LaborPage({
     }
     setPhase("idle");
     setView(null);
+    setInspections({});
     setAttachments([]);
     setAudio([]);
     setMediaTracks({});
@@ -492,6 +494,31 @@ export default function LaborPage({
       : pushDenied
         ? "denied"
         : "disabled";
+  // Which completed tasks already have an inspection form (draft or submitted),
+  // so the document icon can show it. Fail-soft: without an answer the icons
+  // simply show the plain "open the form" state.
+  const router = useRouter();
+  const [inspections, setInspections] = useState<Record<number, "draft" | "submitted">>({});
+  const hasCompleted = Boolean(view?.tickets.some((k) => k.status === "completed"));
+  useEffect(() => {
+    if (phase !== "list" || !hasCompleted) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/staff/inspections", { cache: "no-store" });
+        if (!res.ok || !alive) return;
+        const body = (await res.json()) as { inspections?: Array<{ ticketId: number; status: "draft" | "submitted" }> };
+        const next: Record<number, "draft" | "submitted"> = {};
+        for (const i of body.inspections ?? []) next[i.ticketId] = i.status;
+        if (alive) setInspections(next);
+      } catch {
+        /* keep what is shown */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [phase, hasCompleted, view]);
   // The device's push state is re-checked whenever the list is shown.
   useEffect(() => {
     if (phase !== "list") return;
@@ -1673,6 +1700,8 @@ export default function LaborPage({
               data={view}
               selectedTicketId={null}
               refreshing={listRefreshing}
+              inspections={inspections}
+              onOpenInspection={(k) => router.push(`/staff/inspection/${k.id}`)}
               onSelect={(k) => {
                 setError(null);
                 setFlowError(null);

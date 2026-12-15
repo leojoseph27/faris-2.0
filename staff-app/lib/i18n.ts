@@ -36,6 +36,8 @@ export type TKey =
   | "callerNameLabel"
   | "callerPhoneLabel"
   | "callCaller"
+  | "inspectionForm"
+  | "inspectionReport"
   | "play"
   | "pause"
   | "areaLabel"
@@ -439,6 +441,8 @@ const en: Dict = {
   callerNameLabel: "Caller Name",
   callerPhoneLabel: "Caller Phone",
   callCaller: "Call customer",
+  inspectionForm: "Inspection form",
+  inspectionReport: "View inspection report",
   play: "Play",
   pause: "Pause",
   areaLabel: "Area",
@@ -747,6 +751,8 @@ const ml: PartialDict = {
   callerNameLabel: "വിളിച്ചയാളുടെ പേര്",
   callerPhoneLabel: "വിളിച്ചയാളുടെ ഫോൺ",
   callCaller: "ഉപഭോക്താവിനെ വിളിക്കുക",
+  inspectionForm: "പരിശോധന ഫോം",
+  inspectionReport: "പരിശോധന റിപ്പോർട്ട് കാണുക",
   play: "പ്ലേ ചെയ്യുക",
   pause: "താൽക്കാലികമായി നിർത്തുക",
   areaLabel: "പ്രദേശം",
@@ -1041,6 +1047,8 @@ const hi: PartialDict = {
   callerNameLabel: "कॉल करने वाले का नाम",
   callerPhoneLabel: "कॉल करने वाले का फ़ोन",
   callCaller: "ग्राहक को कॉल करें",
+  inspectionForm: "निरीक्षण फ़ॉर्म",
+  inspectionReport: "निरीक्षण रिपोर्ट देखें",
   play: "चलाएँ",
   pause: "रोकें",
   areaLabel: "क्षेत्र",
@@ -1335,6 +1343,8 @@ const ta: PartialDict = {
   callerNameLabel: "அழைப்பவர் பெயர்",
   callerPhoneLabel: "அழைப்பவர் தொலைபேசி",
   callCaller: "வாடிக்கையாளரை அழைக்கவும்",
+  inspectionForm: "ஆய்வுப் படிவம்",
+  inspectionReport: "ஆய்வு அறிக்கையைப் பார்க்கவும்",
   play: "இயக்கு",
   pause: "இடைநிறுத்து",
   areaLabel: "பகுதி",
@@ -1629,6 +1639,8 @@ const ar: PartialDict = {
   callerNameLabel: "اسم المتصل",
   callerPhoneLabel: "هاتف المتصل",
   callCaller: "اتصل بالعميل",
+  inspectionForm: "نموذج الفحص",
+  inspectionReport: "عرض تقرير الفحص",
   play: "تشغيل",
   pause: "إيقاف مؤقت",
   areaLabel: "المنطقة",
@@ -1929,6 +1941,8 @@ const te: PartialDict = {
   callerNameLabel: "కాల్ చేసిన వారి పేరు",
   callerPhoneLabel: "కాల్ చేసిన వారి ఫోన్",
   callCaller: "కస్టమర్‌కు కాల్ చేయండి",
+  inspectionForm: "తనిఖీ ఫారం",
+  inspectionReport: "తనిఖీ నివేదికను చూడండి",
   play: "ప్లే చేయండి",
   pause: "పాజ్ చేయండి",
   areaLabel: "ప్రాంతం",

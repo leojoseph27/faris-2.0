@@ -23,6 +23,7 @@ import Sidebar from "@/components/Sidebar";
 import DateRangePicker from "@/components/DateRangePicker";
 import { Spinner } from "@/components/super/SuperUI";
 import ReportDetail from "@/components/ReportDetail";
+import { InspectionOverlay, InspectionReportsPanel } from "@/components/InspectionReports";
 import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
 import { fetchReports, reportsKey } from "@/lib/api";
@@ -157,6 +158,10 @@ export default function ReportsWorkspace({
   // `q`) instead of the staff member's task history.
   const fromSearch = searchParams.get("src") === "search";
   const queryParam = searchParams.get("q") ?? "";
+  // `inspection=<id>` opens a submitted Maintenance Inspection report on top
+  // of whatever level is showing; Back removes it again.
+  const inspectionParam = Number(searchParams.get("inspection"));
+  const openInspectionId = Number.isInteger(inspectionParam) && inspectionParam > 0 ? inspectionParam : null;
   const selectedStaffId = staffParam !== null ? Number(staffParam) : null;
   const selectedTaskId = taskParam;
 
@@ -274,6 +279,21 @@ export default function ReportsWorkspace({
     },
     [router, withQ, basePath],
   );
+  const openInspection = useCallback(
+    (id: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("inspection", String(id));
+      router.push(`${basePath}?${params.toString()}`);
+    },
+    [router, searchParams, basePath],
+  );
+  const closeInspection = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("inspection");
+    const qs = params.toString();
+    router.push(qs ? `${basePath}?${qs}` : basePath);
+  }, [router, searchParams, basePath]);
+
   /** Search-result click: straight to the report, flagged for Back behaviour. */
   const goTaskFromSearch = useCallback(
     (staffId: number, taskId: string) => {
@@ -766,6 +786,15 @@ export default function ReportsWorkspace({
               ) : selectedTaskId && selected ? (
                 /* Level 3 — the existing full report detail, inside the panel */
                 <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="shrink-0 empty:hidden">
+                    <InspectionReportsPanel
+                      staffId={selected.staffId}
+                      ticketId={selected.ticketId ?? -1}
+                      departmentId={superadmin ? departmentId : null}
+                      showDepartment={superadmin}
+                      onOpen={openInspection}
+                    />
+                  </div>
                   <ReportDetail
                     report={selected}
                     departmentName={superadmin ? selected.departmentName : undefined}
@@ -828,6 +857,13 @@ export default function ReportsWorkspace({
                       </div>
                     </div>
                   </div>
+
+                  <InspectionReportsPanel
+                    staffId={effectiveGroup.staffId}
+                    departmentId={superadmin ? departmentId : null}
+                    showDepartment={superadmin}
+                    onOpen={openInspection}
+                  />
 
                   {effectiveGroup.tasks.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center">
@@ -932,6 +968,9 @@ export default function ReportsWorkspace({
           </div>
         )}
       </div>
+      {openInspectionId !== null && (
+        <InspectionOverlay inspectionId={openInspectionId} onClose={closeInspection} />
+      )}
     </div>
   );
 }

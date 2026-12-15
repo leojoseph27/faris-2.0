@@ -12,6 +12,8 @@ import type { Report, AiSection } from "./data";
  */
 
 import { cached, invalidate } from "@/lib/apiCache";
+import { normalizeForm } from "@/lib/inspectionForm";
+import type { InspectionReportData } from "@/components/InspectionReport";
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/backend";
 
 /** A backend refusal, carrying the server's own explanation when it sent one. */
@@ -562,3 +564,63 @@ export interface Me {
 }
 
 export const fetchMe = () => apiFetch<Me>("/api/admin/auth/me");
+
+/* ------------------------------------------------------------------ */
+/* Maintenance Inspection reports (submitted only; drafts never listed) */
+/* ------------------------------------------------------------------ */
+
+export interface InspectionSummary {
+  id: number;
+  ticketId: number;
+  taskId: number | null;
+  taskSeq: number;
+  taskDate: string;
+  staffId: number;
+  staffName: string;
+  departmentId: number | null;
+  departmentName: string | null;
+  contractNo: string;
+  client: string;
+  location: string;
+  notOkCount: number;
+  reportStatus: "submitted";
+  submittedAt: string;
+}
+
+export const inspectionsKey = (departmentId?: number | null) =>
+  `GET /api/admin/inspections${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`;
+
+export const fetchInspections = (departmentId?: number | null): Promise<InspectionSummary[]> =>
+  cached(inspectionsKey(departmentId), () =>
+    apiFetch<{ inspections: InspectionSummary[] }>(
+      `/api/admin/inspections${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`,
+    ).then((d) => d.inspections ?? []),
+  );
+
+/** One full submitted report, signatures included. */
+export async function fetchInspection(id: number): Promise<InspectionReportData> {
+  const { inspection: i } = await apiFetch<{ inspection: InspectionApiReport }>(`/api/admin/inspections/${id}`);
+  return {
+    id: i.id,
+    form: normalizeForm(i.form),
+    notOkCount: i.notOkCount,
+    submittedAt: i.submittedAt,
+    customerSignature: i.customerSignature ?? null,
+    technicianSignature: i.technicianSignature ?? null,
+    staffName: i.staffName,
+    departmentName: i.departmentName,
+    task: { seq: i.task.seq, scheduledDate: i.task.scheduledDate, issue: i.task.issue },
+  };
+}
+
+interface InspectionApiReport {
+  id: number;
+  form: unknown;
+  notOkCount: number;
+  submittedAt: string | null;
+  customerSignature?: string | null;
+  technicianSignature?: string | null;
+  staffName: string;
+  departmentName: string | null;
+  task: { seq: number; scheduledDate: string; issue: string };
+}
