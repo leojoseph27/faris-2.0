@@ -132,12 +132,64 @@ async function saveToServer(sub: PushSubscription): Promise<PushSubscribeResult>
   return { ok: false, reason: "server", detail: String(res.status) };
 }
 
+/* ------------------------------------------------- rotation while signed out */
+
+const ROTATION_HINT_CACHE = "faris-push-hint";
+const ROTATION_HINT_URL = "/__faris/push-rotated";
+
+/** The old endpoint the service worker left behind after a rotation it could not register. */
+async function readRotationHint(): Promise<string | null> {
+  try {
+    if (typeof caches === "undefined") return null;
+    const hit = await (await caches.open(ROTATION_HINT_CACHE)).match(ROTATION_HINT_URL);
+    const body = hit ? ((await hit.json()) as { oldEndpoint?: unknown }) : null;
+    return typeof body?.oldEndpoint === "string" ? body.oldEndpoint : null;
+  } catch {
+    return null;
+  }
+}
+
+async function clearRotationHint(): Promise<void> {
+  try {
+    if (typeof caches !== "undefined") await (await caches.open(ROTATION_HINT_CACHE)).delete(ROTATION_HINT_URL);
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * The browser swapped this device's subscription while nobody was signed in.
+ * Finish the move for the signed-in member — the server agrees only when the
+ * OLD endpoint is theirs, so a different employee signing in on this device
+ * inherits nothing. Returns whether this member now has the device.
+ */
+async function finishRotation(sub: PushSubscription): Promise<boolean> {
+  const oldEndpoint = await readRotationHint();
+  if (!oldEndpoint) return false;
+  try {
+    const res = await fetch("/api/staff/push/renew", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ replaces: oldEndpoint, subscription: sub.toJSON() }),
+    });
+    if (!res.ok) return false;
+    const { renewed } = (await res.json()) as { renewed?: boolean };
+    if (renewed) await clearRotationHint();
+    return renewed === true;
+  } catch {
+    return false;
+  }
+}
+
 /* ------------------------------------------------------------------ state */
 
 /**
  * True only when this device can really receive pushes for the signed-in
  * member: permission granted, a browser subscription that matches the
- * server's VAPID key, AND a server row owned by this member. If the key
+ * server's VAPID key, AND a server row owned by this member. Signing out
+ * never changes any of this — the subscription stays on the device and in
+ * the account's registration — so a member who signs in again finds it still
+ * on; only the explicit "off" (unsubscribeFromPush) removes it. If the key
  * changed since the subscription was made it is renewed here (the member
  * already enabled this device; no new permission is involved).
  */
@@ -155,7 +207,10 @@ export async function isSubscribed(): Promise<boolean> {
     });
     if (!status.ok) return false;
     const { registered } = (await status.json()) as { registered?: boolean };
-    if (!registered) return false; // browser knows it, this member's account does not
+    // The browser knows this subscription, this member's account does not:
+    // either it belongs to someone else, or it replaced a rotated one of
+    // THIS member's while signed out. Only the second is restored.
+    if (!registered && !(await finishRotation(sub))) return false;
 
     const key = await loadKey().catch(() => null);
     if (key && !sameKey(sub, key)) {
@@ -209,7 +264,11 @@ export async function subscribeToPush(): Promise<PushSubscribeResult> {
   }
 }
 
-/** Removes this device's subscription from the server (and the browser). */
+/**
+ * The member's explicit "off": removes this device's subscription from the
+ * server (while still signed in, so the server accepts it) and from the
+ * browser. NOT called on sign-out.
+ */
 export async function unsubscribeFromPush(): Promise<void> {
   if (!pushSupported()) return;
   const reg = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);

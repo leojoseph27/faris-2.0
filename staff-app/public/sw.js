@@ -230,16 +230,37 @@ self.addEventListener("notificationclick", (event) => {
 
 /**
  * The browser rotated or invalidated this device's subscription (push
- * service expiry, permission toggled, data cleared). Re-subscribe with the
- * current VAPID key and re-register with the server using the existing
- * session cookie. A signed-out device simply gets a 401 and stays off — it
- * is never re-linked to anyone. Without this the device silently stops
- * receiving alerts until the member re-opens the settings.
+ * service expiry, permission toggled, data cleared). Subscribe again with
+ * the current VAPID key and ask the server to move the member's registration
+ * from the old endpoint to the new one (/api/staff/push/renew).
+ *
+ * The server accepts that ONLY for the member who owns the old endpoint. If
+ * nobody is signed in (or someone else is), nothing is linked here: the old
+ * endpoint is remembered in a tiny cache, and when the same member signs in
+ * again the page finishes the renewal (lib/pushClient.ts, isSubscribed). So a
+ * preference that survives sign-out also survives a rotation while signed
+ * out — and a device is never re-linked to a different employee.
  */
+const ROTATION_HINT_CACHE = "faris-push-hint";
+const ROTATION_HINT_URL = "/__faris/push-rotated";
+
+async function rememberRotation(oldEndpoint) {
+  try {
+    const cache = await caches.open(ROTATION_HINT_CACHE);
+    await cache.put(
+      ROTATION_HINT_URL,
+      new Response(JSON.stringify({ oldEndpoint, at: Date.now() }), { headers: { "Content-Type": "application/json" } }),
+    );
+  } catch {
+    /* best effort */
+  }
+}
+
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
       try {
+        const oldEndpoint = event.oldSubscription && event.oldSubscription.endpoint;
         const res = await fetch("/api/staff/push/vapid", { cache: "no-store" });
         if (!res.ok) return;
         const { publicKey } = await res.json();
@@ -247,11 +268,21 @@ self.addEventListener("pushsubscriptionchange", (event) => {
         const raw = atob((publicKey + padding).replace(/-/g, "+").replace(/_/g, "/"));
         const key = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
         const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-        await fetch("/api/staff/push/subscribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ subscription: sub.toJSON() }),
-        });
+        // Without the old endpoint nobody can prove whose registration this
+        // was, so nothing is linked automatically (the member turns it on again).
+        if (!oldEndpoint) return;
+        let renewed = false;
+        try {
+          const r = await fetch("/api/staff/push/renew", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ replaces: oldEndpoint, subscription: sub.toJSON() }),
+          });
+          renewed = r.ok && (await r.json()).renewed === true;
+        } catch {
+          renewed = false;
+        }
+        if (!renewed) await rememberRotation(oldEndpoint);
       } catch {
         // Retried the next time the member opens FARIS (isSubscribed()).
       }

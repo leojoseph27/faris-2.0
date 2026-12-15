@@ -344,6 +344,67 @@ export async function saveSubscription(
   );
 }
 
+/**
+ * The browser rotated this device's subscription (push-service expiry,
+ * renewed keys) while the member may have been signed out. The new endpoint
+ * replaces the old one ONLY when the old one belongs to the authenticated
+ * member — so a device that someone else is signed into never hands its
+ * notifications to that person. Notifications still waiting for the old
+ * endpoint move to the new one. Returns false (and changes nothing) when
+ * the old endpoint is not this member's.
+ */
+export async function renewSubscription(
+  userId: number,
+  replaces: string,
+  sub: { endpoint: string; keys: { p256dh: string; auth: string } },
+  userAgent: string | null,
+): Promise<boolean> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const old = await client.query(
+      `SELECT id FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2 FOR UPDATE`,
+      [replaces, userId],
+    );
+    if (!old.rows[0]) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    const oldId = Number(old.rows[0].id);
+    if (replaces === sub.endpoint) {
+      await client.query(
+        `UPDATE push_subscriptions SET p256dh = $2, auth = $3, user_agent = $4, last_seen = now() WHERE id = $1`,
+        [oldId, sub.keys.p256dh, sub.keys.auth, userAgent],
+      );
+    } else {
+      const created = await client.query(
+        `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (endpoint) DO UPDATE
+           SET user_id = $1, p256dh = $3, auth = $4, user_agent = $5, last_seen = now()
+         RETURNING id`,
+        [userId, sub.endpoint, sub.keys.p256dh, sub.keys.auth, userAgent],
+      );
+      const newId = Number(created.rows[0].id);
+      await client.query(
+        `UPDATE notification_outbox o SET subscription_id = $2
+          WHERE o.subscription_id = $1 AND o.status = 'pending'
+            AND NOT EXISTS (SELECT 1 FROM notification_outbox x
+                             WHERE x.subscription_id = $2 AND x.notification_id = o.notification_id)`,
+        [oldId, newId],
+      );
+      await client.query(`DELETE FROM push_subscriptions WHERE id = $1`, [oldId]);
+    }
+    await client.query("COMMIT");
+    return true;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
 /** Removes a subscription (user-initiated or a 404/410 from the provider). */
 export async function removeSubscription(endpoint: string): Promise<void> {
   await pool.query(`DELETE FROM push_subscriptions WHERE endpoint = $1`, [endpoint]);

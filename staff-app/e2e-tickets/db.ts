@@ -87,8 +87,9 @@ export async function issueFaceToken(
 ): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await exec(
-    `INSERT INTO staff_face_verifications (token_hash, user_id, purpose, expires_at, used_at)
-     VALUES ($1, $2, $3, now() + make_interval(secs => $4), CASE WHEN $5 THEN now() ELSE NULL END)`,
+    // The server consumes a combined PIN + face authorization (staff_verifications).
+    `INSERT INTO staff_verifications (token_hash, user_id, purpose, pin_ok, face_ok, expires_at, used_at)
+     VALUES ($1, $2, $3, TRUE, TRUE, now() + make_interval(secs => $4), CASE WHEN $5 THEN now() ELSE NULL END)`,
     [sha256(token), userId, purpose, options.expiresInSec ?? 600, Boolean(options.used)],
   );
   return token;

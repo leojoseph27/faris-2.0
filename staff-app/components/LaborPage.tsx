@@ -288,6 +288,17 @@ export default function LaborPage({
     setRecoveredItems([]);
     setSession(null);
     setOverlay("none");
+    // Nothing of the signed-out member stays on screen for the next one: the
+    // push state is re-derived from the server for whoever signs in next, and
+    // the notification list is reloaded for them. (The subscription itself is
+    // untouched — see signOutFromList.)
+    setPushSubscribed(false);
+    setPushSettingsOpen(false);
+    setPushError(null);
+    setPushBusy(false);
+    setNotifOpen(false);
+    setNotifications([]);
+    setUnread(0);
   }, []);
 
   useEffect(() => {
@@ -486,6 +497,18 @@ export default function LaborPage({
     if (phase !== "list") return;
     void (async () => setPushSubscribed(await isSubscribed()))();
   }, [phase, pushTick]);
+  // Notification permission can be revoked (or restored) in the device's
+  // settings while FARIS stays open in the background: look again when the
+  // member comes back, so the setting never shows "on" for a device that can
+  // no longer receive.
+  useEffect(() => {
+    if (phase !== "list") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setPushTick((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [phase]);
 
   const fetchNotifications = useCallback(async (withLoading: boolean) => {
     if (withLoading) setNotifLoading(true);
@@ -960,10 +983,11 @@ export default function LaborPage({
     try {
       const res = await fetch("/api/staff/signout", { method: "POST" });
       if (res.ok) {
-        // Release the device: the subscription was bound to THIS account
-        // server-side, so it must not keep receiving (or re-bind to)
-        // another employee's notifications on a shared device.
-        void unsubscribeFromPush();
+        // Signing out ends the SESSION only. The notification preference is
+        // not part of it: the device keeps its push subscription (and its
+        // registration with this account), so alerts still arrive while
+        // signed out and the setting is still on at the next sign-in. Only
+        // the member's own "off" switch (disablePush) removes it.
         logout();
       } else {
         const body = (await res.json().catch(() => null)) as { code?: string } | null;
