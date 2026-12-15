@@ -4,7 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BLK_MARK_WHITE } from "@/lib/inspectionLogo";
 import SignaturePad from "@/components/SignaturePad";
-import { InspectionViewer, type InspectionReportData } from "@/components/InspectionReport";
+import {
+  ACTION_LABEL,
+  Bi,
+  Check,
+  INSPECTION_EDIT_CSS,
+  INSPECTION_PAPER_CSS,
+  InspectionViewer,
+  StatusMark,
+  type InspectionReportData,
+} from "@/components/InspectionReport";
 import {
   CHECKLIST,
   FORM_COMPANY,
@@ -13,6 +22,7 @@ import {
   LIMITS,
   countNotOk,
   emptyForm,
+  fmtWallDate,
   normalizeForm,
   validateForSubmit,
   type ActionStatus,
@@ -32,8 +42,6 @@ import {
  * Submitting validates everything, saves the report once and then shows it.
  */
 
-const NAVY = "#1B305C";
-const GOLD = "#B8923A";
 
 interface TaskInfo {
   ticketId: number;
@@ -84,54 +92,29 @@ function clock(d: Date): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuwait", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 }
 
-/* ---------------------------- small UI pieces ---------------------------- */
-
-function Bi({ en, ar }: { en: string; ar: string }) {
-  return (
-    <>
-      <span>{en}</span>
-      <span aria-hidden="true"> / </span>
-      <span className="ar" lang="ar">
-        {ar}
-      </span>
-    </>
-  );
-}
-
-function SectionTitle({ en, ar }: { en: string; ar: string }) {
-  return (
-    <h2
-      className="inline-flex max-w-full items-center gap-[10px] rounded-t-[14px] px-[20px] py-[9px] text-[16px] font-bold text-white"
-      style={{ background: NAVY }}
-    >
-      <span>{en}</span>
-      <span aria-hidden="true" className="opacity-60">
-        |
-      </span>
-      <span className="ar font-semibold" lang="ar">
-        {ar}
-      </span>
-    </h2>
-  );
-}
-
-function Req() {
-  return (
-    <span aria-hidden="true" className="ms-[3px] text-[#C0392B]">
-      *
-    </span>
-  );
-}
-
-const inputCls =
-  "h-[52px] w-full rounded-[12px] border border-[#C9D1E3] bg-white px-[14px] text-[16px] text-[#14233F] outline-none transition placeholder:text-[#8A96AF] focus:border-[#1B305C] focus:ring-2 focus:ring-[#1B305C]/20 disabled:bg-[#F3F5FA]";
+/* ---------------------------- small UI pieces ----------------------------
+ * The form is drawn with the SAME document layout as the submitted report
+ * (components/InspectionReport.tsx: ir-* classes, Bi, Check, StatusMark); only
+ * the values are replaced by controls. */
 
 function Err({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} role="alert" className="mt-[5px] text-[14px] font-semibold text-[#C0392B]">
+    <p id={id} role="alert" className="ir-err">
       {msg}
     </p>
+  );
+}
+
+function SecHead({ en, ar, sep = "|" }: { en: string; ar: string; sep?: string }) {
+  return (
+    <div className="ir-sec-h">
+      <span>{en}</span>
+      <span aria-hidden="true">{sep}</span>
+      <span className="ar" lang="ar">
+        {ar}
+      </span>
+    </div>
   );
 }
 
@@ -153,10 +136,14 @@ function Field({
   full?: boolean;
 }) {
   return (
-    <div data-field={field} className={`scroll-mt-[96px] ${full ? "sm:col-span-2" : ""}`}>
-      <label htmlFor={field} className="mb-[6px] block text-[15px] font-semibold text-[#1B305C]">
+    <div data-field={field} className={`ir-f ${full ? "full" : ""}`} style={{ scrollMarginTop: 80 }}>
+      <label htmlFor={field} className="ir-l">
         <Bi en={en} ar={ar} />
-        {required && <Req />}
+        {required && (
+          <span className="ir-req" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {children}
       <Err id={`${field}-error`} msg={error} />
@@ -164,13 +151,13 @@ function Field({
   );
 }
 
-function Radio({
+/** A radio choice drawn as the report's checkbox + label; the real input fills it for touch. */
+function Pick({
   name,
   value,
   checked,
   onChange,
   children,
-  disabled,
   testId,
 }: {
   name: string;
@@ -178,26 +165,13 @@ function Radio({
   checked: boolean;
   onChange: () => void;
   children: React.ReactNode;
-  disabled?: boolean;
   testId?: string;
 }) {
   return (
-    <label
-      className={`flex min-h-[52px] cursor-pointer items-center gap-[10px] rounded-[12px] border px-[14px] text-[16px] transition ${
-        checked ? "border-[#1B305C] bg-[#EEF2FB] font-semibold" : "border-[#C9D1E3] bg-white"
-      }`}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        data-testid={testId}
-        className="h-[24px] w-[24px] shrink-0 accent-[#1B305C]"
-      />
-      <span>{children}</span>
+    <label className={`ir-pick ${checked ? "on" : ""}`}>
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} data-testid={testId} />
+      <Check on={checked} />
+      <span className="ir-opt">{children}</span>
     </label>
   );
 }
@@ -228,8 +202,8 @@ export default function InspectionFormPage({ ticketId }: { ticketId: number }) {
   }, [fetchOpen]);
 
   const shell = (children: React.ReactNode) => (
-    <div className="min-h-dvh bg-[#F4F6FB] pb-[40px]">
-      <style>{`.ar{font-family:var(--font-ar),"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:isolate}`}</style>
+    <div className="min-h-dvh bg-[#E9EDF5] pb-[40px]">
+      <style>{INSPECTION_PAPER_CSS + INSPECTION_EDIT_CSS}</style>
       {children}
     </div>
   );
@@ -598,60 +572,14 @@ function Editor({
               : "Draft is saved automatically";
 
   return (
-    <div data-testid="inspection-form" className="w-full">
-      {/* Brand band + autosave bar */}
-      <div className="sticky top-0 z-20 border-b-[3px] shadow-sm" style={{ background: NAVY, borderColor: GOLD }}>
-        <div className="flex items-center justify-between gap-[12px] px-[16px] py-[10px]">
-          <button
-            type="button"
-            onClick={onExit}
-            data-testid="form-back"
-            aria-label="Back to my tasks"
-            className="flex min-h-[48px] items-center gap-[8px] rounded-[12px] bg-white/10 px-[14px] text-[15px] font-semibold text-white active:bg-white/20"
-          >
-            <span aria-hidden="true">←</span> My tasks
-          </button>
-          <p
-            data-testid="autosave-status"
-            data-state={save.kind}
-            role="status"
-            className={`min-w-0 text-end text-[13px] font-medium ${save.kind === "error" || save.kind === "offline" ? "text-[#FFD28A]" : "text-white/85"}`}
-          >
-            {saveText}
-          </p>
-        </div>
-      </div>
-
-      <header className="flex items-center justify-between gap-[16px] rounded-b-[28px] px-[20px] pb-[18px] pt-[14px] text-white" style={{ background: NAVY, borderBottom: `3px solid ${GOLD}` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={BLK_MARK_WHITE} alt="BLK" className="h-[46px] w-auto" />
-        <div className="text-end leading-tight">
-          <div className="text-[16px] font-semibold">{FORM_DOC.brandEn}</div>
-          <div className="ar text-[16px] opacity-95" lang="ar">
-            {FORM_DOC.brandAr}
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto w-full max-w-[1100px]">
-      <div className="px-[16px] pt-[22px] text-center sm:px-[20px]">
-        <h1 className="text-[clamp(20px,3.4vw,30px)] font-extrabold leading-tight" style={{ color: NAVY }}>
-          {FORM_DOC.titleEn}
-        </h1>
-        <div className="my-[8px] flex items-center gap-[12px]" aria-hidden="true">
-          <i className="h-px flex-1" style={{ background: GOLD }} />
-          <i className="h-px flex-1" style={{ background: GOLD }} />
-        </div>
-        <p className="ar text-[clamp(20px,3.4vw,28px)] font-bold" lang="ar" style={{ color: NAVY }}>
-          {FORM_DOC.titleAr}
-        </p>
-        <div className="mx-auto mt-[12px] flex max-w-[560px] flex-wrap justify-center gap-y-[6px] rounded-full border border-[#D2D9E8] bg-white py-[8px] text-[14px] text-[#2B3A5A]">
-          <span className="border-[#D2D9E8] px-[16px]">Doc #: {FORM_DOC.number}</span>
-          <span className="border-s border-[#D2D9E8] px-[16px]">Rev.: {FORM_DOC.revision}</span>
-          <span className="border-s border-[#D2D9E8] px-[16px]">Date: {FORM_DOC.date}</span>
-        </div>
-        <p data-testid="task-banner" className="mt-[12px] text-[14px] font-medium text-[#47587B]">
-          Task #{data.task.seq} · {data.task.issue}
+    <div data-testid="inspection-form" className="ir-edit-page">
+      {/* Toolbar: the same bar as the report viewer (Back on the left, state on the right) */}
+      <div className="ir-bar" style={{ zIndex: 20 }}>
+        <button type="button" className="ir-btn-ghost" onClick={onExit} data-testid="form-back" aria-label="Back to my tasks">
+          <span aria-hidden="true">←</span> My tasks
+        </button>
+        <p data-testid="autosave-status" data-state={save.kind} role="status" className="ir-save">
+          {saveText}
         </p>
       </div>
 
@@ -661,282 +589,335 @@ function Editor({
           e.preventDefault();
           void submit();
         }}
-        className="mt-[18px] flex flex-col gap-[22px] px-[12px] sm:px-[20px]"
       >
-        {/* Job information */}
-        <section aria-labelledby="sec-job">
-          <div id="sec-job">
-            <SectionTitle en="Job Information" ar="معلومات العمل" />
-          </div>
-          <div className="grid gap-[16px] rounded-b-[16px] rounded-tr-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:grid-cols-2 sm:p-[20px]">
-            <Field field="contractNo" en="Contract No." ar="رقم العقد" required error={errMap.contractNo}>
-              <input id="contractNo" name="contractNo" className={inputCls} placeholder="Enter contract number" value={form.contractNo} maxLength={LIMITS.short} onChange={(e) => set("contractNo", e.target.value)} aria-invalid={Boolean(errMap.contractNo)} aria-describedby={errMap.contractNo ? "contractNo-error" : undefined} autoComplete="off" enterKeyHint="next" />
-            </Field>
-            <Field field="client" en="Client" ar="العميل" required error={errMap.client}>
-              <input id="client" name="client" className={inputCls} placeholder="Enter client name" value={form.client} maxLength={LIMITS.short} onChange={(e) => set("client", e.target.value)} aria-invalid={Boolean(errMap.client)} aria-describedby={errMap.client ? "client-error" : undefined} autoComplete="off" enterKeyHint="next" />
-            </Field>
-            <Field field="location" en="Location" ar="الموقع" required error={errMap.location} full>
-              <input id="location" name="location" className={inputCls} placeholder="Enter location" value={form.location} maxLength={LIMITS.location} onChange={(e) => set("location", e.target.value)} aria-invalid={Boolean(errMap.location)} aria-describedby={errMap.location ? "location-error" : undefined} autoComplete="off" enterKeyHint="next" />
-            </Field>
-          </div>
-        </section>
-
-        {/* Request & service */}
-        <section aria-labelledby="sec-req">
-          <div id="sec-req">
-            <SectionTitle en="Request & Service Details" ar="تفاصيل الطلب والخدمة" />
-          </div>
-          <div className="grid gap-[18px] rounded-b-[16px] rounded-tr-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:grid-cols-2 sm:p-[20px]">
-            <Field field="requestReceivedAt" en="Request Received Date" ar="تاريخ ووقت استلام الطلب" required error={errMap.requestReceivedAt}>
-              <input id="requestReceivedAt" name="requestReceivedAt" type="datetime-local" className={inputCls} value={form.requestReceivedAt} onChange={(e) => set("requestReceivedAt", e.target.value)} aria-invalid={Boolean(errMap.requestReceivedAt)} aria-describedby={errMap.requestReceivedAt ? "requestReceivedAt-error" : undefined} />
-            </Field>
-            <div data-field="warranty" className="scroll-mt-[96px]">
-              <p id="warranty-label" className="mb-[6px] text-[15px] font-semibold text-[#1B305C]">
-                <Bi en="Warranty Coverage" ar="شمول الضمان" />
-                <Req />
-              </p>
-              <div role="radiogroup" aria-labelledby="warranty-label" aria-describedby={errMap.warranty ? "warranty-error" : undefined} className="grid grid-cols-2 gap-[10px]">
-                <Radio name="warranty" value="yes" checked={form.warranty === "yes"} onChange={() => set("warranty", "yes")} testId="warranty-yes">
-                  <Bi en="Yes" ar="نعم" />
-                </Radio>
-                <Radio name="warranty" value="no" checked={form.warranty === "no"} onChange={() => set("warranty", "no")} testId="warranty-no">
-                  <Bi en="No" ar="لا" />
-                </Radio>
-              </div>
-              <Err id="warranty-error" msg={errMap.warranty} />
-            </div>
-            <div data-field="via" className="scroll-mt-[96px]">
-              <p id="via-label" className="mb-[6px] text-[15px] font-semibold text-[#1B305C]">
-                <Bi en="Request Received Via" ar="طريقة استلام طلب الصيانة" />
-                <Req />
-              </p>
-              <div role="radiogroup" aria-labelledby="via-label" aria-describedby={errMap.via ? "via-error" : undefined} className="grid gap-[10px]">
-                <Radio name="via" value="phone" checked={form.via === "phone"} onChange={() => set("via", "phone")} testId="via-phone">
-                  <Bi en="Phone Call" ar="اتصال هاتفي" />
-                </Radio>
-                <Radio name="via" value="email" checked={form.via === "email"} onChange={() => set("via", "email")} testId="via-email">
-                  <Bi en="Email" ar="البريد الإلكتروني" />
-                </Radio>
-                <Radio name="via" value="other" checked={form.via === "other"} onChange={() => set("via", "other")} testId="via-other">
-                  <Bi en="Other" ar="أخرى" />
-                </Radio>
-              </div>
-              <Err id="via-error" msg={errMap.via} />
-              {form.via === "other" && (
-                <div data-field="viaOther" className="mt-[10px] scroll-mt-[96px]">
-                  <input id="viaOther" name="viaOther" className={inputCls} placeholder="Specify / حدد" aria-label="Specify how the request was received" value={form.viaOther} maxLength={LIMITS.short} onChange={(e) => set("viaOther", e.target.value)} aria-invalid={Boolean(errMap.viaOther)} aria-describedby={errMap.viaOther ? "viaOther-error" : undefined} autoComplete="off" />
-                  <Err id="viaOther-error" msg={errMap.viaOther} />
-                </div>
-              )}
-            </div>
-            <Field field="technician" en="Technician" ar="الفني" required error={errMap.technician}>
-              <input id="technician" name="technician" className={inputCls} placeholder="Enter technician name" value={form.technician} maxLength={LIMITS.short} onChange={(e) => set("technician", e.target.value)} aria-invalid={Boolean(errMap.technician)} aria-describedby={errMap.technician ? "technician-error" : undefined} autoComplete="off" enterKeyHint="next" />
-            </Field>
-          </div>
-        </section>
-
-        {/* Checklist */}
-        <section aria-labelledby="sec-check" data-testid="checklist">
-          <div id="sec-check" className="rounded-t-[16px] px-[16px] py-[11px] text-center text-[17px] font-bold text-white" style={{ background: NAVY }}>
-            INSPECTION CHECKLIST <span aria-hidden="true" className="opacity-60">|</span> <span className="ar" lang="ar">قائمة الفحص</span>
-          </div>
-          <div className="overflow-hidden rounded-b-[16px] border border-[#C9D1E3] bg-white">
-            <div className="hidden grid-cols-[56px_minmax(0,1fr)_78px_78px_78px_minmax(230px,0.9fr)] items-center border-b border-[#C9D1E3] bg-[#E6EBF5] text-center text-[13px] font-bold lg:grid" style={{ color: NAVY }}>
-              <div className="px-[4px] py-[10px]">ITEM<br />NO.</div>
-              <div className="px-[8px] py-[10px]">DESCRIPTION | <span className="ar" lang="ar">البيان</span></div>
-              <div className="py-[10px]">OK<br /><span className="ar" lang="ar">سليم</span></div>
-              <div className="py-[10px]">Not OK<br /><span className="ar" lang="ar">غير سليم</span></div>
-              <div className="py-[10px]">N/A<br /><span className="ar" lang="ar">لا ينطبق</span></div>
-              <div className="px-[8px] py-[10px]">Condition / Findings<br /><span className="ar" lang="ar">الحالة / الملاحظات</span></div>
-            </div>
-            {CHECKLIST.map((it) => {
-              const a = form.items[String(it.no)];
-              const bad = a.status === "not_ok";
-              const statusErr = errMap[`item-${it.no}-status`];
-              const findErr = errMap[`item-${it.no}-findings`];
-              return (
-                <div
-                  key={it.no}
-                  data-field={`item-${it.no}`}
-                  data-testid={`item-${it.no}`}
-                  data-status={a.status ?? ""}
-                  className={`scroll-mt-[96px] border-b border-[#E4E8F2] p-[14px] last:border-b-0 lg:grid lg:grid-cols-[56px_minmax(0,1fr)_78px_78px_78px_minmax(230px,0.9fr)] lg:items-center lg:gap-0 lg:p-0 ${
-                    bad ? "bg-[#FDECEA] shadow-[inset_5px_0_0_#C0392B]" : ""
-                  }`}
-                >
-                  <div className="flex items-baseline gap-[10px] lg:justify-center lg:p-[8px]">
-                    <span className="text-[16px] font-bold" style={{ color: NAVY }}>{String(it.no).padStart(2, "0")}</span>
-                    <p className="text-[15.5px] font-medium leading-snug lg:hidden">{it.en} /<span className="ar mt-[2px] block text-[15.5px]" lang="ar">{it.ar}</span></p>
-                  </div>
-                  <p className="hidden px-[8px] py-[10px] text-[15px] leading-snug lg:block">
-                    {it.en} /<span className="ar mt-[1px] block" lang="ar">{it.ar}</span>
-                  </p>
-                  <div role="radiogroup" aria-label={`Item ${it.no} result`} aria-describedby={statusErr ? `item-${it.no}-status-error` : undefined} className="contents">
-                    {ITEM_STATUSES.map((s) => (
-                      <label
-                        key={s}
-                        className={`mt-[10px] flex min-h-[52px] cursor-pointer items-center justify-center gap-[8px] rounded-[12px] border text-[15px] lg:mt-0 lg:min-h-[60px] lg:rounded-none lg:border-0 ${
-                          a.status === s ? "border-current font-bold" : "border-[#C9D1E3] bg-white"
-                        } ${s === "ok" ? "text-[#14703A]" : s === "not_ok" ? "text-[#B42318]" : "text-[#4A5A7C]"} max-lg:inline-flex max-lg:w-[calc((100%-16px)/3)] ${s !== "ok" ? "max-lg:ms-[8px]" : ""}`}
-                      >
-                        <input
-                          type="radio"
-                          name={`item-${it.no}`}
-                          value={s}
-                          checked={a.status === s}
-                          onChange={() => setItem(it.no, { status: s })}
-                          data-testid={`item-${it.no}-${s}`}
-                          className={`h-[26px] w-[26px] shrink-0 ${s === "ok" ? "accent-[#14703A]" : s === "not_ok" ? "accent-[#C0392B]" : "accent-[#6B7894]"}`}
-                          aria-label={`Item ${it.no}: ${s === "ok" ? "OK" : s === "not_ok" ? "Not OK" : "N/A"}`}
-                        />
-                        <span className="lg:hidden">{s === "ok" ? "OK" : s === "not_ok" ? "Not OK" : "N/A"}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <div className="mt-[10px] lg:mt-0 lg:px-[8px] lg:py-[8px]">
-                    <input
-                      type="text"
-                      name={`item-${it.no}-findings`}
-                      data-testid={`item-${it.no}-findings`}
-                      className={`${inputCls} h-[48px] ${findErr ? "border-[#C0392B]" : ""}`}
-                      placeholder={bad ? "Explain the issue (required)" : "Condition / findings"}
-                      aria-label={`Item ${it.no} condition / findings`}
-                      aria-required={bad}
-                      aria-invalid={Boolean(findErr)}
-                      aria-describedby={findErr ? `item-${it.no}-findings-error` : undefined}
-                      value={a.findings}
-                      maxLength={LIMITS.findings}
-                      onChange={(e) => setItem(it.no, { findings: e.target.value })}
-                      autoComplete="off"
-                    />
-                  </div>
-                  {(statusErr || findErr) && (
-                    <div className="lg:col-span-6 lg:px-[16px] lg:pb-[10px]">
-                      <Err id={statusErr ? `item-${it.no}-status-error` : `item-${it.no}-findings-error`} msg={statusErr ?? findErr} />
+        <div className="ir-stage">
+          <div className="ir-paper ir-edit" dir="ltr">
+            <table className="ir-sheet">
+              <thead>
+                <tr>
+                  <td>
+                    <div className="ir-brand">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={BLK_MARK_WHITE} alt="BLK" />
+                      <div className="ir-brand-text">
+                        <b>{FORM_DOC.brandEn}</b>
+                        <span className="ar" lang="ar">
+                          {FORM_DOC.brandAr}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <p data-testid="not-ok-count" className={`mt-[10px] text-[15px] font-semibold ${notOk > 0 ? "text-[#B42318]" : "text-[#47587B]"}`}>
-            {notOk > 0 ? `${notOk} item${notOk === 1 ? "" : "s"} marked Not OK - each needs an explanation.` : "No item is marked Not OK."}
-          </p>
-        </section>
+                  </td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <div className="ir-body">
+                      <div className="ir-title">
+                        <h1>{FORM_DOC.titleEn}</h1>
+                        <div className="ir-rule">
+                          <i />
+                          <i />
+                        </div>
+                        <h2 className="ar" lang="ar">
+                          {FORM_DOC.titleAr}
+                        </h2>
+                      </div>
+                      <div className="ir-docline">
+                        <span>Doc #: {FORM_DOC.number}</span>
+                        <span>Rev.: {FORM_DOC.revision}</span>
+                        <span>Date: {FORM_DOC.date}</span>
+                      </div>
 
-        {/* Action required */}
-        <section aria-labelledby="sec-action">
-          <div id="sec-action">
-            <SectionTitle en="Action Required" ar="الإجراء المطلوب" />
-          </div>
-          <div className="grid gap-[16px] rounded-b-[16px] rounded-tr-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:grid-cols-2 sm:p-[20px]">
-            <Field field="actionRequired" en="Action Required" ar="الإجراء المطلوب" full>
-              <textarea id="actionRequired" name="actionRequired" rows={3} className={`${inputCls} h-auto resize-y py-[12px]`} placeholder="Enter any action required" value={form.actionRequired} maxLength={LIMITS.action} onChange={(e) => set("actionRequired", e.target.value)} />
-            </Field>
-            <div data-field="actionStatus">
-              <p id="actionStatus-label" className="mb-[6px] text-[15px] font-semibold text-[#1B305C]"><Bi en="Status" ar="الحالة" /></p>
-              <div role="radiogroup" aria-labelledby="actionStatus-label" className="grid gap-[10px]">
-                {(
-                  [
-                    ["open", "Open", "مفتوح"],
-                    ["in_progress", "In Progress", "قيد التنفيذ"],
-                    ["completed", "Completed / Closed", "مكتمل أو مغلق"],
-                  ] as Array<[ActionStatus, string, string]>
-                ).map(([v, en, ar]) => (
-                  <Radio key={v} name="actionStatus" value={v} checked={form.actionStatus === v} onChange={() => set("actionStatus", v)} testId={`action-${v}`}>
-                    <Bi en={en} ar={ar} />
-                  </Radio>
-                ))}
-              </div>
-            </div>
-            <Field field="closedDate" en="Closed Date" ar="الإغلاق">
-              <input id="closedDate" name="closedDate" type="date" className={inputCls} value={form.closedDate} onChange={(e) => set("closedDate", e.target.value)} />
-            </Field>
-          </div>
-        </section>
+                      <div className="ir-meta" data-testid="task-banner" style={{ gridTemplateColumns: "1fr 2fr 1fr" }}>
+                        <div>
+                          <small>Task</small>
+                          <b>
+                            #{data.task.seq} · {fmtWallDate(data.task.scheduledDate)}
+                          </b>
+                        </div>
+                        <div>
+                          <small>Task details</small>
+                          <b>{data.task.issue}</b>
+                        </div>
+                        <div>
+                          <small>Status</small>
+                          <b>Draft</b>
+                        </div>
+                      </div>
 
-        {/* Notes */}
-        <section aria-labelledby="sec-notes">
-          <div id="sec-notes">
-            <SectionTitle en="Additional Notes" ar="ملاحظات إضافية" />
-          </div>
-          <div className="rounded-b-[16px] rounded-tr-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:p-[20px]">
-            <textarea id="notes" name="notes" aria-label="Additional notes" rows={5} className={`${inputCls} h-auto resize-y py-[12px]`} placeholder="Enter any additional notes..." value={form.notes} maxLength={LIMITS.notes} onChange={(e) => set("notes", e.target.value)} />
-          </div>
-        </section>
+                      {/* Job information */}
+                      <section className="ir-sec" aria-label="Job Information">
+                        <SecHead en="Job Information" ar="معلومات العمل" />
+                        <div className="ir-box">
+                          <div className="ir-grid">
+                            <Field field="contractNo" en="Contract No." ar="رقم العقد" required error={errMap.contractNo}>
+                              <input id="contractNo" name="contractNo" className="ir-in" placeholder="Enter contract number" value={form.contractNo} maxLength={LIMITS.short} onChange={(e) => set("contractNo", e.target.value)} aria-invalid={Boolean(errMap.contractNo)} aria-describedby={errMap.contractNo ? "contractNo-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                            </Field>
+                            <Field field="client" en="Client" ar="العميل" required error={errMap.client}>
+                              <input id="client" name="client" className="ir-in" placeholder="Enter client name" value={form.client} maxLength={LIMITS.short} onChange={(e) => set("client", e.target.value)} aria-invalid={Boolean(errMap.client)} aria-describedby={errMap.client ? "client-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                            </Field>
+                            <Field field="location" en="Location" ar="الموقع" required error={errMap.location} full>
+                              <input id="location" name="location" className="ir-in" placeholder="Enter location" value={form.location} maxLength={LIMITS.location} onChange={(e) => set("location", e.target.value)} aria-invalid={Boolean(errMap.location)} aria-describedby={errMap.location ? "location-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                            </Field>
+                          </div>
+                        </div>
+                      </section>
 
-        {/* Signatures */}
-        <section aria-labelledby="sec-sign">
-          <div id="sec-sign">
-            <SectionTitle en="Customer Signature" ar="توقيع العميل" />
-          </div>
-          <div data-field="signature" className="scroll-mt-[96px] rounded-b-[16px] rounded-tr-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:p-[20px]">
-            <p className="mb-[8px] text-[15px] font-semibold text-[#1B305C]">
-              <Bi en="Customer Signature" ar="توقيع العميل" />
-              <Req />
-            </p>
-            <SignaturePad
-              testId="customer-signature"
-              value={cust}
-              onChange={onCust}
-              label="Customer signature drawing area"
-              placeholder={<>Sign Here / <span className="ar" lang="ar">وقع هنا</span></>}
-              clearLabel="Clear / مسح"
-              invalid={Boolean(errMap.signature)}
-            />
-            <Err id="signature-error" msg={errMap.signature} />
-          </div>
+                      {/* Request & service */}
+                      <section className="ir-sec" aria-label="Request and Service Details">
+                        <SecHead en="Request & Service Details" ar="تفاصيل الطلب والخدمة" />
+                        <div className="ir-box">
+                          <div className="ir-grid">
+                            <Field field="requestReceivedAt" en="Request Received Date" ar="تاريخ ووقت استلام الطلب" required error={errMap.requestReceivedAt}>
+                              <input id="requestReceivedAt" name="requestReceivedAt" type="datetime-local" className="ir-in" value={form.requestReceivedAt} onChange={(e) => set("requestReceivedAt", e.target.value)} aria-invalid={Boolean(errMap.requestReceivedAt)} aria-describedby={errMap.requestReceivedAt ? "requestReceivedAt-error" : undefined} />
+                            </Field>
+                            <div data-field="warranty" className="ir-f" style={{ scrollMarginTop: 80 }}>
+                              <div id="warranty-label" className="ir-l">
+                                <Bi en="Warranty Coverage" ar="شمول الضمان" />
+                                <span className="ir-req" aria-hidden="true">*</span>
+                              </div>
+                              <div role="radiogroup" aria-labelledby="warranty-label" aria-describedby={errMap.warranty ? "warranty-error" : undefined} className="ir-opts">
+                                <Pick name="warranty" value="yes" checked={form.warranty === "yes"} onChange={() => set("warranty", "yes")} testId="warranty-yes">
+                                  <Bi en="Yes" ar="نعم" />
+                                </Pick>
+                                <Pick name="warranty" value="no" checked={form.warranty === "no"} onChange={() => set("warranty", "no")} testId="warranty-no">
+                                  <Bi en="No" ar="لا" />
+                                </Pick>
+                              </div>
+                              <Err id="warranty-error" msg={errMap.warranty} />
+                            </div>
+                            <div data-field="via" className="ir-f" style={{ scrollMarginTop: 80 }}>
+                              <div id="via-label" className="ir-l">
+                                <Bi en="Request Received Via" ar="طريقة استلام طلب الصيانة" />
+                                <span className="ir-req" aria-hidden="true">*</span>
+                              </div>
+                              <div role="radiogroup" aria-labelledby="via-label" aria-describedby={errMap.via ? "via-error" : undefined} className="ir-opts">
+                                <Pick name="via" value="phone" checked={form.via === "phone"} onChange={() => set("via", "phone")} testId="via-phone">
+                                  <Bi en="Phone Call" ar="اتصال هاتفي" />
+                                </Pick>
+                                <Pick name="via" value="email" checked={form.via === "email"} onChange={() => set("via", "email")} testId="via-email">
+                                  <Bi en="Email" ar="البريد الإلكتروني" />
+                                </Pick>
+                                <Pick name="via" value="other" checked={form.via === "other"} onChange={() => set("via", "other")} testId="via-other">
+                                  <Bi en="Other" ar="أخرى" />
+                                </Pick>
+                              </div>
+                              <Err id="via-error" msg={errMap.via} />
+                              {form.via === "other" && (
+                                <div data-field="viaOther" style={{ marginTop: 8, scrollMarginTop: 80 }}>
+                                  <input id="viaOther" name="viaOther" className="ir-in" placeholder="Specify / حدد" aria-label="Specify how the request was received" value={form.viaOther} maxLength={LIMITS.short} onChange={(e) => set("viaOther", e.target.value)} aria-invalid={Boolean(errMap.viaOther)} aria-describedby={errMap.viaOther ? "viaOther-error" : undefined} autoComplete="off" />
+                                  <Err id="viaOther-error" msg={errMap.viaOther} />
+                                </div>
+                              )}
+                            </div>
+                            <Field field="technician" en="Technician" ar="الفني" required error={errMap.technician}>
+                              <input id="technician" name="technician" className="ir-in" placeholder="Enter technician name" value={form.technician} maxLength={LIMITS.short} onChange={(e) => set("technician", e.target.value)} aria-invalid={Boolean(errMap.technician)} aria-describedby={errMap.technician ? "technician-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                            </Field>
+                          </div>
+                        </div>
+                      </section>
 
-          <div className="mt-[16px] grid gap-[16px] rounded-[16px] border border-[#C9D1E3] bg-white p-[16px] sm:grid-cols-2 sm:p-[20px]">
-            <Field field="technicianSignName" en="Technician Name" ar="اسم الفني">
-              <input id="technicianSignName" name="technicianSignName" className={inputCls} value={form.technicianSignName} maxLength={LIMITS.short} onChange={(e) => set("technicianSignName", e.target.value)} autoComplete="off" />
-            </Field>
-            <Field field="technicianSignDate" en="Date" ar="التاريخ">
-              <input id="technicianSignDate" name="technicianSignDate" type="date" className={inputCls} value={form.technicianSignDate} onChange={(e) => set("technicianSignDate", e.target.value)} />
-            </Field>
-            <div className="sm:col-span-2">
-              <p className="mb-[8px] text-[15px] font-semibold text-[#1B305C]">
-                <Bi en="Technician Signature" ar="توقيع الفني" /> <span className="font-normal text-[#60708F]">(optional)</span>
-              </p>
-              <SignaturePad testId="technician-signature" value={tech} onChange={onTech} label="Technician signature drawing area" placeholder={<>Sign Here / <span className="ar" lang="ar">وقع هنا</span></>} clearLabel="Clear / مسح" />
-            </div>
-          </div>
-        </section>
+                      {/* Checklist: the report's table, with the marks as touch targets */}
+                      <div className="ir-tscroll" data-testid="checklist">
+                        <table className="ir-table">
+                          <caption>
+                            INSPECTION CHECKLIST | <span className="ar" lang="ar">قائمة الفحص</span>
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th>ITEM<br />NO.</th>
+                              <th>DESCRIPTION | <span className="ar" lang="ar">البيان</span></th>
+                              <th>OK<br /><span className="ar" lang="ar">سليم</span></th>
+                              <th>Not OK<br /><span className="ar" lang="ar">غير سليم</span></th>
+                              <th>N/A<br /><span className="ar" lang="ar">لا ينطبق</span></th>
+                              <th>Condition / Findings<br /><span className="ar" lang="ar">الحالة / الملاحظات</span></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {CHECKLIST.map((it) => {
+                              const a = form.items[String(it.no)];
+                              const bad = a.status === "not_ok";
+                              const statusErr = errMap[`item-${it.no}-status`];
+                              const findErr = errMap[`item-${it.no}-findings`];
+                              return (
+                                <tr key={it.no} data-field={`item-${it.no}`} data-testid={`item-${it.no}`} data-status={a.status ?? ""} className={bad ? "bad" : ""} style={{ scrollMarginTop: 80 }}>
+                                  <td className="no">{String(it.no).padStart(2, "0")}</td>
+                                  <td className="desc">
+                                    {it.en} /
+                                    <small className="ar" lang="ar">
+                                      {it.ar}
+                                    </small>
+                                  </td>
+                                  {ITEM_STATUSES.map((s) => (
+                                    <td className="st" key={s}>
+                                      <label className="ir-stcell">
+                                        <input
+                                          type="radio"
+                                          name={`item-${it.no}`}
+                                          value={s}
+                                          checked={a.status === s}
+                                          onChange={() => setItem(it.no, { status: s })}
+                                          data-testid={`item-${it.no}-${s}`}
+                                          aria-label={`Item ${it.no}: ${s === "ok" ? "OK" : s === "not_ok" ? "Not OK" : "N/A"}`}
+                                          aria-describedby={statusErr ? `item-${it.no}-status-error` : undefined}
+                                        />
+                                        <StatusMark shown={a.status === s} kind={s} />
+                                      </label>
+                                    </td>
+                                  ))}
+                                  <td className="fnd">
+                                    <input
+                                      type="text"
+                                      name={`item-${it.no}-findings`}
+                                      data-testid={`item-${it.no}-findings`}
+                                      className="ir-in"
+                                      placeholder={bad ? "Explain the issue (required)" : "Condition / findings"}
+                                      aria-label={`Item ${it.no} condition / findings`}
+                                      aria-required={bad}
+                                      aria-invalid={Boolean(findErr)}
+                                      aria-describedby={findErr ? `item-${it.no}-findings-error` : undefined}
+                                      value={a.findings}
+                                      maxLength={LIMITS.findings}
+                                      onChange={(e) => setItem(it.no, { findings: e.target.value })}
+                                      autoComplete="off"
+                                    />
+                                    {(statusErr || findErr) && <Err id={statusErr ? `item-${it.no}-status-error` : `item-${it.no}-findings-error`} msg={statusErr ?? findErr} />}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p data-testid="not-ok-count" className={`ir-note ${notOk > 0 ? "bad" : ""}`}>
+                        {notOk > 0 ? `${notOk} item${notOk === 1 ? "" : "s"} marked Not OK - each needs an explanation.` : "No item is marked Not OK."}
+                      </p>
 
-        {/* Submit */}
-        <div className="pb-[8px]">
+                      {/* Action required */}
+                      <section className="ir-sec" aria-label="Action Required">
+                        <SecHead en="Action Required" ar="الإجراء المطلوب" />
+                        <div className="ir-box">
+                          <div className="ir-grid">
+                            <Field field="actionRequired" en="Action Required" ar="الإجراء المطلوب" full>
+                              <textarea id="actionRequired" name="actionRequired" rows={3} className="ir-in" placeholder="Enter any action required" value={form.actionRequired} maxLength={LIMITS.action} onChange={(e) => set("actionRequired", e.target.value)} />
+                            </Field>
+                            <div data-field="actionStatus" className="ir-f">
+                              <div id="actionStatus-label" className="ir-l">
+                                <Bi en="Status" ar="الحالة" />
+                              </div>
+                              <div role="radiogroup" aria-labelledby="actionStatus-label" className="ir-opts">
+                                {(["open", "in_progress", "completed"] as ActionStatus[]).map((v) => (
+                                  <Pick key={v} name="actionStatus" value={v} checked={form.actionStatus === v} onChange={() => set("actionStatus", v)} testId={`action-${v}`}>
+                                    <Bi en={ACTION_LABEL[v].en} ar={ACTION_LABEL[v].ar} />
+                                  </Pick>
+                                ))}
+                              </div>
+                            </div>
+                            <Field field="closedDate" en="Closed Date" ar="الإغلاق">
+                              <input id="closedDate" name="closedDate" type="date" className="ir-in" value={form.closedDate} onChange={(e) => set("closedDate", e.target.value)} />
+                            </Field>
+                          </div>
+                        </div>
+                      </section>
+
+                      {/* Notes */}
+                      <section className="ir-sec" aria-label="Additional Notes">
+                        <SecHead en="Additional Notes" ar="ملاحظات إضافية" sep="/" />
+                        <div className="ir-box" style={{ padding: "10px 12px" }}>
+                          <textarea id="notes" name="notes" aria-label="Additional notes" rows={4} className="ir-in" placeholder="Enter any additional notes..." value={form.notes} maxLength={LIMITS.notes} onChange={(e) => set("notes", e.target.value)} />
+                        </div>
+                      </section>
+
+                      {/* Signatures: the same two boxes as the report */}
+                      <section className="ir-sec">
+                        <div className="ir-sign">
+                          <div className="ir-sig-box ir-sig-fill" data-field="signature" style={{ scrollMarginTop: 80 }}>
+                            <div className="ir-l" style={{ marginBottom: 6 }}>
+                              <Bi en="Customer Signature" ar="توقيع العميل" />
+                              <span className="ir-req" aria-hidden="true">*</span>
+                            </div>
+                            <SignaturePad
+                              testId="customer-signature"
+                              value={cust}
+                              onChange={onCust}
+                              label="Customer signature drawing area"
+                              placeholder={<>Sign Here / <span className="ar" lang="ar">وقع هنا</span></>}
+                              clearLabel="Clear / مسح"
+                              invalid={Boolean(errMap.signature)}
+                            />
+                            <Err id="signature-error" msg={errMap.signature} />
+                          </div>
+                          <div className="ir-sig-box">
+                            <Field field="technicianSignName" en="Technician Name" ar="اسم الفني">
+                              <input id="technicianSignName" name="technicianSignName" className="ir-in" value={form.technicianSignName} maxLength={LIMITS.short} onChange={(e) => set("technicianSignName", e.target.value)} autoComplete="off" />
+                            </Field>
+                            <div className="ir-l" style={{ margin: "6px 0" }}>
+                              <Bi en="Signature" ar="التوقيع" /> <span style={{ fontWeight: 400, color: "#60708F" }}>(optional)</span>
+                            </div>
+                            <SignaturePad testId="technician-signature" value={tech} onChange={onTech} label="Technician signature drawing area" placeholder={<>Sign Here / <span className="ar" lang="ar">وقع هنا</span></>} clearLabel="Clear / مسح" />
+                            <Field field="technicianSignDate" en="Date" ar="التاريخ">
+                              <input id="technicianSignDate" name="technicianSignDate" type="date" className="ir-in" value={form.technicianSignDate} onChange={(e) => set("technicianSignDate", e.target.value)} />
+                            </Field>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>
+                    <div className="ir-foot">
+                      <div>
+                        {FORM_COMPANY.addressEn.map((l) => (
+                          <div key={l}>{l}</div>
+                        ))}
+                        <div>
+                          Tel: {FORM_COMPANY.tel} &nbsp; Fax: {FORM_COMPANY.fax}
+                        </div>
+                      </div>
+                      <div className="mid">
+                        <div>{FORM_COMPANY.capitalEn}</div>
+                        <div>{FORM_COMPANY.crEn}</div>
+                        <div className="ar" lang="ar">
+                          {FORM_COMPANY.crAr}
+                        </div>
+                      </div>
+                      <div className="end ar" lang="ar">
+                        {FORM_COMPANY.addressAr.map((l) => (
+                          <div key={l}>{l}</div>
+                        ))}
+                        <div>
+                          تليفون: {FORM_COMPANY.tel} &nbsp; فاكس: {FORM_COMPANY.fax}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        {/* Submit: the last thing on the page */}
+        <div className="ir-submit-wrap">
           {submitMsg && (
-            <p role="alert" data-testid="submit-message" className="mb-[12px] rounded-[12px] border border-[#F2B8B2] bg-[#FDECEA] px-[14px] py-[12px] text-[15px] font-semibold text-[#B42318]">
+            <p role="alert" data-testid="submit-message" className="ir-submit-msg">
               {submitMsg}
             </p>
           )}
-          <button
-            type="submit"
-            data-testid="submit-form"
-            disabled={submitting}
-            className="flex min-h-[64px] w-full items-center justify-center gap-[10px] rounded-[16px] text-[19px] font-extrabold tracking-[0.04em] text-white shadow-md transition active:scale-[0.99] disabled:opacity-70"
-            style={{ background: NAVY, borderBottom: `4px solid ${GOLD}` }}
-          >
+          <button type="submit" data-testid="submit-form" disabled={submitting} className="ir-submit">
             {submitting ? "SUBMITTING..." : "SUBMIT FORM"}
-            {!submitting && <span className="ar text-[18px] font-bold" lang="ar">إرسال النموذج</span>}
+            {!submitting && (
+              <span className="ar" lang="ar">
+                إرسال النموذج
+              </span>
+            )}
           </button>
         </div>
       </form>
-
-      <footer className="mx-[12px] mt-[10px] grid gap-[10px] rounded-[16px] px-[18px] py-[14px] text-[12.5px] leading-relaxed text-white sm:mx-[20px] sm:grid-cols-3 sm:items-center" style={{ background: NAVY, borderTop: `3px solid ${GOLD}` }}>
-        <div>
-          {FORM_COMPANY.addressEn.map((l) => (<div key={l}>{l}</div>))}
-          <div>Tel: {FORM_COMPANY.tel} &nbsp; Fax: {FORM_COMPANY.fax}</div>
-        </div>
-        <div className="sm:text-center">
-          <div>{FORM_COMPANY.capitalEn}</div>
-          <div>{FORM_COMPANY.crEn}</div>
-        </div>
-        <div className="ar sm:text-end" lang="ar">
-          {FORM_COMPANY.addressAr.map((l) => (<div key={l}>{l}</div>))}
-        </div>
-      </footer>
-      </div>
     </div>
   );
 }

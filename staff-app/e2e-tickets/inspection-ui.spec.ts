@@ -177,9 +177,10 @@ test("validation: every missing item is explained, Not OK needs findings, nothin
   await fillRequired(page, { notOk: [2], na: [3] });
   // Item 2 is Not OK without findings: highlighted, and it is the only thing left besides the signature.
   await expect(page.getByTestId("item-2")).toHaveAttribute("data-status", "not_ok");
-  const bg = await page.getByTestId("item-2").evaluate((e) => getComputedStyle(e).backgroundColor);
+  // The row is highlighted exactly like the submitted report's (its cells carry the tint).
+  const bg = await page.getByTestId("item-2").locator("td").first().evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(bg).toBe("rgb(253, 236, 234)");
-  await expect(page.getByTestId("item-1")).not.toHaveCSS("background-color", "rgb(253, 236, 234)");
+  await expect(page.getByTestId("item-1").locator("td").first()).not.toHaveCSS("background-color", "rgb(253, 236, 234)");
   await expect(page.getByTestId("not-ok-count")).toContainText("1 item marked Not OK");
   await expect(page.locator("#item-2-findings-error")).toBeVisible();
   await page.getByTestId("submit-form").click();
@@ -247,6 +248,16 @@ test("tablet portrait and landscape: readable, no sideways scroll, big touch tar
   });
   expect(after).toBeGreaterThan(200);
   await page.getByTestId("customer-signature-canvas").scrollIntoViewIfNeeded();
+  // Side by side, the two signature boxes are equal in height and the customer's pad fills its box
+  // (its Clear button sits at the bottom edge, no empty block under it).
+  const boxes = await page.locator(".ir-sig-box").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  expect(boxes.length).toBe(2);
+  expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThanOrEqual(1);
+  const gap = await page.getByTestId("customer-signature-clear").evaluate((b) => {
+    const box = b.closest(".ir-sig-box")!.getBoundingClientRect();
+    return box.bottom - b.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeLessThan(24);
   await page.screenshot({ path: `${SHOTS}/06-signed-landscape.png` });
   await page.setViewportSize(PORTRAIT);
   await page.waitForTimeout(400);

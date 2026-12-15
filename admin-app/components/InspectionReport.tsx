@@ -40,7 +40,7 @@ export interface InspectionReportData {
 const NAVY = "#1B305C";
 const GOLD = "#B8923A";
 
-const CSS = `
+const PAPER_CSS = `
 .ir-layer{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#E9EDF5;-webkit-overflow-scrolling:touch}
 .ir-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #D9DEE8;box-shadow:0 1px 4px rgba(20,40,75,.08)}
 .ir-bar button{min-height:48px;border-radius:12px;padding:0 20px;font:600 15px/1 system-ui,sans-serif;cursor:pointer}
@@ -114,6 +114,55 @@ const CSS = `
  .ir-title h1,.ir-title h2{font-size:17px}.ir-docline span{padding:0 10px}
  .ir-table{font-size:12px}.ir-table .st{width:42px}
 }
+`;
+
+const EDIT_CSS = `
+/* Interactive form: the same paper, with controls where the report shows values. */
+.ir-edit-page{min-height:100dvh;background:#E9EDF5;padding-bottom:40px}
+.ir-edit-page .ir-bar{gap:10px}
+.ir-save{min-width:0;text-align:end;font:500 13px/1.3 system-ui,sans-serif;color:#47587B}
+.ir-save[data-state=offline],.ir-save[data-state=error]{color:#B54708}
+.ir-paper.ir-edit{max-width:1000px}
+.ir-edit .ir-sheet{table-layout:fixed}
+.ir-edit .ir-sheet>tbody>tr>td,.ir-edit .ir-sheet>thead>tr>td,.ir-edit .ir-sheet>tfoot>tr>td{min-width:0}
+.ir-edit .ir-l{align-items:baseline}
+.ir-req{color:#C0392B;margin-inline-start:3px}
+.ir-err{margin-top:4px;font-size:13px;font-weight:600;color:#C0392B}
+.ir-in{display:block;width:100%;min-height:46px;border:1px solid #C9D1E3;border-radius:10px;padding:0 12px;background:#fff;color:#14233F;font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.ir-in::placeholder{color:#8A96AF;font-weight:400}
+.ir-in:focus{border-color:${NAVY};box-shadow:0 0 0 3px rgba(27,48,92,.18)}
+.ir-in[aria-invalid=true]{border-color:#C0392B}
+textarea.ir-in{padding:10px 12px;resize:vertical;min-height:96px;font-weight:500}
+.ir-pick{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #C9D1E3;border-radius:10px;background:#fff;font-size:13.5px;cursor:pointer;transition:border-color .15s,background .15s}
+.ir-pick.on{border-color:${NAVY};background:#EEF2FB;font-weight:600}
+.ir-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ir-pick:focus-within{box-shadow:0 0 0 3px rgba(27,48,92,.22)}
+.ir-opts.stack{flex-direction:column;align-items:stretch;gap:6px}
+.ir-tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+.ir-edit .ir-table{margin-top:0;min-width:620px}
+.ir-edit .ir-table .st{width:62px;padding:0;position:relative}
+.ir-stcell{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;cursor:pointer}
+.ir-stcell input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ir-stcell:focus-within{outline:2px solid ${NAVY};outline-offset:-3px;border-radius:6px}
+.ir-edit .ir-table .fnd{min-width:200px;padding:5px 6px}
+.ir-edit .ir-table .fnd .ir-in{min-height:42px;font-size:13.5px;font-weight:400}
+.ir-edit .ir-table td.fnd .ir-err{margin-top:3px}
+.ir-note{margin:10px 0 0;font-size:13.5px;font-weight:600;color:#47587B}
+.ir-note.bad{color:#B42318}
+.ir-edit .ir-sig-box .ir-f{padding:6px 0;border-bottom:0}
+/* Side by side, the customer's pad takes the height the technician's box needs, so both boxes are filled. */
+.ir-edit .ir-sig-fill{display:flex;flex-direction:column}
+.ir-edit .ir-sig-fill>[data-testid=customer-signature]{flex:1 1 auto}
+.ir-edit .ir-sig-fill>[data-testid=customer-signature]>div:first-child{flex:1 1 auto;height:auto!important;min-height:200px}
+.ir-submit-wrap{max-width:1000px;margin:18px auto 0;padding:0 12px}
+.ir-submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;border:0;border-bottom:4px solid ${GOLD};border-radius:14px;background:${NAVY};color:#fff;font:800 19px/1 system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;box-shadow:0 4px 14px rgba(27,48,92,.25)}
+.ir-submit:active{transform:scale(.99)}
+.ir-submit:disabled{opacity:.7}
+.ir-submit .ar{font-size:18px;letter-spacing:0}
+.ir-submit-msg{margin:0 0 12px;border:1px solid #F2B8B2;border-radius:12px;background:#FDECEA;padding:12px 14px;font-size:15px;font-weight:600;color:#B42318}
+`;
+
+const PRINT_CSS = `
 @media print{
  @page{size:A4 portrait;margin:8mm 8mm}
  html,body{background:#fff!important;height:auto!important;overflow:visible!important}
@@ -131,6 +180,8 @@ const CSS = `
  .ir-table td{padding:4px 6px}.ir-sig-img{height:90px}
 }
 `;
+
+const CSS = PAPER_CSS + EDIT_CSS + PRINT_CSS;
 
 function Bi({ en, ar }: { en: string; ar: string }) {
   return (
@@ -583,4 +634,4 @@ export function InspectionViewer({
   );
 }
 
-export { CSS as INSPECTION_REPORT_CSS };
+export { CSS as INSPECTION_REPORT_CSS, PAPER_CSS as INSPECTION_PAPER_CSS, EDIT_CSS as INSPECTION_EDIT_CSS, Bi, Check, StatusMark, ACTION_LABEL };
