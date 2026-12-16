@@ -23,7 +23,7 @@ import Sidebar from "@/components/Sidebar";
 import DateRangePicker from "@/components/DateRangePicker";
 import { Spinner } from "@/components/super/SuperUI";
 import ReportDetail from "@/components/ReportDetail";
-import { InspectionOverlay, InspectionReportsPanel } from "@/components/InspectionReports";
+import { InspectionOverlay } from "@/components/InspectionReports";
 import TaskStatusBadge, { taskStatusOf } from "@/components/TaskStatusBadge";
 import { fmtClock, fmtDate, type Report } from "@/lib/data";
 import { fetchReports, reportsKey } from "@/lib/api";
@@ -786,15 +786,6 @@ export default function ReportsWorkspace({
               ) : selectedTaskId && selected ? (
                 /* Level 3 — the existing full report detail, inside the panel */
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <div className="shrink-0 empty:hidden">
-                    <InspectionReportsPanel
-                      staffId={selected.staffId}
-                      ticketId={selected.ticketId ?? -1}
-                      departmentId={superadmin ? departmentId : null}
-                      showDepartment={superadmin}
-                      onOpen={openInspection}
-                    />
-                  </div>
                   <ReportDetail
                     report={selected}
                     departmentName={superadmin ? selected.departmentName : undefined}
@@ -810,6 +801,8 @@ export default function ReportsWorkspace({
                     // Superadmin Reports page shows no device notifications.
                     canStopTask={superadmin}
                     showDeviceStatus={!superadmin}
+                    departmentId={superadmin ? departmentId : null}
+                    onOpenInspection={openInspection}
                   />
                 </div>
               ) : selectedTaskId && !selected ? (
@@ -857,13 +850,6 @@ export default function ReportsWorkspace({
                       </div>
                     </div>
                   </div>
-
-                  <InspectionReportsPanel
-                    staffId={effectiveGroup.staffId}
-                    departmentId={superadmin ? departmentId : null}
-                    showDepartment={superadmin}
-                    onOpen={openInspection}
-                  />
 
                   {effectiveGroup.tasks.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center">

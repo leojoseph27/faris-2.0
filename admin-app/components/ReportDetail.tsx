@@ -45,6 +45,8 @@ export default function ReportDetail({
   departmentName,
   canStopTask = false,
   showDeviceStatus = true,
+  departmentId,
+  onOpenInspection,
 }: {
   report: Report;
   onBack: () => void;
@@ -61,6 +63,10 @@ export default function ReportDetail({
   canStopTask?: boolean;
   /** Shows the live offline badge. Off on the Superadmin Reports page. */
   showDeviceStatus?: boolean;
+  /** Superadmin department filter; the server scopes a Department Admin by itself. */
+  departmentId?: number | null;
+  /** Opens a submitted Maintenance Inspection report (Attachments → Inspection Reports). */
+  onOpenInspection?: (inspectionId: number) => void;
 }) {
   const { t } = useAdminI18n();
   const taskId = Number(report.id.replace("task-", ""));
@@ -247,7 +253,15 @@ export default function ReportDetail({
             }
           />
           {/* Connectivity card hidden per request — see note above. */}
-          <AttachmentsCard media={report.media} audio={report.audio} />
+          <AttachmentsCard
+            media={report.media}
+            audio={report.audio}
+            inspection={
+              onOpenInspection
+                ? { staffId: report.staffId, taskId, ticketId: report.ticketId, departmentId, onOpen: onOpenInspection }
+                : undefined
+            }
+          />
         </div>
         <div className="flex min-h-0 flex-col gap-[16px] overflow-y-auto pe-1">
           {/* Recording details + per-recording AI summaries. */}

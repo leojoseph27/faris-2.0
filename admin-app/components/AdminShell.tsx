@@ -36,7 +36,6 @@ const SUPER_EQUIVALENT: Record<string, string> = {
   "/admin/reports": "/admin/super/reports",
   "/admin/settings": "/admin/super/staff",
   "/admin/tasks": "/admin/super/tasks",
-  "/admin/inspections": "/admin/super/inspections",
 };
 
 interface ShellValue {

@@ -517,7 +517,7 @@ export async function inspectionStates(staff: { userId: number }): Promise<Array
 /** Submitted reports in the caller's scope, newest first, optionally of one member. */
 export async function listSubmitted(
   scope: DepartmentScope,
-  filter: { staffId?: number | null } = {},
+  filter: { staffId?: number | null; ticketId?: number | null; taskId?: number | null } = {},
 ): Promise<InspectionSummaryDto[]> {
   const params: unknown[] = [];
   const where = [`m.status = 'submitted'`];
@@ -528,6 +528,20 @@ export async function listSubmitted(
   if (filter.staffId) {
     params.push(filter.staffId);
     where.push(`m.staff_id = $${params.length}`);
+  }
+  // One task's reports: the ticket the task executes, or the work session
+  // itself (maintenance_inspections.task_id). Never anything else.
+  if (filter.ticketId || filter.taskId) {
+    const either: string[] = [];
+    if (filter.ticketId) {
+      params.push(filter.ticketId);
+      either.push(`m.ticket_id = $${params.length}`);
+    }
+    if (filter.taskId) {
+      params.push(filter.taskId);
+      either.push(`m.task_id = $${params.length}`);
+    }
+    where.push(`(${either.join(" OR ")})`);
   }
   const res = await pool.query(
     `SELECT m.id, m.ticket_id, m.task_id, m.staff_id, m.department_id, m.contract_no, m.client, m.location,

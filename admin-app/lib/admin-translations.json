@@ -409,10 +409,6 @@
     "signedInAs": {
       "en": "Signed in as",
       "ar": "تم تسجيل الدخول باسم"
-    },
-    "inspections": {
-      "en": "Maintenance Inspection Reports",
-      "ar": "تقارير فحص الصيانة"
     }
   },
   "authentication": {
@@ -2976,81 +2972,33 @@
     }
   },
   "inspections": {
-    "title": {
-      "en": "Maintenance Inspection Reports",
-      "ar": "تقارير فحص الصيانة"
+    "tab": {
+      "en": "Inspection Reports",
+      "ar": "تقارير الفحص"
     },
-    "searchPlaceholder": {
-      "en": "Search contract no., client, location or report no.",
-      "ar": "ابحث برقم العقد أو العميل أو الموقع أو رقم التقرير"
+    "none": {
+      "en": "No inspection reports available.",
+      "ar": "لا توجد تقارير فحص متاحة."
     },
-    "department": {
-      "en": "Department",
-      "ar": "القسم"
+    "reportNo": {
+      "en": "Inspection Report #{id}",
+      "ar": "تقرير الفحص رقم {id}"
     },
-    "allDepartments": {
-      "en": "All departments",
-      "ar": "كل الأقسام"
+    "contract": {
+      "en": "Contract No.",
+      "ar": "رقم العقد"
+    },
+    "client": {
+      "en": "Client",
+      "ar": "العميل"
     },
     "technician": {
       "en": "Technician",
       "ar": "الفني"
     },
-    "allTechnicians": {
-      "en": "All technicians",
-      "ar": "كل الفنيين"
-    },
-    "from": {
-      "en": "From",
-      "ar": "من"
-    },
-    "to": {
-      "en": "To",
-      "ar": "إلى"
-    },
-    "clear": {
-      "en": "Clear filters",
-      "ar": "مسح عوامل التصفية"
-    },
-    "colReportNo": {
-      "en": "Report No.",
-      "ar": "رقم التقرير"
-    },
-    "colContract": {
-      "en": "Contract No.",
-      "ar": "رقم العقد"
-    },
-    "colClient": {
-      "en": "Client",
-      "ar": "العميل"
-    },
-    "colLocation": {
-      "en": "Location",
-      "ar": "الموقع"
-    },
-    "colTechnician": {
-      "en": "Technician",
-      "ar": "الفني"
-    },
-    "colDepartment": {
-      "en": "Department",
-      "ar": "القسم"
-    },
-    "colTask": {
-      "en": "Task / Ticket",
-      "ar": "المهمة / التذكرة"
-    },
-    "colSubmitted": {
+    "submittedAt": {
       "en": "Submitted",
       "ar": "تاريخ التقديم"
-    },
-    "colStatus": {
-      "en": "Status",
-      "ar": "الحالة"
-    },
-    "colResult": {
-      "en": "Inspection",
-      "ar": "الفحص"
     },
     "statusSubmitted": {
       "en": "Submitted",
@@ -3065,32 +3013,16 @@
       "ar": "يحتاج إلى متابعة ({count})"
     },
     "view": {
-      "en": "View",
-      "ar": "عرض"
-    },
-    "count": {
-      "en": "{count} reports",
-      "ar": "{count} تقرير"
-    },
-    "countOne": {
-      "en": "1 report",
-      "ar": "تقرير واحد"
-    },
-    "empty": {
-      "en": "No submitted inspection reports yet.",
-      "ar": "لا توجد تقارير فحص مقدَّمة بعد."
-    },
-    "emptyFiltered": {
-      "en": "No reports match these filters.",
-      "ar": "لا توجد تقارير مطابقة لهذه العوامل."
+      "en": "View report",
+      "ar": "عرض التقرير"
     },
     "loadError": {
       "en": "Inspection reports could not be loaded.",
       "ar": "تعذّر تحميل تقارير الفحص."
     },
-    "scopeNote": {
-      "en": "Submitted reports only. Drafts are never listed.",
-      "ar": "التقارير المقدَّمة فقط. لا تُعرض المسودات."
+    "retry": {
+      "en": "Retry",
+      "ar": "إعادة المحاولة"
     }
   }
 }

@@ -142,23 +142,24 @@ for (const [label, kind, base] of [
   ["Admin", "adminA", "/admin/reports"],
   ["Super Admin", "superadmin", "/admin/super/reports"],
 ] as const) {
-  test(`${label}: the staff member's page lists the submitted report (not the draft); it opens, survives a reload, closes with Back, prints on A4`, async () => {
+  test(`${label}: Attachments → Inspection Reports lists the task's submitted report (not a draft); it opens, survives a reload, closes with Back, prints on A4`, async () => {
     test.setTimeout(300_000);
     const page = await signedIn(kind);
-    await page.goto(`${base}?staff=${staffId}`);
-    const panel = page.getByTestId("inspection-panel");
-    await expect(panel).toHaveAttribute("data-state", "ready", { timeout: 120_000 });
+    await page.goto(`${base}?staff=${staffId}&task=task-${submitted.taskId}`);
+    const tab = page.getByTestId("attachments-tab-inspections");
+    await expect(tab).toHaveText("Inspection Reports (1)", { timeout: 120_000 });
+    await tab.click();
+    const panel = page.getByTestId("inspection-tab-list");
     // The draft is never a report: exactly one row, and it is the submitted one.
     await expect(panel.locator('[data-testid^="inspection-row-"]')).toHaveCount(1);
     const row = panel.getByTestId(`inspection-row-${submitted.inspectionId}`);
-    for (const text of ["ADM-2026-0777", "Admin View Client", "Hawally, Tunis St, Building 8", "Tickets Staff A1", "Needs attention", "Completed"]) {
+    for (const text of ["ADM-2026-0777", "Admin View Client", "Tickets Staff A1", "Needs attention (2)", "Submitted", `Inspection Report #${submitted.inspectionId}`]) {
       await expect(row).toContainText(text);
     }
-    await expect(panel.getByTestId(`inspection-notok-${submitted.inspectionId}`)).toHaveText("2");
     await expect(panel).not.toContainText("DRAFT-ONLY-1");
     await page.screenshot({ path: `${SHOTS}/admin-${kind}-list.png` });
 
-    await panel.getByTestId(`inspection-view-${submitted.inspectionId}`).click();
+    await row.getByTestId(`inspection-view-${submitted.inspectionId}`).click();
     await expect(page).toHaveURL(new RegExp(`inspection=${submitted.inspectionId}`));
     await checkReport(page);
     await page.screenshot({ path: `${SHOTS}/admin-${kind}-report.png` });
@@ -177,27 +178,27 @@ for (const [label, kind, base] of [
       expect(text, needle).toContain(needle);
     }
     expect(text).not.toContain("Print Report");
-    expect(text).not.toContain("Maintenance inspection reports");
     execFileSync("pdftoppm", ["-r", "60", "-png", "-f", "1", "-l", "1", file, `${SHOTS}/admin-${kind}-a4`]);
 
     // Back closes the report and returns to the staff member's page.
     await page.getByTestId("report-back").click();
     await expect(page.getByTestId("inspection-report")).toHaveCount(0);
     await expect(page).not.toHaveURL(/inspection=/);
-    await expect(page.getByTestId("inspection-panel")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`task=task-${submitted.taskId}`));
+    await expect(page.getByTestId("attachments-tab-inspections")).toBeVisible();
   });
 }
 
-test("the single-task view offers the report of that task only", async () => {
+test("a task without a submitted report shows 'Inspection Reports (0)' and the empty state; a draft is not counted", async () => {
   test.setTimeout(240_000);
   const page = await signedIn("adminA");
-  await page.goto(`/admin/reports?staff=${staffId}&task=task-${submitted.taskId}`);
-  const panel = page.getByTestId("inspection-panel");
-  await expect(panel).toHaveAttribute("data-state", "ready", { timeout: 120_000 });
-  await expect(panel.locator('[data-testid^="inspection-row-"]')).toHaveCount(1);
   await page.goto(`/admin/reports?staff=${staffId}&task=task-${draftOnly.taskId}`);
   await expect(page.getByTestId("reports-detail-panel")).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByTestId("inspection-panel")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByTestId("attachments-tab-inspections")).toHaveText("Inspection Reports (0)", { timeout: 60_000 });
+  await page.getByTestId("attachments-tab-inspections").click();
+  await expect(page.getByTestId("inspection-tab-empty")).toHaveText("No inspection reports available.");
+  await expect(page.locator('[data-testid^="inspection-row-"]')).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("DRAFT-ONLY-1");
 });
 
 test("another department's Admin sees no report and cannot open it by its address", async () => {
@@ -210,7 +211,9 @@ test("another department's Admin sees no report and cannot open it by its addres
   expect(list.status()).toBe(200);
   expect((await list.json()).inspections).toEqual([]);
   expect((await page.request.get(`/backend/api/admin/inspections/${submitted.inspectionId}`)).status()).toBe(403);
-  await expect(page.getByTestId("inspection-panel")).toHaveCount(0);
+  const scoped = await page.request.get(`/backend/api/admin/inspections?staffId=${staffId}&ticketId=${submitted.ticketId}&taskId=${submitted.taskId}`);
+  expect(scoped.status()).toBe(200);
+  expect((await scoped.json()).inspections).toEqual([]);
   await expect(page.locator("body")).not.toContainText("ADM-2026-0777");
   await page.goto(`/admin/reports?inspection=${submitted.inspectionId}`);
   await expect(page.getByTestId("inspection-error")).toHaveText("You do not have access to this report.", { timeout: 120_000 });

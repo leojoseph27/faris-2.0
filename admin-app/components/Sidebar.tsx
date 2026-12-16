@@ -4,7 +4,6 @@
 import { useRouter, usePathname } from "next/navigation";
 import {
   Building2,
-  ClipboardCheck,
   CalendarCheck,
   FileText,
   LayoutDashboard,
@@ -36,7 +35,6 @@ const ADMIN_NAV = [
   { href: "/admin/dashboard", label: "Dashboard", key: "navigation.dashboard", icon: LayoutDashboard },
   { href: "/admin/tasks", label: "Daily Tasks", key: "navigation.dailyTasks", icon: CalendarCheck },
   { href: "/admin/settings", label: "Registration", key: "navigation.registration", icon: Settings },
-  { href: "/admin/inspections", label: "Maintenance Inspection Reports", key: "navigation.inspections", icon: ClipboardCheck },
 ] as const;
 
 /** Superadmin console — one entry per section of the Superadmin dashboard. */
@@ -47,7 +45,6 @@ const SUPER_NAV = [
   { href: "/admin/super/admins", label: "Admins", key: "navigation.admins", icon: UserCog },
   { href: "/admin/super/staff", label: "Staff", key: "navigation.staff", icon: Users },
   { href: "/admin/super/reports", label: "Reports", key: "navigation.reports", icon: FileText },
-  { href: "/admin/super/inspections", label: "Maintenance Inspection Reports", key: "navigation.inspections", icon: ClipboardCheck },
   { href: "/admin/super/audit-log", label: "Audit Log", key: "navigation.auditLog", icon: ScrollText },
 ] as const;
 

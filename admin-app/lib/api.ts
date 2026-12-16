@@ -587,15 +587,17 @@ export interface InspectionSummary {
   submittedAt: string;
 }
 
-export const inspectionsKey = (departmentId?: number | null) =>
-  `GET /api/admin/inspections${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`;
+/**
+ * The submitted reports of ONE task (the Attachments "Inspection Reports"
+ * tab). The server narrows them to the task's ticket / work session and to
+ * the viewer's department - nothing here filters on the client. Never cached
+ * across visits, so the tab count is always what is saved right now.
+ */
+export const taskInspectionsKey = (q: { staffId: number; ticketId?: number | null; taskId: number; departmentId?: number | null }) =>
+  `GET /api/admin/inspections?staffId=${q.staffId}${q.ticketId ? `&ticketId=${q.ticketId}` : ""}&taskId=${q.taskId}${q.departmentId == null ? "" : `&departmentId=${q.departmentId}`}`;
 
-export const fetchInspections = (departmentId?: number | null): Promise<InspectionSummary[]> =>
-  cached(inspectionsKey(departmentId), () =>
-    apiFetch<{ inspections: InspectionSummary[] }>(
-      `/api/admin/inspections${departmentId == null ? "" : `?departmentId=${encodeURIComponent(departmentId)}`}`,
-    ).then((d) => d.inspections ?? []),
-  );
+export const fetchTaskInspections = (q: { staffId: number; ticketId?: number | null; taskId: number; departmentId?: number | null }): Promise<InspectionSummary[]> =>
+  apiFetch<{ inspections: InspectionSummary[] }>(taskInspectionsKey(q).replace(/^GET /, "")).then((d) => d.inspections ?? []);
 
 /** One full submitted report, signatures included. */
 export async function fetchInspection(id: number): Promise<InspectionReportData> {
