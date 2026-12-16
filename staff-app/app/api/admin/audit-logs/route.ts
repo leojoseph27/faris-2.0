@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSuperadmin } from "@/lib/adminGuard";
-import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/auditLog";
+import { AUDIT_ACTION_LABELS, auditDepartmentNames, listAuditLogs } from "@/lib/auditLog";
 
 /**
  * GET /api/admin/audit-logs — Superadmin only.
@@ -19,7 +19,8 @@ export async function GET(request: Request) {
       Number.isFinite(limit) ? limit : 200,
       Number.isFinite(offset) ? offset : 0,
     );
-    return NextResponse.json({ ok: true, logs, actionLabels: AUDIT_ACTION_LABELS });
+    const departmentNames = await auditDepartmentNames(logs);
+    return NextResponse.json({ ok: true, logs, actionLabels: AUDIT_ACTION_LABELS, departmentNames });
   } catch (e) {
     console.error("[/api/admin/audit-logs] failed:", e);
     return NextResponse.json({ error: "Could not load the audit log." }, { status: 500 });

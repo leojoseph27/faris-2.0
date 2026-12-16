@@ -6,13 +6,32 @@ import { kuwaitToday } from "@/lib/kuwaitTime";
 import { canAccessDepartment, type AdminPayload, type DepartmentScope } from "@/lib/adminGuard";
 import {
   LIMITS,
-  countNotOk,
   emptyForm,
   normalizeForm,
-  validateForSubmit,
-  type FieldError,
   type InspectionForm,
 } from "@/lib/inspectionForm";
+import {
+  countBad,
+  defaultTemplate,
+  legacyFormToAnswers,
+  answersToLegacyForm,
+  listFields,
+  looksLegacy,
+  normalizeAnswers,
+  normalizeTemplate,
+  prefillAnswers,
+  validateAnswers,
+  type Answers,
+  type FieldError,
+  type TemplateDefinition,
+} from "@/lib/inspectionTemplate";
+import {
+  activeVersion,
+  firstVersion,
+  resolveStaffTemplate,
+  staffDepartmentId,
+  versionOfDepartment,
+} from "@/lib/inspectionTemplates";
 
 /**
  * The Maintenance Inspection Form - server side.
@@ -167,6 +186,14 @@ export interface InspectionDto {
   notOkCount: number;
   hasCustomerSignature: boolean;
   hasTechnicianSignature: boolean;
+  /**
+   * The template the report was answered with: the exact definition of the
+   * version it started with, and the answers keyed by it. Both null for a
+   * report made before templates existed (its `form` is the original shape).
+   */
+  template: TemplateDefinition | null;
+  templateVersion: { id: number | null; version: number | null } | null;
+  answers: Answers | null;
   /** Present on a single-report read only (lists never carry signatures). */
   customerSignature?: string | null;
   technicianSignature?: string | null;
@@ -278,9 +305,8 @@ function taskInfo(t: OwnTicket): InspectionTaskInfo {
   };
 }
 
-/** What the form starts with, taken from the task and the member. */
-function prefillFor(t: OwnTicket, staffName: string, today: string): InspectionForm {
-  const form = emptyForm();
+/** The task's facts a new form starts with. */
+function prefillContext(t: OwnTicket, staffName: string, today: string) {
   const place = [
     t.area,
     t.street,
@@ -291,11 +317,24 @@ function prefillFor(t: OwnTicket, staffName: string, today: string): InspectionF
     .map((p) => (p ?? "").trim())
     .filter(Boolean)
     .join(", ");
-  form.location = place.slice(0, LIMITS.location);
-  form.client = (t.callerName ?? "").trim().slice(0, LIMITS.short);
-  form.requestReceivedAt = t.createdAtWall;
-  form.technician = staffName.slice(0, LIMITS.short);
-  form.technicianSignName = staffName.slice(0, LIMITS.short);
+  return {
+    location: place.slice(0, LIMITS.location),
+    client: (t.callerName ?? "").trim().slice(0, LIMITS.short),
+    requestReceivedAt: t.createdAtWall,
+    staffName: staffName.slice(0, LIMITS.short),
+    today,
+  };
+}
+
+/** What the original-shape form starts with (kept for older clients). */
+function prefillFor(t: OwnTicket, staffName: string, today: string): InspectionForm {
+  const form = emptyForm();
+  const c = prefillContext(t, staffName, today);
+  form.location = c.location;
+  form.client = c.client;
+  form.requestReceivedAt = c.requestReceivedAt;
+  form.technician = c.staffName;
+  form.technicianSignName = c.staffName;
   form.technicianSignDate = today;
   return form;
 }
@@ -309,7 +348,7 @@ const SELECT_ROW = `
   SELECT m.id, m.ticket_id, m.task_id, m.staff_id, m.department_id, m.status, m.form, m.not_ok_count,
          (m.customer_signature IS NOT NULL) AS has_customer_signature,
          (m.technician_signature IS NOT NULL) AS has_technician_signature,
-         m.submitted_at, m.updated_at,
+         m.submitted_at, m.updated_at, m.template_version_id, m.template_snapshot, tv.version AS template_version,
          u.name AS staff_name, d.name AS department_name,
          t.seq, t.scheduled_date::text AS scheduled_date, t.description AS issue,
          (SELECT k.end_time FROM tasks k WHERE k.ticket_id = t.id ORDER BY k.id DESC LIMIT 1) AS completed_at`;
@@ -317,13 +356,24 @@ const FROM_ROW = `
   FROM maintenance_inspections m
   JOIN task_tickets t ON t.id = m.ticket_id
   JOIN users u ON u.id = m.staff_id
-  LEFT JOIN departments d ON d.id = m.department_id`;
+  LEFT JOIN departments d ON d.id = m.department_id
+  LEFT JOIN inspection_template_versions tv ON tv.id = m.template_version_id`;
 
 function rowToDto(r: Record<string, unknown>, withSignatures = false): InspectionDto {
+  const snapshot = r.template_snapshot ? normalizeTemplate(r.template_snapshot) : null;
+  const stored = (r.form && typeof r.form === "object" ? r.form : {}) as Record<string, unknown>;
   const dto: InspectionDto = {
     id: Number(r.id),
     status: r.status === "submitted" ? "submitted" : "draft",
-    form: normalizeForm(r.form),
+    form: snapshot ? answersToLegacyForm(normalizeAnswers(snapshot, stored.answers)) : normalizeForm(r.form),
+    template: snapshot,
+    templateVersion: snapshot
+      ? {
+          id: r.template_version_id == null ? null : Number(r.template_version_id),
+          version: r.template_version == null ? null : Number(r.template_version),
+        }
+      : null,
+    answers: snapshot ? normalizeAnswers(snapshot, stored.answers) : null,
     notOkCount: Number(r.not_ok_count),
     hasCustomerSignature: Boolean(r.has_customer_signature),
     hasTechnicianSignature: Boolean(r.has_technician_signature),
@@ -353,8 +403,16 @@ export interface OpenInspection {
   task: InspectionTaskInfo;
   /** The stored draft or the submitted report; null before anything was saved. */
   inspection: InspectionDto | null;
-  /** What a new form starts with (always sent; ignored once a draft exists). */
+  /** What an original-shape form starts with (older clients). */
   prefill: InspectionForm;
+  /**
+   * The template this member fills in: their DEPARTMENT's active version for a
+   * new report, the version a started report began with otherwise. Null only
+   * for a report submitted before templates existed.
+   */
+  template: { versionId: number | null; version: number | null; definition: TemplateDefinition } | null;
+  /** What a new form starts with (ignored once a draft exists). */
+  prefillAnswers: Answers;
 }
 
 /** Opens the form of one of the member's completed tasks. */
@@ -369,29 +427,107 @@ export async function openInspection(staff: { userId: number }, ticketId: number
     staffNameOf(pool, staff.userId),
     kuwaitToday(pool),
   ]);
+  const inspection = row.rows[0] ? rowToDto(row.rows[0], true) : null;
+  let template: OpenInspection["template"] = null;
+  if (inspection?.template) {
+    template = {
+      versionId: inspection.templateVersion?.id ?? null,
+      version: inspection.templateVersion?.version ?? null,
+      definition: inspection.template,
+    };
+  } else if (inspection && inspection.status === "draft") {
+    // A draft started before templates existed: it was answered with the
+    // original form, which is version 1 of the department's template.
+    const dept = (await staffDepartmentId(pool, staff.userId)) ?? ticket.departmentId;
+    const first = dept == null ? { versionId: null, version: null, definition: defaultTemplate() } : await firstVersion(pool, dept);
+    template = first;
+    inspection.template = first.definition;
+    inspection.templateVersion = { id: first.versionId, version: first.version };
+    inspection.answers = normalizeAnswers(first.definition, legacyFormToAnswers(inspection.form));
+  } else if (!inspection) {
+    const r = await resolveStaffTemplate(pool, staff.userId, ticket.departmentId);
+    template = { versionId: r.versionId, version: r.version, definition: r.definition };
+  }
   return {
     task: taskInfo(ticket),
-    inspection: row.rows[0] ? rowToDto(row.rows[0], true) : null,
+    inspection,
     prefill: prefillFor(ticket, name, today),
+    template,
+    prefillAnswers: template ? prefillAnswers(template.definition, prefillContext(ticket, name, today)) : {},
   };
 }
 
 export interface InspectionInput {
-  form: unknown;
+  /** The answers keyed by the template ({ "contractNo": "...", "checklist:3:status": "ok" }). */
+  answers?: unknown;
+  /** The version the form was opened with (honoured only if it is the member's department's). */
+  templateVersionId?: unknown;
+  /** The original answer shape, still accepted (older clients). */
+  form?: unknown;
   customerSignature?: unknown;
   technicianSignature?: unknown;
 }
 
+
+interface WriteTarget {
+  versionId: number | null;
+  definition: TemplateDefinition;
+  answers: Answers;
+}
+
+/**
+ * Decides which template a write belongs to and what the answers are against
+ * it. A report that already has a template keeps it; a new one gets the
+ * version the member opened (if it belongs to THEIR department - never a
+ * department from the request) or else their department's active version.
+ */
+async function resolveWriteTarget(
+  c: PoolClient,
+  staffId: number,
+  ticket: OwnTicket,
+  row: Record<string, unknown> | undefined,
+  input: InspectionInput,
+): Promise<WriteTarget> {
+  let versionId: number | null;
+  let definition: TemplateDefinition;
+  if (row?.template_snapshot) {
+    versionId = row.template_version_id == null ? null : Number(row.template_version_id);
+    definition = normalizeTemplate(row.template_snapshot);
+  } else {
+    const dept = (await staffDepartmentId(c, staffId)) ?? ticket.departmentId;
+    if (dept == null) {
+      versionId = null;
+      definition = defaultTemplate();
+    } else if (row) {
+      const first = await firstVersion(c, dept); // a draft from before templates
+      versionId = first.versionId;
+      definition = first.definition;
+    } else {
+      const asked = Number(input.templateVersionId);
+      const wanted = Number.isInteger(asked) && asked > 0 ? await versionOfDepartment(c, dept, asked) : null;
+      const chosen = wanted ?? (await activeVersion(c, dept));
+      versionId = chosen.versionId;
+      definition = chosen.definition;
+    }
+  }
+  const given =
+    input.answers && typeof input.answers === "object"
+      ? input.answers
+      : looksLegacy(input.form)
+        ? legacyFormToAnswers(normalizeForm(input.form))
+        : {};
+  return { versionId, definition, answers: normalizeAnswers(definition, given) };
+}
+
 /** Autosave: stores the answers as a draft. Never submits; refuses a submitted report. */
 export async function saveDraft(staff: { userId: number }, ticketId: number, input: InspectionInput) {
-  const form = normalizeForm(input.form);
   const customer = readSignature(input.customerSignature, "customer");
   const technician = readSignature(input.technicianSignature, "technician");
   return withTransaction(async (c) => {
     const ticket = await loadOwnTicket(c, staff.userId, ticketId, true);
     requireCompleted(ticket);
     const existing = await c.query(
-      `SELECT id, status FROM maintenance_inspections WHERE ticket_id = $1 FOR UPDATE`,
+      `SELECT id, status, template_version_id, template_snapshot FROM maintenance_inspections WHERE ticket_id = $1 FOR UPDATE`,
       [ticketId],
     );
     if (existing.rows[0]?.status === "submitted") {
@@ -399,14 +535,18 @@ export async function saveDraft(staff: { userId: number }, ticketId: number, inp
         inspectionId: Number(existing.rows[0].id),
       });
     }
+    const target = await resolveWriteTarget(c, staff.userId, ticket, existing.rows[0], input);
+    const list = listFields(target.definition, target.answers);
     const res = await c.query(
       `INSERT INTO maintenance_inspections
          (ticket_id, task_id, staff_id, department_id, status, form, contract_no, client, location,
-          not_ok_count, customer_signature, technician_signature)
-       VALUES ($1, $2, $3, $4, 'draft', $5::jsonb, $6, $7, $8, $9, $10, $11)
+          not_ok_count, customer_signature, technician_signature, template_version_id, template_snapshot)
+       VALUES ($1, $2, $3, $4, 'draft', $5::jsonb, $6, $7, $8, $9, $10, $11, $14, $15::jsonb)
        ON CONFLICT (ticket_id) DO UPDATE SET
          form = EXCLUDED.form, contract_no = EXCLUDED.contract_no, client = EXCLUDED.client,
          location = EXCLUDED.location, not_ok_count = EXCLUDED.not_ok_count,
+         template_version_id = COALESCE(maintenance_inspections.template_version_id, EXCLUDED.template_version_id),
+         template_snapshot = COALESCE(maintenance_inspections.template_snapshot, EXCLUDED.template_snapshot),
          customer_signature = CASE WHEN $12 THEN EXCLUDED.customer_signature ELSE maintenance_inspections.customer_signature END,
          technician_signature = CASE WHEN $13 THEN EXCLUDED.technician_signature ELSE maintenance_inspections.technician_signature END,
          task_id = COALESCE(maintenance_inspections.task_id, EXCLUDED.task_id),
@@ -417,15 +557,17 @@ export async function saveDraft(staff: { userId: number }, ticketId: number, inp
         ticket.taskId,
         staff.userId,
         ticket.departmentId,
-        JSON.stringify(form),
-        form.contractNo.trim(),
-        form.client.trim(),
-        form.location.trim(),
-        countNotOk(form),
+        JSON.stringify({ v: 2, answers: target.answers }),
+        list.contractNo,
+        list.client,
+        list.location,
+        countBad(target.definition, target.answers),
         customer ?? null,
         technician ?? null,
         customer !== undefined,
         technician !== undefined,
+        target.versionId,
+        JSON.stringify(target.definition),
       ],
     );
     return { id: Number(res.rows[0].id), savedAt: iso(res.rows[0].updated_at) };
@@ -443,14 +585,13 @@ export interface SubmitFailure {
  * another tablet - finds the first one and is told so (409).
  */
 export async function submitInspection(staff: { userId: number }, ticketId: number, input: InspectionInput) {
-  const form = normalizeForm(input.form);
   const customer = readSignature(input.customerSignature, "customer");
   const technician = readSignature(input.technicianSignature, "technician");
   return withTransaction(async (c) => {
     const ticket = await loadOwnTicket(c, staff.userId, ticketId, true);
     requireCompleted(ticket);
     const existing = await c.query(
-      `SELECT id, status, customer_signature FROM maintenance_inspections WHERE ticket_id = $1 FOR UPDATE`,
+      `SELECT id, status, customer_signature, template_version_id, template_snapshot FROM maintenance_inspections WHERE ticket_id = $1 FOR UPDATE`,
       [ticketId],
     );
     const row = existing.rows[0];
@@ -460,16 +601,20 @@ export async function submitInspection(staff: { userId: number }, ticketId: numb
       });
     }
     const customerFinal = customer === undefined ? ((row?.customer_signature as string | null) ?? null) : customer;
-    const errors = validateForSubmit(form, customerFinal !== null);
+    const target = await resolveWriteTarget(c, staff.userId, ticket, row, input);
+    const errors = validateAnswers(target.definition, target.answers, customerFinal !== null);
     if (errors.length > 0) {
       throw new TicketError(422, "invalid_form", "The form is incomplete.", { errors });
     }
+    const list = listFields(target.definition, target.answers);
     const res = await c.query(
       `INSERT INTO maintenance_inspections
          (ticket_id, task_id, staff_id, department_id, status, form, contract_no, client, location,
-          not_ok_count, customer_signature, technician_signature, submitted_at)
-       VALUES ($1, $2, $3, $4, 'submitted', $5::jsonb, $6, $7, $8, $9, $10, $11, now())
+          not_ok_count, customer_signature, technician_signature, submitted_at, template_version_id, template_snapshot)
+       VALUES ($1, $2, $3, $4, 'submitted', $5::jsonb, $6, $7, $8, $9, $10, $11, now(), $13, $14::jsonb)
        ON CONFLICT (ticket_id) DO UPDATE SET
+         template_version_id = COALESCE(maintenance_inspections.template_version_id, EXCLUDED.template_version_id),
+         template_snapshot = COALESCE(maintenance_inspections.template_snapshot, EXCLUDED.template_snapshot),
          status = 'submitted', form = EXCLUDED.form, contract_no = EXCLUDED.contract_no,
          client = EXCLUDED.client, location = EXCLUDED.location, not_ok_count = EXCLUDED.not_ok_count,
          customer_signature = EXCLUDED.customer_signature,
@@ -482,14 +627,16 @@ export async function submitInspection(staff: { userId: number }, ticketId: numb
         ticket.taskId,
         staff.userId,
         ticket.departmentId,
-        JSON.stringify(form),
-        form.contractNo.trim(),
-        form.client.trim(),
-        form.location.trim(),
-        countNotOk(form),
+        JSON.stringify({ v: 2, answers: target.answers }),
+        list.contractNo,
+        list.client,
+        list.location,
+        countBad(target.definition, target.answers),
         customerFinal,
         technician ?? null,
         technician !== undefined,
+        target.versionId,
+        JSON.stringify(target.definition),
       ],
     );
     return { id: Number(res.rows[0].id), submittedAt: iso(res.rows[0].submitted_at) };

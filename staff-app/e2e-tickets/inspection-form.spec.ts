@@ -213,7 +213,7 @@ test("submitting: every rule is checked on the server, with all the problems at 
   for (const f of ["contractNo", "client", "location", "requestReceivedAt", "warranty", "via", "technician", "signature"]) {
     expect(fields).toContain(f);
   }
-  for (let n = 1; n <= 20; n++) expect(fields).toContain(`item-${n}-status`);
+  for (let n = 1; n <= 20; n++) expect(fields).toContain(`checklist:${n}:status`);
 
   // "Other" needs its text; Not OK needs an explanation; OK / N/A do not.
   const f = completeForm({ via: "other", viaOther: "" });
@@ -221,7 +221,7 @@ test("submitting: every rule is checked on the server, with all the problems at 
   f.items["5"] = { status: "na", findings: "" };
   const partial = await (await a1.ctx.post(url(ticketId), { data: { form: f, customerSignature: SIGNED } })).json();
   const pf: string[] = partial.errors.map((x: { field: string }) => x.field);
-  expect(pf.sort()).toEqual(["item-4-findings", "viaOther"].sort());
+  expect(pf.sort()).toEqual(["checklist:4:findings", "via~text"].sort());
 
   // Signature: a blank canvas is no signature; garbage is refused outright.
   const blank = await a1.ctx.post(url(ticketId), { data: { form: completeForm(), customerSignature: BLANK } });

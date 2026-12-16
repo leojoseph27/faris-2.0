@@ -2775,8 +2775,8 @@
   },
   "audit": {
     "auditLogSubtitle": {
-      "en": "Administrative actions on departments, Admin accounts and staff assignments — who did what, to what, and when. Passwords and tokens are never recorded.",
-      "ar": "الإجراءات الإدارية على الأقسام وحسابات المسؤولين وتعيينات الموظفين — من فعل ماذا، وعلى ماذا، ومتى. لا تُسجل كلمات المرور أو الرموز أبدًا."
+      "en": "Administrative actions on departments, Admin accounts, staff and tasks — who did what",
+      "ar": "الإجراءات الإدارية على الأقسام وحسابات المسؤولين والموظفين والمهام — من فعل ماذا"
     },
     "administrativeActionsTitle": {
       "en": "Administrative actions",
@@ -2949,6 +2949,258 @@
     "fromTo": {
       "en": "{from} → {to}",
       "ar": "{from} ← {to}"
+    },
+    "actionStaffPinReset": {
+      "en": "Staff PIN reset",
+      "ar": "إعادة تعيين رمز PIN للموظف"
+    },
+    "unknownActor": {
+      "en": "An administrator",
+      "ar": "أحد المسؤولين"
+    },
+    "yes": {
+      "en": "Yes",
+      "ar": "نعم"
+    },
+    "no": {
+      "en": "No",
+      "ar": "لا"
+    },
+    "detailGeneric": {
+      "en": "{label}: {value}",
+      "ar": "{label}: {value}"
+    },
+    "fieldName": {
+      "en": "Name",
+      "ar": "الاسم"
+    },
+    "fieldDescription": {
+      "en": "Description",
+      "ar": "الوصف"
+    },
+    "fieldDepartment": {
+      "en": "Department",
+      "ar": "القسم"
+    },
+    "fieldStaffMember": {
+      "en": "Staff member",
+      "ar": "الموظف"
+    },
+    "fieldTask": {
+      "en": "Task",
+      "ar": "المهمة"
+    },
+    "fieldReason": {
+      "en": "Reason",
+      "ar": "السبب"
+    },
+    "fieldStatus": {
+      "en": "Status",
+      "ar": "الحالة"
+    },
+    "fieldCount": {
+      "en": "Count",
+      "ar": "العدد"
+    },
+    "msgDepartmentCreate": {
+      "en": "{actor} created the department {target}.",
+      "ar": "{actor} أنشأ القسم {target}."
+    },
+    "msgDepartmentCreateNoTarget": {
+      "en": "{actor} created a department.",
+      "ar": "{actor} أنشأ قسمًا."
+    },
+    "msgDepartmentUpdate": {
+      "en": "{actor} updated the details of the department {target}.",
+      "ar": "{actor} حدّث بيانات القسم {target}."
+    },
+    "msgDepartmentUpdateNoTarget": {
+      "en": "{actor} updated the details of a department.",
+      "ar": "{actor} حدّث بيانات أحد الأقسام."
+    },
+    "msgDepartmentArchive": {
+      "en": "{actor} deleted (archived) the department {target}.",
+      "ar": "{actor} حذف (أرشف) القسم {target}."
+    },
+    "msgDepartmentArchiveNoTarget": {
+      "en": "{actor} deleted (archived) a department.",
+      "ar": "{actor} حذف (أرشف) أحد الأقسام."
+    },
+    "msgDepartmentRestore": {
+      "en": "{actor} restored the department {target}.",
+      "ar": "{actor} استعاد القسم {target}."
+    },
+    "msgDepartmentRestoreNoTarget": {
+      "en": "{actor} restored a department.",
+      "ar": "{actor} استعاد أحد الأقسام."
+    },
+    "msgAdminCreate": {
+      "en": "{actor} created the Admin account {target}.",
+      "ar": "{actor} أنشأ حساب المسؤول {target}."
+    },
+    "msgAdminCreateNoTarget": {
+      "en": "{actor} created an Admin account.",
+      "ar": "{actor} أنشأ حساب مسؤول."
+    },
+    "msgAdminReassign": {
+      "en": "{actor} moved the Admin {target} to another department.",
+      "ar": "{actor} نقل المسؤول {target} إلى قسم آخر."
+    },
+    "msgAdminReassignNoTarget": {
+      "en": "{actor} moved an Admin to another department.",
+      "ar": "{actor} نقل أحد المسؤولين إلى قسم آخر."
+    },
+    "msgAdminActivate": {
+      "en": "{actor} reactivated the Admin account {target}.",
+      "ar": "{actor} أعاد تفعيل حساب المسؤول {target}."
+    },
+    "msgAdminActivateNoTarget": {
+      "en": "{actor} reactivated an Admin account.",
+      "ar": "{actor} أعاد تفعيل حساب مسؤول."
+    },
+    "msgAdminDeactivate": {
+      "en": "{actor} deactivated the Admin account {target}.",
+      "ar": "{actor} عطّل حساب المسؤول {target}."
+    },
+    "msgAdminDeactivateNoTarget": {
+      "en": "{actor} deactivated an Admin account.",
+      "ar": "{actor} عطّل حساب مسؤول."
+    },
+    "msgAdminResetPassword": {
+      "en": "{actor} reset the password of the Admin {target}.",
+      "ar": "{actor} أعاد تعيين كلمة مرور المسؤول {target}."
+    },
+    "msgAdminResetPasswordNoTarget": {
+      "en": "{actor} reset an Admin's password.",
+      "ar": "{actor} أعاد تعيين كلمة مرور أحد المسؤولين."
+    },
+    "msgStaffReassign": {
+      "en": "{actor} moved the staff member {target} to another department.",
+      "ar": "{actor} نقل الموظف {target} إلى قسم آخر."
+    },
+    "msgStaffReassignNoTarget": {
+      "en": "{actor} moved a staff member to another department.",
+      "ar": "{actor} نقل أحد الموظفين إلى قسم آخر."
+    },
+    "msgTaskStop": {
+      "en": "{actor} stopped the task {target}.",
+      "ar": "{actor} أوقف المهمة {target}."
+    },
+    "msgTaskStopNoTarget": {
+      "en": "{actor} stopped a running task.",
+      "ar": "{actor} أوقف مهمة قيد التنفيذ."
+    },
+    "msgStaffPinReset": {
+      "en": "{actor} reset the PIN of the staff member {target}.",
+      "ar": "{actor} أعاد تعيين رمز PIN للموظف {target}."
+    },
+    "msgStaffPinResetNoTarget": {
+      "en": "{actor} reset a staff member's PIN.",
+      "ar": "{actor} أعاد تعيين رمز PIN لأحد الموظفين."
+    },
+    "msgUnknown": {
+      "en": "{actor} performed the action “{action}” on {target}.",
+      "ar": "{actor} نفّذ الإجراء «{action}» على {target}."
+    },
+    "msgUnknownNoTarget": {
+      "en": "{actor} performed the action “{action}”.",
+      "ar": "{actor} نفّذ الإجراء «{action}»."
+    },
+    "detailDepartment": {
+      "en": "Department: {department}.",
+      "ar": "القسم: {department}."
+    },
+    "detailDepartmentFromTo": {
+      "en": "Department: {from} → {to}.",
+      "ar": "القسم: {from} ← {to}."
+    },
+    "detailName": {
+      "en": "Name: {name}.",
+      "ar": "الاسم: {name}."
+    },
+    "detailRenamed": {
+      "en": "Name changed from “{before}” to “{after}”.",
+      "ar": "تغيّر الاسم من «{before}» إلى «{after}»."
+    },
+    "detailDescriptionChanged": {
+      "en": "The description was changed.",
+      "ar": "تم تغيير الوصف."
+    },
+    "detailNoVisibleChange": {
+      "en": "No visible change.",
+      "ar": "لا يوجد تغيير ظاهر."
+    },
+    "detailConfirmedPhrase": {
+      "en": "Confirmed by typing the confirmation phrase.",
+      "ar": "تم التأكيد بكتابة عبارة التأكيد."
+    },
+    "detailMembersMoved": {
+      "en": "{count} member(s) moved to {department}.",
+      "ar": "نُقل {count} عضو إلى {department}."
+    },
+    "detailMembersLeft": {
+      "en": "{count} member(s) left in place, to be reassigned later.",
+      "ar": "تُرك {count} عضو في مكانه لإعادة تعيينهم لاحقًا."
+    },
+    "detailNoneLeft": {
+      "en": "No members were left behind.",
+      "ar": "لم يُترك أي أعضاء."
+    },
+    "detailTasksRunning": {
+      "en": "Tasks still running: {count}.",
+      "ar": "المهام الجارية: {count}."
+    },
+    "detailTempGenerated": {
+      "en": "A temporary password was generated.",
+      "ar": "تم إنشاء كلمة مرور مؤقتة."
+    },
+    "detailTempSet": {
+      "en": "A temporary password was set.",
+      "ar": "تم تعيين كلمة مرور مؤقتة."
+    },
+    "detailSessionsEnded": {
+      "en": "Their open sessions were ended.",
+      "ar": "انتهت جلساتهم المفتوحة."
+    },
+    "detailCanSignIn": {
+      "en": "They can sign in again.",
+      "ar": "يمكنهم تسجيل الدخول مجددًا."
+    },
+    "detailCannotSignIn": {
+      "en": "They were signed out and cannot sign in.",
+      "ar": "تم تسجيل خروجهم ولا يمكنهم تسجيل الدخول."
+    },
+    "detailEarlierReports": {
+      "en": "Earlier reports stay with the original department.",
+      "ar": "تظل التقارير السابقة مرتبطة بالقسم الأصلي."
+    },
+    "detailStaffMember": {
+      "en": "Staff member: {name}.",
+      "ar": "الموظف: {name}."
+    },
+    "detailTask": {
+      "en": "Task: {task}.",
+      "ar": "المهمة: {task}."
+    },
+    "detailStarted": {
+      "en": "Started: {when}.",
+      "ar": "بدأت: {when}."
+    },
+    "detailEnded": {
+      "en": "Ended: {when}.",
+      "ar": "انتهت: {when}."
+    },
+    "detailDuration": {
+      "en": "Worked for {duration}.",
+      "ar": "مدة العمل: {duration}."
+    },
+    "detailPinWasSet": {
+      "en": "Previous PIN status: a PIN was already configured.",
+      "ar": "حالة رمز PIN السابقة: كان الرمز مُعدًّا مسبقًا."
+    },
+    "detailPinNotSet": {
+      "en": "Previous PIN status: no PIN had been configured.",
+      "ar": "حالة رمز PIN السابقة: لم يكن الرمز مُعدًّا."
     }
   },
   "errors": {
@@ -3023,6 +3275,552 @@
     "retry": {
       "en": "Retry",
       "ar": "إعادة المحاولة"
+    }
+  },
+  "inspectionTemplate": {
+    "updateButton": {
+      "en": "Update Inspection Report",
+      "ar": "تحديث تقرير الفحص"
+    },
+    "pageTitle": {
+      "en": "Update Inspection Report",
+      "ar": "تحديث تقرير الفحص"
+    },
+    "pageSubtitle": {
+      "en": "Edit the inspection report your department's staff fill in after each task. Staff receive the published version.",
+      "ar": "عدّل تقرير الفحص الذي يملؤه موظفو قسمك بعد كل مهمة. يستلم الموظفون النسخة المنشورة."
+    },
+    "loading": {
+      "en": "Loading the inspection report…",
+      "ar": "جارٍ تحميل تقرير الفحص…"
+    },
+    "loadError": {
+      "en": "The inspection report could not be loaded.",
+      "ar": "تعذر تحميل تقرير الفحص."
+    },
+    "forbidden": {
+      "en": "Only a Department Admin can edit the inspection report of their own department.",
+      "ar": "يمكن لمسؤول القسم فقط تعديل تقرير الفحص الخاص بقسمه."
+    },
+    "back": {
+      "en": "Back to Reports",
+      "ar": "العودة إلى التقارير"
+    },
+    "activeVersion": {
+      "en": "Active: version {version}",
+      "ar": "النسخة الفعّالة: {version}"
+    },
+    "statusUnsaved": {
+      "en": "Unsaved changes",
+      "ar": "تغييرات غير محفوظة"
+    },
+    "statusDraftSaved": {
+      "en": "Draft saved — not published yet",
+      "ar": "تم حفظ المسودة — لم تُنشر بعد"
+    },
+    "statusPublished": {
+      "en": "Everything is published",
+      "ar": "كل شيء منشور"
+    },
+    "save": {
+      "en": "Save Changes",
+      "ar": "حفظ التغييرات"
+    },
+    "preview": {
+      "en": "Preview",
+      "ar": "معاينة"
+    },
+    "publish": {
+      "en": "Publish",
+      "ar": "نشر"
+    },
+    "discard": {
+      "en": "Discard Draft",
+      "ar": "تجاهل المسودة"
+    },
+    "history": {
+      "en": "Version history",
+      "ar": "سجل النسخ"
+    },
+    "publishTitle": {
+      "en": "Publish version {version}?",
+      "ar": "نشر النسخة {version}؟"
+    },
+    "publishBody": {
+      "en": "Staff who start an inspection report from now on will receive this version. Reports already started or submitted keep the version they have.",
+      "ar": "سيستلم الموظفون الذين يبدؤون تقرير فحص من الآن هذه النسخة. التقارير التي بدأت أو أُرسلت بالفعل تحتفظ بالنسخة التي بدأت بها."
+    },
+    "discardTitle": {
+      "en": "Discard the draft?",
+      "ar": "تجاهل المسودة؟"
+    },
+    "discardBody": {
+      "en": "Your unpublished changes are thrown away and the editor returns to the published version {version}.",
+      "ar": "سيتم التخلص من تغييراتك غير المنشورة ويعود المحرر إلى النسخة المنشورة {version}."
+    },
+    "leaveTitle": {
+      "en": "Leave without saving?",
+      "ar": "المغادرة دون حفظ؟"
+    },
+    "leaveBody": {
+      "en": "You have changes that are not saved. They will be lost.",
+      "ar": "لديك تغييرات غير محفوظة وستفقد."
+    },
+    "leave": {
+      "en": "Leave",
+      "ar": "مغادرة"
+    },
+    "savedOk": {
+      "en": "Draft saved. Staff still receive the published version until you publish.",
+      "ar": "تم حفظ المسودة. يستمر الموظفون في استلام النسخة المنشورة حتى تنشر."
+    },
+    "publishedOk": {
+      "en": "Version {version} published. New inspection reports will use it.",
+      "ar": "تم نشر النسخة {version}. ستستخدمها تقارير الفحص الجديدة."
+    },
+    "discardedOk": {
+      "en": "Draft discarded.",
+      "ar": "تم تجاهل المسودة."
+    },
+    "noChanges": {
+      "en": "There is nothing new to publish.",
+      "ar": "لا يوجد ما هو جديد للنشر."
+    },
+    "saveError": {
+      "en": "The draft could not be saved. Please try again.",
+      "ar": "تعذر حفظ المسودة. حاول مرة أخرى."
+    },
+    "publishError": {
+      "en": "The report could not be published. Please try again.",
+      "ar": "تعذر نشر التقرير. حاول مرة أخرى."
+    },
+    "networkError": {
+      "en": "Could not reach the server. Check the connection and try again.",
+      "ar": "تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى."
+    },
+    "issuesIntro": {
+      "en": "Fix the following before publishing:",
+      "ar": "أصلح ما يلي قبل النشر:"
+    },
+    "issue_title_required": {
+      "en": "The report needs a title.",
+      "ar": "يحتاج التقرير إلى عنوان."
+    },
+    "issue_no_sections": {
+      "en": "Add at least one section.",
+      "ar": "أضف قسمًا واحدًا على الأقل."
+    },
+    "issue_no_content": {
+      "en": "Add at least one question or table.",
+      "ar": "أضف سؤالًا أو جدولًا واحدًا على الأقل."
+    },
+    "issue_question_label_required": {
+      "en": "A question has no text.",
+      "ar": "يوجد سؤال بلا نص."
+    },
+    "issue_options_required": {
+      "en": "A selection needs at least two options.",
+      "ar": "القائمة المنسدلة تحتاج إلى خيارين على الأقل."
+    },
+    "issue_option_label_required": {
+      "en": "An option has no text.",
+      "ar": "يوجد خيار بلا نص."
+    },
+    "issue_table_no_rows": {
+      "en": "A table needs at least one row.",
+      "ar": "يحتاج الجدول إلى صف واحد على الأقل."
+    },
+    "issue_table_no_columns": {
+      "en": "A table needs at least one column.",
+      "ar": "يحتاج الجدول إلى عمود واحد على الأقل."
+    },
+    "issue_column_label_required": {
+      "en": "A table column has no heading.",
+      "ar": "يوجد عمود في جدول بلا عنوان."
+    },
+    "issue_row_label_required": {
+      "en": "A table row has no label.",
+      "ar": "يوجد صف في جدول بلا تسمية."
+    },
+    "infoTitle": {
+      "en": "Report information",
+      "ar": "معلومات التقرير"
+    },
+    "infoSubtitle": {
+      "en": "The heading staff see at the top of the report.",
+      "ar": "العنوان الذي يراه الموظفون أعلى التقرير."
+    },
+    "arabicOptional": {
+      "en": "Arabic text is optional. When it is empty the English text is shown.",
+      "ar": "النص العربي اختياري. عند تركه فارغًا يُعرض النص الإنجليزي."
+    },
+    "english": {
+      "en": "English",
+      "ar": "الإنجليزية"
+    },
+    "arabic": {
+      "en": "Arabic",
+      "ar": "العربية"
+    },
+    "placeholderEn": {
+      "en": "Type in English",
+      "ar": "اكتب بالإنجليزية"
+    },
+    "placeholderAr": {
+      "en": "Type in Arabic",
+      "ar": "اكتب بالعربية"
+    },
+    "fldTitle": {
+      "en": "Report title",
+      "ar": "عنوان التقرير"
+    },
+    "fldDepartment": {
+      "en": "Department name",
+      "ar": "اسم القسم"
+    },
+    "fldSubtitle": {
+      "en": "Subtitle or description",
+      "ar": "عنوان فرعي أو وصف"
+    },
+    "fldIntro": {
+      "en": "Introductory text",
+      "ar": "نص تمهيدي"
+    },
+    "fldInstructions": {
+      "en": "Instructions",
+      "ar": "التعليمات"
+    },
+    "fldBrand": {
+      "en": "Company name",
+      "ar": "اسم الشركة"
+    },
+    "fldDocNo": {
+      "en": "Document no.",
+      "ar": "رقم المستند"
+    },
+    "fldRevision": {
+      "en": "Revision",
+      "ar": "المراجعة"
+    },
+    "fldDate": {
+      "en": "Date",
+      "ar": "التاريخ"
+    },
+    "sectionsTitle": {
+      "en": "Sections and questions",
+      "ar": "الأقسام والأسئلة"
+    },
+    "counts": {
+      "en": "{sections} section(s), {questions} question(s)",
+      "ar": "{sections} قسم، {questions} سؤال"
+    },
+    "noSections": {
+      "en": "There are no sections yet. Add a section to start.",
+      "ar": "لا توجد أقسام بعد. أضف قسمًا للبدء."
+    },
+    "sectionN": {
+      "en": "Section {n}",
+      "ar": "القسم {n}"
+    },
+    "fldSectionTitle": {
+      "en": "Section heading",
+      "ar": "عنوان القسم"
+    },
+    "emptySection": {
+      "en": "This section is empty. Add a question, a table or a note.",
+      "ar": "هذا القسم فارغ. أضف سؤالًا أو جدولًا أو ملاحظة."
+    },
+    "addSection": {
+      "en": "Add section",
+      "ar": "إضافة قسم"
+    },
+    "deleteSection": {
+      "en": "Delete section",
+      "ar": "حذف القسم"
+    },
+    "deleteSectionTitle": {
+      "en": "Delete this section?",
+      "ar": "حذف هذا القسم؟"
+    },
+    "deleteSectionBody": {
+      "en": "The section and its {n} item(s) are removed from the draft. Published versions are not affected.",
+      "ar": "سيُحذف القسم وعناصره ({n}) من المسودة. لا تتأثر النسخ المنشورة."
+    },
+    "addQuestion": {
+      "en": "Add question",
+      "ar": "إضافة سؤال"
+    },
+    "addTable": {
+      "en": "Add table",
+      "ar": "إضافة جدول"
+    },
+    "addNote": {
+      "en": "Add text note",
+      "ar": "إضافة ملاحظة نصية"
+    },
+    "moveUp": {
+      "en": "Move up",
+      "ar": "نقل لأعلى"
+    },
+    "moveDown": {
+      "en": "Move down",
+      "ar": "نقل لأسفل"
+    },
+    "dragHandle": {
+      "en": "Drag to reorder",
+      "ar": "اسحب لإعادة الترتيب"
+    },
+    "duplicate": {
+      "en": "Duplicate",
+      "ar": "تكرار"
+    },
+    "delete": {
+      "en": "Delete",
+      "ar": "حذف"
+    },
+    "questionN": {
+      "en": "Question {n}",
+      "ar": "السؤال {n}"
+    },
+    "tableN": {
+      "en": "Table {n}",
+      "ar": "الجدول {n}"
+    },
+    "noteN": {
+      "en": "Text note",
+      "ar": "ملاحظة نصية"
+    },
+    "fldQuestion": {
+      "en": "Question text",
+      "ar": "نص السؤال"
+    },
+    "fldHelp": {
+      "en": "Explanatory text (optional)",
+      "ar": "نص توضيحي (اختياري)"
+    },
+    "fldResponse": {
+      "en": "Response type",
+      "ar": "نوع الإجابة"
+    },
+    "fldRequired": {
+      "en": "Required",
+      "ar": "إلزامي"
+    },
+    "fldWide": {
+      "en": "Full width",
+      "ar": "عرض كامل"
+    },
+    "fldNote": {
+      "en": "Text",
+      "ar": "النص"
+    },
+    "fldOptions": {
+      "en": "Options",
+      "ar": "الخيارات"
+    },
+    "optionN": {
+      "en": "Option {n}",
+      "ar": "الخيار {n}"
+    },
+    "addOption": {
+      "en": "Add option",
+      "ar": "إضافة خيار"
+    },
+    "optionTone": {
+      "en": "Counts as",
+      "ar": "يُحتسب"
+    },
+    "toneNeutral": {
+      "en": "Neutral",
+      "ar": "محايد"
+    },
+    "toneGood": {
+      "en": "Good",
+      "ar": "جيد"
+    },
+    "toneBad": {
+      "en": "Not OK / failed (flagged)",
+      "ar": "غير سليم / فاشل (يُنبَّه إليه)"
+    },
+    "optionAsksText": {
+      "en": "Asks for details",
+      "ar": "يطلب تفاصيل"
+    },
+    "kind_yes_no": {
+      "en": "Yes / No",
+      "ar": "نعم / لا"
+    },
+    "kind_pass_fail": {
+      "en": "Pass / Fail",
+      "ar": "ناجح / راسب"
+    },
+    "kind_sat_unsat": {
+      "en": "Satisfactory / Unsatisfactory",
+      "ar": "مُرضٍ / غير مُرضٍ"
+    },
+    "kind_yes_no_na": {
+      "en": "Yes / No / Not applicable",
+      "ar": "نعم / لا / لا ينطبق"
+    },
+    "kind_ok_notok_na": {
+      "en": "OK / Not OK / N/A",
+      "ar": "سليم / غير سليم / لا ينطبق"
+    },
+    "kind_text": {
+      "en": "Text",
+      "ar": "نص"
+    },
+    "kind_longtext": {
+      "en": "Long text",
+      "ar": "نص طويل"
+    },
+    "kind_number": {
+      "en": "Number",
+      "ar": "رقم"
+    },
+    "kind_date": {
+      "en": "Date",
+      "ar": "تاريخ"
+    },
+    "kind_datetime": {
+      "en": "Date and time",
+      "ar": "تاريخ ووقت"
+    },
+    "kind_checkbox": {
+      "en": "Checkbox",
+      "ar": "خانة اختيار"
+    },
+    "kind_select": {
+      "en": "Selection (dropdown)",
+      "ar": "قائمة اختيار (منسدلة)"
+    },
+    "fldTableTitle": {
+      "en": "Table title",
+      "ar": "عنوان الجدول"
+    },
+    "fldRowHeader": {
+      "en": "First column heading",
+      "ar": "عنوان العمود الأول"
+    },
+    "fldNumbered": {
+      "en": "Number the rows",
+      "ar": "ترقيم الصفوف"
+    },
+    "columns": {
+      "en": "Columns",
+      "ar": "الأعمدة"
+    },
+    "rows": {
+      "en": "Rows",
+      "ar": "الصفوف"
+    },
+    "addColumn": {
+      "en": "Add column",
+      "ar": "إضافة عمود"
+    },
+    "addRow": {
+      "en": "Add row",
+      "ar": "إضافة صف"
+    },
+    "columnN": {
+      "en": "Column {n}",
+      "ar": "العمود {n}"
+    },
+    "fldColumnLabel": {
+      "en": "Column heading",
+      "ar": "عنوان العمود"
+    },
+    "fldRowLabel": {
+      "en": "Row label",
+      "ar": "تسمية الصف"
+    },
+    "deleteColumn": {
+      "en": "Delete column",
+      "ar": "حذف العمود"
+    },
+    "deleteRow": {
+      "en": "Delete row",
+      "ar": "حذف الصف"
+    },
+    "deleteTableTitle": {
+      "en": "Delete this table?",
+      "ar": "حذف هذا الجدول؟"
+    },
+    "deleteTableBody": {
+      "en": "The table with all its rows and columns is removed from the draft.",
+      "ar": "سيُحذف الجدول بكل صفوفه وأعمدته من المسودة."
+    },
+    "requiredWhen": {
+      "en": "Required when",
+      "ar": "إلزامي عندما"
+    },
+    "requiredWhenNone": {
+      "en": "Only when marked required",
+      "ar": "فقط عند تحديده إلزاميًا"
+    },
+    "requiredWhenOption": {
+      "en": "{column} is “{option}”",
+      "ar": "{column} هو «{option}»"
+    },
+    "previewTitle": {
+      "en": "Report preview",
+      "ar": "معاينة التقرير"
+    },
+    "previewHint": {
+      "en": "This is how staff will see the report.",
+      "ar": "هكذا سيرى الموظفون التقرير."
+    },
+    "previewUnsaved": {
+      "en": "Includes your unsaved changes.",
+      "ar": "يتضمن تغييراتك غير المحفوظة."
+    },
+    "previewLang": {
+      "en": "Preview language",
+      "ar": "لغة المعاينة"
+    },
+    "langBoth": {
+      "en": "English and Arabic",
+      "ar": "الإنجليزية والعربية"
+    },
+    "previewVersion": {
+      "en": "Template v{version}",
+      "ar": "القالب النسخة {version}"
+    },
+    "metaReportNo": {
+      "en": "Report No.",
+      "ar": "رقم التقرير"
+    },
+    "metaTask": {
+      "en": "Task",
+      "ar": "المهمة"
+    },
+    "metaSubmitted": {
+      "en": "Submitted",
+      "ar": "تاريخ الإرسال"
+    },
+    "metaStaff": {
+      "en": "Staff",
+      "ar": "الموظف"
+    },
+    "metaStaffSample": {
+      "en": "Staff member",
+      "ar": "اسم الموظف"
+    },
+    "versionN": {
+      "en": "Version {version}",
+      "ar": "النسخة {version}"
+    },
+    "activeBadge": {
+      "en": "Active",
+      "ar": "فعّالة"
+    },
+    "publishedOn": {
+      "en": "Published {date}",
+      "ar": "نُشرت {date}"
+    },
+    "publishedBy": {
+      "en": "by {name}",
+      "ar": "بواسطة {name}"
     }
   }
 }

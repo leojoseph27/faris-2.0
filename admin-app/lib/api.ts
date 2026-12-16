@@ -404,6 +404,7 @@ export interface ArchiveSummary {
 export interface AuditLogEntry {
   id: number;
   actorEmail: string;
+  actorName?: string | null;
   actorRole: string;
   action: string;
   targetType: string;
@@ -551,7 +552,7 @@ export const statsKey = (departmentId?: number | null) => `GET /api/admin/tasks/
 export const auditKey = (limit = 200) => `GET /api/admin/audit-logs?limit=${limit}`;
 export const fetchAuditLogs = (limit = 200) =>
   cached(auditKey(limit), () =>
-    apiFetch<{ logs: AuditLogEntry[]; actionLabels: Record<string, string> }>(`/api/admin/audit-logs?limit=${limit}`),
+    apiFetch<{ logs: AuditLogEntry[]; actionLabels: Record<string, string>; departmentNames?: Record<string, string> }>(`/api/admin/audit-logs?limit=${limit}`),
   );
 
 export interface Me {
@@ -612,6 +613,9 @@ export async function fetchInspection(id: number): Promise<InspectionReportData>
     staffName: i.staffName,
     departmentName: i.departmentName,
     task: { seq: i.task.seq, scheduledDate: i.task.scheduledDate, issue: i.task.issue },
+    template: i.template ?? null,
+    answers: i.answers ?? null,
+    templateVersion: i.templateVersion?.version ?? null,
   };
 }
 
@@ -625,4 +629,7 @@ interface InspectionApiReport {
   staffName: string;
   departmentName: string | null;
   task: { seq: number; scheduledDate: string; issue: string };
+  template?: import("@/lib/inspectionTemplate").TemplateDefinition | null;
+  answers?: import("@/lib/inspectionTemplate").Answers | null;
+  templateVersion?: { id: number | null; version: number | null } | null;
 }

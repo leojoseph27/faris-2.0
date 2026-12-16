@@ -12,6 +12,8 @@ import {
   type InspectionForm,
   type ItemStatus,
 } from "@/lib/inspectionForm";
+import type { Answers, TemplateDefinition } from "@/lib/inspectionTemplate";
+import { TemplatePaper, fmtSubmittedAt } from "@/components/InspectionTemplatePaper";
 
 /**
  * The submitted Maintenance Inspection report: the on-screen document and the
@@ -35,6 +37,14 @@ export interface InspectionReportData {
   staffName: string;
   departmentName?: string | null;
   task: { seq: number; scheduledDate: string; issue: string };
+  /**
+   * A report answered with a department template: the exact definition it was
+   * started with and the answers keyed by it. Absent for a report made before
+   * templates existed (drawn with `form`, the original layout).
+   */
+  template?: TemplateDefinition | null;
+  answers?: Answers | null;
+  templateVersion?: number | null;
 }
 
 const NAVY = "#1B305C";
@@ -263,6 +273,23 @@ const ACTION_LABEL: Record<string, { en: string; ar: string }> = {
 
 /** The report itself (screen and A4 print). */
 export function InspectionReportView({ data }: { data: InspectionReportData }) {
+  if (data.template) {
+    return (
+      <TemplatePaper
+        definition={data.template}
+        answers={data.answers ?? {}}
+        versionLabel={data.templateVersion ? `Template v${data.templateVersion}` : null}
+        customerSignature={data.customerSignature}
+        technicianSignature={data.technicianSignature}
+        meta={[
+          { label: "Report No.", value: `#${data.id}` },
+          { label: "Task", value: `#${data.task.seq} · ${fmtWallDate(data.task.scheduledDate)}` },
+          { label: "Submitted", value: fmtSubmittedAt(data.submittedAt) },
+          { label: "Staff", value: data.staffName },
+        ]}
+      />
+    );
+  }
   const f = data.form;
   const notOk = data.notOkCount;
   return (

@@ -114,7 +114,7 @@ async function fillRequired(page: Page, opts: { notOk?: number[]; na?: number[] 
   await page.getByTestId("via-other").check();
   await page.locator("#viaOther").fill("WhatsApp");
   await page.locator("#actionRequired").fill("Replace the rear stay");
-  await page.getByTestId("action-in_progress").check();
+  await page.getByTestId("actionStatus-in_progress").check();
   await page.locator("#notes").fill("Customer present during the inspection.");
   for (const it of CHECKLIST) {
     const s = opts.notOk?.includes(it.no) ? "not_ok" : opts.na?.includes(it.no) ? "na" : "ok";
@@ -308,7 +308,7 @@ test("autosave: a draft is restored after a reload, survives a lost connection, 
   expect(await page.evaluate((k) => localStorage.getItem(k) !== null, `faris:inspection-draft:${ticketId}`)).toBe(true);
   await ctx.setOffline(false);
   await expect(page.getByTestId("autosave-status")).toHaveAttribute("data-state", "saved", { timeout: 40_000 });
-  expect(((await row<{ form: { notes: string } }>(`SELECT form FROM maintenance_inspections WHERE ticket_id = $1`, [ticketId]))!.form as { notes: string }).notes).toBe("typed while offline");
+  expect(((await row<{ form: unknown }>(`SELECT form FROM maintenance_inspections WHERE ticket_id = $1`, [ticketId]))!.form as unknown as { answers: { notes: string } }).answers.notes).toBe("typed while offline");
 
   // The task list marks the draft; management has no report yet.
   await page.goto("/");

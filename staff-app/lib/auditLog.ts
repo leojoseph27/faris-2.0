@@ -26,6 +26,7 @@ export type AuditAction =
   | "task.stop"
   | "staff.pin_reset";
 
+
 /** Labels shown in the Superadmin's Audit Log. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   "department.create": "Department created",
@@ -54,7 +55,8 @@ export interface AuditTarget {
   label?: string | null;
 }
 
-const SECRET_KEY = /pass|hash|token|secret|cookie|authorization/i;
+const SECRET_KEY =
+  /pass|hash|token|secret|cookie|authorization|api[_-]?key|private[_-]?key|otp|credential(?!generated)|^(new|old|current|temp|temporary)?_?pin(_?code|_?value)?$/i;
 
 /** Removes anything that looks like a credential from arbitrary details. */
 export function stripSecrets(value: unknown): unknown {
@@ -101,6 +103,8 @@ export async function recordAudit(
 export interface AuditLogEntry {
   id: number;
   actorEmail: string;
+  /** The actor's display name from the account, when the account still exists. */
+  actorName: string | null;
   actorRole: string;
   action: AuditAction | string;
   targetType: string;
@@ -116,22 +120,54 @@ export async function listAuditLogs(
   offset = 0,
 ): Promise<AuditLogEntry[]> {
   const res = await pool.query(
-    `SELECT id, actor_email, actor_role, action, target_type, target_id,
-            target_label, details, created_at
-     FROM audit_logs
-     ORDER BY id DESC
+    `SELECT a.id, a.actor_email, u.name AS actor_name, a.actor_role, a.action, a.target_type, a.target_id,
+            a.target_label, a.details, a.created_at
+     FROM audit_logs a
+     LEFT JOIN users u ON u.id = a.actor_id
+     ORDER BY a.id DESC
      LIMIT $1 OFFSET $2`,
     [Math.min(Math.max(1, limit), 500), Math.max(0, offset)],
   );
   return res.rows.map((r) => ({
     id: Number(r.id),
     actorEmail: String(r.actor_email ?? ""),
+    actorName: r.actor_name == null ? null : String(r.actor_name),
     actorRole: String(r.actor_role ?? ""),
     action: String(r.action ?? ""),
     targetType: String(r.target_type ?? ""),
     targetId: r.target_id == null ? null : Number(r.target_id),
     targetLabel: r.target_label == null ? null : String(r.target_label),
-    details: (r.details ?? {}) as Record<string, unknown>,
+    // Second line of defence on the way out as well: no credential-like key
+    // ever leaves the server, whatever an older writer stored.
+    details: (stripSecrets(r.details ?? {}) ?? {}) as Record<string, unknown>,
     createdAt: new Date(r.created_at).toISOString(),
   }));
+}
+
+/**
+ * Department names for the ids mentioned in these entries' details, so the
+ * Audit Log can say "Kitchen" instead of "department 1". Ids are collected
+ * from `departmentId`, `from` / `to` and `movedTo`; unknown ids are simply
+ * absent from the result (the log then omits the line).
+ */
+export async function auditDepartmentNames(logs: AuditLogEntry[]): Promise<Record<number, string>> {
+  const ids = new Set<number>();
+  const take = (v: unknown) => {
+    const n = Number(v);
+    if (v != null && Number.isInteger(n) && n > 0) ids.add(n);
+  };
+  for (const l of logs) {
+    const d = l.details as Record<string, unknown>;
+    take(d.departmentId);
+    for (const k of ["from", "to", "movedTo"]) {
+      const o = d[k];
+      if (o && typeof o === "object") take((o as Record<string, unknown>).departmentId ?? (o as Record<string, unknown>).id);
+    }
+    if (l.targetType === "department") take(l.targetId);
+  }
+  if (ids.size === 0) return {};
+  const res = await pool.query(`SELECT id, name FROM departments WHERE id = ANY($1::int[])`, [[...ids]]);
+  const out: Record<number, string> = {};
+  for (const r of res.rows) out[Number(r.id)] = String(r.name);
+  return out;
 }

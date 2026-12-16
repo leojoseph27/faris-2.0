@@ -15,6 +15,7 @@ import {
   FileText,
   Hash,
   Loader2,
+  ClipboardPen,
   Search,
   Users,
   WifiOff,
@@ -476,7 +477,7 @@ export default function ReportsWorkspace({
               </span>
             )}
           </h1>
-          <div className="flex flex-1 items-center md:justify-center md:px-[16px]">
+          <div className="flex flex-1 flex-wrap items-center gap-y-[8px] md:flex-nowrap md:justify-center md:px-[16px]">
             <div className="field flex h-[44px] w-full max-w-[560px] items-center gap-[10px] focus-within:border-[rgba(124,92,255,0.6)] focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(124,92,255,0.18)]">
               <Search className="h-[17px] w-[17px] shrink-0 text-charcoal/45" strokeWidth={2.2} />
               <input
@@ -486,6 +487,18 @@ export default function ReportsWorkspace({
                 className="h-full w-full border-0 bg-transparent text-[15px] text-charcoal placeholder:text-charcoal/40 focus:outline-none"
               />
             </div>
+            {/* Department Admin only: the Superadmin never edits inspection templates. */}
+            {!superadmin && (
+              <button
+                type="button"
+                onClick={() => router.push("/admin/reports/inspection-template")}
+                data-testid="update-inspection-report"
+                className="btn btn-md btn-secondary w-full shrink-0 justify-center whitespace-nowrap md:ms-[10px] md:w-auto"
+              >
+                <ClipboardPen className="h-[17px] w-[17px]" strokeWidth={2.1} />
+                {t("inspectionTemplate.updateButton")}
+              </button>
+            )}
           </div>
           {/* Date range with the optional time window inside its popover —
               the toolbar itself stays compact */}

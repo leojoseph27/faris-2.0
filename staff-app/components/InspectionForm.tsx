@@ -1,35 +1,33 @@
 "use client";
 
+import { arrivedInApp } from "@/lib/staffNav";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BLK_MARK_WHITE } from "@/lib/inspectionLogo";
 import SignaturePad from "@/components/SignaturePad";
+import { Bi, Check, INSPECTION_EDIT_CSS, INSPECTION_PAPER_CSS, InspectionViewer, type InspectionReportData } from "@/components/InspectionReport";
+import { LBi, OptionMark } from "@/components/InspectionTemplatePaper";
+import { FORM_COMPANY, fmtWallDate, normalizeForm, type InspectionForm as LegacyForm } from "@/lib/inspectionForm";
 import {
-  ACTION_LABEL,
-  Bi,
-  Check,
-  INSPECTION_EDIT_CSS,
-  INSPECTION_PAPER_CSS,
-  InspectionViewer,
-  StatusMark,
-  type InspectionReportData,
-} from "@/components/InspectionReport";
-import {
-  CHECKLIST,
-  FORM_COMPANY,
-  FORM_DOC,
-  ITEM_STATUSES,
-  LIMITS,
-  countNotOk,
-  emptyForm,
-  fmtWallDate,
-  normalizeForm,
-  validateForSubmit,
-  type ActionStatus,
+  SIGN_DATE,
+  SIGN_NAME,
+  TLIMITS,
+  cellKey,
+  defaultTemplate,
+  isChoice,
+  legacyFormToAnswers,
+  normalizeAnswers,
+  optionsOf,
+  textKey,
+  validateAnswers,
+  type Answers,
   type FieldError,
-  type InspectionForm as FormState,
-  type ItemStatus,
-} from "@/lib/inspectionForm";
+  type TColumn,
+  type TOption,
+  type TQuestion,
+  type TTable,
+  type TemplateDefinition,
+} from "@/lib/inspectionTemplate";
 
 /**
  * The Aluminum & Glass Maintenance Inspection Form, as one continuous,
@@ -54,7 +52,10 @@ interface TaskInfo {
 interface StoredInspection {
   id: number;
   status: "draft" | "submitted";
-  form: FormState;
+  form: LegacyForm;
+  template?: TemplateDefinition | null;
+  templateVersion?: { id: number | null; version: number | null } | null;
+  answers?: Answers | null;
   notOkCount: number;
   customerSignature?: string | null;
   technicianSignature?: string | null;
@@ -67,7 +68,10 @@ interface StoredInspection {
 interface OpenResponse {
   task: TaskInfo;
   inspection: StoredInspection | null;
-  prefill: FormState;
+  prefill: LegacyForm;
+  /** The member's department template (or the version the draft began with). */
+  template: { versionId: number | null; version: number | null; definition: TemplateDefinition } | null;
+  prefillAnswers: Answers;
 }
 
 type Load =
@@ -182,7 +186,17 @@ export default function InspectionFormPage({ ticketId }: { ticketId: number }) {
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ state: "loading" });
 
-  const goTasks = useCallback(() => router.push("/"), [router]);
+  // Back: one step back when the member came from the task list inside the
+  // app; otherwise (link, reload, notification: no earlier page of ours)
+  // straight to the task list, never a dead end or a blank page.
+  const cameFromApp = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (cameFromApp.current === null) cameFromApp.current = arrivedInApp();
+  }, []);
+  const goTasks = useCallback(() => {
+    if (cameFromApp.current) router.back();
+    else router.replace("/staff");
+  }, [router]);
 
   const fetchOpen = useCallback(async () => {
     try {
@@ -261,11 +275,14 @@ function Editor({
 }) {
   const stored = data.inspection;
   const submittedAlready = stored?.status === "submitted";
+  // The template this form is drawn from: fixed for the life of the report.
+  const def: TemplateDefinition = useMemo(() => data.template?.definition ?? defaultTemplate(), [data.template]);
+  const versionId = data.template?.versionId ?? null;
 
   // Start from the server draft, or from the task's details. A local backup
   // newer than the server's copy (edits made while offline) wins.
   const initial = useMemo(() => {
-    let form = stored ? normalizeForm(stored.form) : normalizeForm(data.prefill);
+    let answers: Answers = stored?.answers ? normalizeAnswers(def, stored.answers) : normalizeAnswers(def, data.prefillAnswers);
     let cust = stored?.customerSignature ?? null;
     let tech = stored?.technicianSignature ?? null;
     let fromBackup = false;
@@ -273,10 +290,14 @@ function Editor({
       try {
         const raw = localStorage.getItem(backupKey(ticketId));
         if (raw) {
-          const b = JSON.parse(raw) as { form: unknown; cust: string | null; tech: string | null; at: number };
+          const b = JSON.parse(raw) as { answers?: unknown; form?: unknown; cust: string | null; tech: string | null; at: number; versionId?: number | null };
           const serverAt = stored ? Date.parse(stored.updatedAt) : 0;
-          if (b && typeof b.at === "number" && b.at > serverAt) {
-            form = normalizeForm(b.form);
+          // A backup belongs to the template version it was typed in.
+          const sameVersion = (b.versionId ?? null) === versionId || b.versionId === undefined;
+          if (b && typeof b.at === "number" && b.at > serverAt && sameVersion) {
+            answers = b.answers
+              ? normalizeAnswers(def, b.answers)
+              : normalizeAnswers(def, legacyFormToAnswers(normalizeForm(b.form)));
             cust = typeof b.cust === "string" ? b.cust : null;
             tech = typeof b.tech === "string" ? b.tech : null;
             fromBackup = true;
@@ -286,12 +307,12 @@ function Editor({
         /* no local backup available */
       }
     }
-    return { form, cust, tech, fromBackup };
+    return { answers, cust, tech, fromBackup };
     // Computed once per opening of the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [form, setForm] = useState<FormState>(initial.form);
+  const [answers, setAnswers] = useState<Answers>(initial.answers);
   const [cust, setCust] = useState<string | null>(initial.cust);
   const [tech, setTech] = useState<string | null>(initial.tech);
   const [phase, setPhase] = useState<"form" | "success" | "report">(submittedAlready ? "report" : "form");
@@ -314,8 +335,8 @@ function Editor({
   const dirty = useRef(initial.fromBackup);
   const custDirty = useRef(initial.fromBackup);
   const techDirty = useRef(initial.fromBackup);
-  const latest = useRef({ form, cust, tech });
-  latest.current = { form, cust, tech };
+  const latest = useRef({ answers, cust, tech });
+  latest.current = { answers, cust, tech };
   const inFlight = useRef(false);
   const again = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -342,7 +363,8 @@ function Editor({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          form: snap.form,
+          answers: snap.answers,
+          templateVersionId: versionId,
           ...(sendCust ? { customerSignature: snap.cust } : {}),
           ...(sendTech ? { technicianSignature: snap.tech } : {}),
         }),
@@ -365,7 +387,7 @@ function Editor({
       }
       retries.current = 0;
       // Only what was sent is now saved; anything typed meanwhile stays dirty.
-      if (latest.current.form === snap.form) dirty.current = false;
+      if (latest.current.answers === snap.answers) dirty.current = false;
       if (sendCust && latest.current.cust === snap.cust) custDirty.current = false;
       if (sendTech && latest.current.tech === snap.tech) techDirty.current = false;
       setSave({ kind: "saved", at: clock(new Date()) });
@@ -402,7 +424,7 @@ function Editor({
     if (locked.current) return;
     dirty.current = true;
     try {
-      localStorage.setItem(backupKey(ticketId), JSON.stringify({ form, cust, tech, at: Date.now() }));
+      localStorage.setItem(backupKey(ticketId), JSON.stringify({ answers, cust, tech, at: Date.now(), versionId }));
     } catch {
       /* storage full or blocked: the server draft still works */
     }
@@ -411,7 +433,7 @@ function Editor({
     retries.current = 0;
     timer.current = setTimeout(() => void flush(), 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, cust, tech]);
+  }, [answers, cust, tech]);
 
   // Signature changes are sent with the next save.
   const onCust = (v: string | null) => {
@@ -442,26 +464,31 @@ function Editor({
   }, [flush]);
 
   /* ---- editing helpers ---- */
-  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const setItem = (no: number, patch: Partial<{ status: ItemStatus; findings: string }>) =>
-    setForm((f) => ({ ...f, items: { ...f.items, [String(no)]: { ...f.items[String(no)], ...patch } } }));
+  const setAns = (key: string, value: string) =>
+    setAnswers((a) => {
+      const next = { ...a };
+      if (value === "") delete next[key];
+      else next[key] = value;
+      return next;
+    });
 
   // Once the form has been checked, each fix clears its own message live.
   useEffect(() => {
     if (!showErrors) return;
-    setErrors(validateForSubmit(form, Boolean(cust)));
-  }, [form, cust, showErrors]);
+    setErrors(validateAnswers(def, answers, Boolean(cust)));
+  }, [answers, cust, showErrors]);
 
   /* ---- submit ---- */
   function focusFirst(list: FieldError[]) {
     const first = list[0];
     if (!first) return;
-    const key = first.field.startsWith("item-") ? first.field.replace(/-(status|findings)$/, "") : first.field;
+    // A table cell lives in its row ("table:row"); an "other" text in its question.
+    const key = first.field.replace(/~text$/, "").split(":").slice(0, 2).join(":");
     const holder = document.querySelector<HTMLElement>(`[data-field="${key}"]`);
     if (!holder) return;
     holder.scrollIntoView({ block: "center", behavior: "smooth" });
     const target = holder.querySelector<HTMLElement>(
-      first.field.endsWith("-findings") ? "input[type=text],textarea" : "input,textarea,canvas",
+      first.field.includes(":") ? "input[type=text],input:not([type=radio]),textarea,select" : "input,textarea,select,canvas",
     );
     target?.focus({ preventScroll: true });
   }
@@ -469,7 +496,7 @@ function Editor({
   async function submit() {
     if (submitting) return;
     setSubmitMsg(null);
-    const found = validateForSubmit(form, Boolean(cust));
+    const found = validateAnswers(def, answers, Boolean(cust));
     setErrors(found);
     setShowErrors(true);
     if (found.length > 0) {
@@ -483,7 +510,7 @@ function Editor({
       const res = await fetch(`/api/staff/tickets/${ticketId}/inspection`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ form, customerSignature: cust, technicianSignature: tech }),
+        body: JSON.stringify({ answers, templateVersionId: versionId, customerSignature: cust, technicianSignature: tech }),
       });
       const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string; errors?: FieldError[] };
       if (res.status === 201) {
@@ -557,7 +584,6 @@ function Editor({
     );
   }
 
-  const notOk = countNotOk(form);
   const saveText =
     save.kind === "saving"
       ? "Saving..."
@@ -600,10 +626,12 @@ function Editor({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={BLK_MARK_WHITE} alt="BLK" />
                       <div className="ir-brand-text">
-                        <b>{FORM_DOC.brandEn}</b>
-                        <span className="ar" lang="ar">
-                          {FORM_DOC.brandAr}
-                        </span>
+                        <b>{def.doc.brand.en}</b>
+                        {def.doc.brand.ar && (
+                          <span className="ar" lang="ar">
+                            {def.doc.brand.ar}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -613,21 +641,50 @@ function Editor({
                 <tr>
                   <td>
                     <div className="ir-body">
-                      <div className="ir-title">
-                        <h1>{FORM_DOC.titleEn}</h1>
-                        <div className="ir-rule">
-                          <i />
-                          <i />
-                        </div>
-                        <h2 className="ar" lang="ar">
-                          {FORM_DOC.titleAr}
-                        </h2>
+                      <div className="ir-title" data-testid="form-title">
+                        {def.doc.title.en.trim() && <h1 dir="auto">{def.doc.title.en}</h1>}
+                        {def.doc.title.en.trim() && def.doc.title.ar.trim() && (
+                          <div className="ir-rule">
+                            <i />
+                            <i />
+                          </div>
+                        )}
+                        {def.doc.title.ar.trim() && (
+                          <h2 className="ar" lang="ar">
+                            {def.doc.title.ar}
+                          </h2>
+                        )}
+                        {(def.doc.departmentName.en.trim() || def.doc.departmentName.ar.trim()) && (
+                          <p style={{ margin: "6px 0 0", fontWeight: 600, color: "#2B3A5A" }}>
+                            <LBi t={def.doc.departmentName} />
+                          </p>
+                        )}
+                        {(def.doc.subtitle.en.trim() || def.doc.subtitle.ar.trim()) && (
+                          <p style={{ margin: "4px 0 0", color: "#47587B" }}>
+                            <LBi t={def.doc.subtitle} />
+                          </p>
+                        )}
                       </div>
                       <div className="ir-docline">
-                        <span>Doc #: {FORM_DOC.number}</span>
-                        <span>Rev.: {FORM_DOC.revision}</span>
-                        <span>Date: {FORM_DOC.date}</span>
+                        {def.doc.number && <span>Doc #: {def.doc.number}</span>}
+                        {def.doc.revision && <span>Rev.: {def.doc.revision}</span>}
+                        {def.doc.date && <span>Date: {def.doc.date}</span>}
+                        {data.template?.version ? <span data-testid="template-version">Template v{data.template.version}</span> : null}
                       </div>
+                      {(def.doc.intro.en.trim() || def.doc.intro.ar.trim() || def.doc.instructions.en.trim() || def.doc.instructions.ar.trim()) && (
+                        <div className="ir-box" style={{ borderRadius: 12, margin: "0 0 10px" }} data-testid="form-instructions">
+                          {(def.doc.intro.en.trim() || def.doc.intro.ar.trim()) && (
+                            <p className="ir-text" style={{ minHeight: 0 }} dir="auto">
+                              <LBi t={def.doc.intro} />
+                            </p>
+                          )}
+                          {(def.doc.instructions.en.trim() || def.doc.instructions.ar.trim()) && (
+                            <p className="ir-text" style={{ minHeight: 0, fontWeight: 600 }} dir="auto">
+                              <LBi t={def.doc.instructions} />
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       <div className="ir-meta" data-testid="task-banner" style={{ gridTemplateColumns: "1fr 2fr 1fr" }}>
                         <div>
@@ -646,189 +703,7 @@ function Editor({
                         </div>
                       </div>
 
-                      {/* Job information */}
-                      <section className="ir-sec" aria-label="Job Information">
-                        <SecHead en="Job Information" ar="معلومات العمل" />
-                        <div className="ir-box">
-                          <div className="ir-grid">
-                            <Field field="contractNo" en="Contract No." ar="رقم العقد" required error={errMap.contractNo}>
-                              <input id="contractNo" name="contractNo" className="ir-in" dir="auto" placeholder="Enter contract number" value={form.contractNo} maxLength={LIMITS.short} onChange={(e) => set("contractNo", e.target.value)} aria-invalid={Boolean(errMap.contractNo)} aria-describedby={errMap.contractNo ? "contractNo-error" : undefined} autoComplete="off" enterKeyHint="next" />
-                            </Field>
-                            <Field field="client" en="Client" ar="العميل" required error={errMap.client}>
-                              <input id="client" name="client" className="ir-in" dir="auto" placeholder="Enter client name" value={form.client} maxLength={LIMITS.short} onChange={(e) => set("client", e.target.value)} aria-invalid={Boolean(errMap.client)} aria-describedby={errMap.client ? "client-error" : undefined} autoComplete="off" enterKeyHint="next" />
-                            </Field>
-                            <Field field="location" en="Location" ar="الموقع" required error={errMap.location} full>
-                              <input id="location" name="location" className="ir-in" dir="auto" placeholder="Enter location" value={form.location} maxLength={LIMITS.location} onChange={(e) => set("location", e.target.value)} aria-invalid={Boolean(errMap.location)} aria-describedby={errMap.location ? "location-error" : undefined} autoComplete="off" enterKeyHint="next" />
-                            </Field>
-                          </div>
-                        </div>
-                      </section>
-
-                      {/* Request & service */}
-                      <section className="ir-sec" aria-label="Request and Service Details">
-                        <SecHead en="Request & Service Details" ar="تفاصيل الطلب والخدمة" />
-                        <div className="ir-box">
-                          <div className="ir-grid">
-                            <Field field="requestReceivedAt" en="Request Received Date" ar="تاريخ ووقت استلام الطلب" required error={errMap.requestReceivedAt}>
-                              <input id="requestReceivedAt" name="requestReceivedAt" type="datetime-local" className="ir-in" value={form.requestReceivedAt} onChange={(e) => set("requestReceivedAt", e.target.value)} aria-invalid={Boolean(errMap.requestReceivedAt)} aria-describedby={errMap.requestReceivedAt ? "requestReceivedAt-error" : undefined} />
-                            </Field>
-                            <div data-field="warranty" className="ir-f" style={{ scrollMarginTop: 80 }}>
-                              <div id="warranty-label" className="ir-l">
-                                <Bi en="Warranty Coverage" ar="شمول الضمان" />
-                                <span className="ir-req" aria-hidden="true">*</span>
-                              </div>
-                              <div role="radiogroup" aria-labelledby="warranty-label" aria-describedby={errMap.warranty ? "warranty-error" : undefined} className="ir-opts">
-                                <Pick name="warranty" value="yes" checked={form.warranty === "yes"} onChange={() => set("warranty", "yes")} testId="warranty-yes">
-                                  <Bi en="Yes" ar="نعم" />
-                                </Pick>
-                                <Pick name="warranty" value="no" checked={form.warranty === "no"} onChange={() => set("warranty", "no")} testId="warranty-no">
-                                  <Bi en="No" ar="لا" />
-                                </Pick>
-                              </div>
-                              <Err id="warranty-error" msg={errMap.warranty} />
-                            </div>
-                            <div data-field="via" className="ir-f" style={{ scrollMarginTop: 80 }}>
-                              <div id="via-label" className="ir-l">
-                                <Bi en="Request Received Via" ar="طريقة استلام طلب الصيانة" />
-                                <span className="ir-req" aria-hidden="true">*</span>
-                              </div>
-                              <div role="radiogroup" aria-labelledby="via-label" aria-describedby={errMap.via ? "via-error" : undefined} className="ir-opts">
-                                <Pick name="via" value="phone" checked={form.via === "phone"} onChange={() => set("via", "phone")} testId="via-phone">
-                                  <Bi en="Phone Call" ar="اتصال هاتفي" />
-                                </Pick>
-                                <Pick name="via" value="email" checked={form.via === "email"} onChange={() => set("via", "email")} testId="via-email">
-                                  <Bi en="Email" ar="البريد الإلكتروني" />
-                                </Pick>
-                                <Pick name="via" value="other" checked={form.via === "other"} onChange={() => set("via", "other")} testId="via-other">
-                                  <Bi en="Other" ar="أخرى" />
-                                </Pick>
-                              </div>
-                              <Err id="via-error" msg={errMap.via} />
-                              {form.via === "other" && (
-                                <div data-field="viaOther" style={{ marginTop: 8, scrollMarginTop: 80 }}>
-                                  <input id="viaOther" name="viaOther" className="ir-in" dir="auto" placeholder="Specify / حدد" aria-label="Specify how the request was received" value={form.viaOther} maxLength={LIMITS.short} onChange={(e) => set("viaOther", e.target.value)} aria-invalid={Boolean(errMap.viaOther)} aria-describedby={errMap.viaOther ? "viaOther-error" : undefined} autoComplete="off" />
-                                  <Err id="viaOther-error" msg={errMap.viaOther} />
-                                </div>
-                              )}
-                            </div>
-                            <Field field="technician" en="Technician" ar="الفني" required error={errMap.technician}>
-                              <input id="technician" name="technician" className="ir-in" dir="auto" placeholder="Enter technician name" value={form.technician} maxLength={LIMITS.short} onChange={(e) => set("technician", e.target.value)} aria-invalid={Boolean(errMap.technician)} aria-describedby={errMap.technician ? "technician-error" : undefined} autoComplete="off" enterKeyHint="next" />
-                            </Field>
-                          </div>
-                        </div>
-                      </section>
-
-                      {/* Checklist: the report's table, with the marks as touch targets */}
-                      <div className="ir-tscroll" data-testid="checklist">
-                        <table className="ir-table">
-                          <caption>
-                            INSPECTION CHECKLIST | <span className="ar" lang="ar">قائمة الفحص</span>
-                          </caption>
-                          <thead>
-                            <tr>
-                              <th>ITEM<br />NO.</th>
-                              <th>DESCRIPTION | <span className="ar" lang="ar">البيان</span></th>
-                              <th>OK<br /><span className="ar" lang="ar">سليم</span></th>
-                              <th>Not OK<br /><span className="ar" lang="ar">غير سليم</span></th>
-                              <th>N/A<br /><span className="ar" lang="ar">لا ينطبق</span></th>
-                              <th>Condition / Findings<br /><span className="ar" lang="ar">الحالة / الملاحظات</span></th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {CHECKLIST.map((it) => {
-                              const a = form.items[String(it.no)];
-                              const bad = a.status === "not_ok";
-                              const statusErr = errMap[`item-${it.no}-status`];
-                              const findErr = errMap[`item-${it.no}-findings`];
-                              return (
-                                <tr key={it.no} data-field={`item-${it.no}`} data-testid={`item-${it.no}`} data-status={a.status ?? ""} className={bad ? "bad" : ""} style={{ scrollMarginTop: 80 }}>
-                                  <td className="no">{String(it.no).padStart(2, "0")}</td>
-                                  <td className="desc">
-                                    {it.en} /
-                                    <small className="ar" lang="ar">
-                                      {it.ar}
-                                    </small>
-                                  </td>
-                                  {ITEM_STATUSES.map((s) => (
-                                    <td className="st" key={s}>
-                                      <label className="ir-stcell">
-                                        <input
-                                          type="radio"
-                                          name={`item-${it.no}`}
-                                          value={s}
-                                          checked={a.status === s}
-                                          onChange={() => setItem(it.no, { status: s })}
-                                          data-testid={`item-${it.no}-${s}`}
-                                          aria-label={`Item ${it.no}: ${s === "ok" ? "OK" : s === "not_ok" ? "Not OK" : "N/A"}`}
-                                          aria-describedby={statusErr ? `item-${it.no}-status-error` : undefined}
-                                        />
-                                        <StatusMark shown={a.status === s} kind={s} />
-                                      </label>
-                                    </td>
-                                  ))}
-                                  <td className="fnd">
-                                    <input
-                                      type="text"
-                                      name={`item-${it.no}-findings`}
-                                      data-testid={`item-${it.no}-findings`}
-                                      className="ir-in"
-                                      dir="auto"
-                                      placeholder={bad ? "Explain the issue (required)" : "Condition / findings"}
-                                      aria-label={`Item ${it.no} condition / findings`}
-                                      aria-required={bad}
-                                      aria-invalid={Boolean(findErr)}
-                                      aria-describedby={findErr ? `item-${it.no}-findings-error` : undefined}
-                                      value={a.findings}
-                                      maxLength={LIMITS.findings}
-                                      onChange={(e) => setItem(it.no, { findings: e.target.value })}
-                                      autoComplete="off"
-                                    />
-                                    {(statusErr || findErr) && <Err id={statusErr ? `item-${it.no}-status-error` : `item-${it.no}-findings-error`} msg={statusErr ?? findErr} />}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                      <p data-testid="not-ok-count" className={`ir-note ${notOk > 0 ? "bad" : ""}`}>
-                        {notOk > 0 ? `${notOk} item${notOk === 1 ? "" : "s"} marked Not OK - each needs an explanation.` : "No item is marked Not OK."}
-                      </p>
-
-                      {/* Action required */}
-                      <section className="ir-sec" aria-label="Action Required">
-                        <SecHead en="Action Required" ar="الإجراء المطلوب" />
-                        <div className="ir-box">
-                          <div className="ir-grid">
-                            <Field field="actionRequired" en="Action Required" ar="الإجراء المطلوب" full>
-                              <textarea id="actionRequired" name="actionRequired" rows={3} className="ir-in" dir="auto" placeholder="Enter any action required" value={form.actionRequired} maxLength={LIMITS.action} onChange={(e) => set("actionRequired", e.target.value)} />
-                            </Field>
-                            <div data-field="actionStatus" className="ir-f">
-                              <div id="actionStatus-label" className="ir-l">
-                                <Bi en="Status" ar="الحالة" />
-                              </div>
-                              <div role="radiogroup" aria-labelledby="actionStatus-label" className="ir-opts">
-                                {(["open", "in_progress", "completed"] as ActionStatus[]).map((v) => (
-                                  <Pick key={v} name="actionStatus" value={v} checked={form.actionStatus === v} onChange={() => set("actionStatus", v)} testId={`action-${v}`}>
-                                    <Bi en={ACTION_LABEL[v].en} ar={ACTION_LABEL[v].ar} />
-                                  </Pick>
-                                ))}
-                              </div>
-                            </div>
-                            <Field field="closedDate" en="Closed Date" ar="الإغلاق">
-                              <input id="closedDate" name="closedDate" type="date" className="ir-in" value={form.closedDate} onChange={(e) => set("closedDate", e.target.value)} />
-                            </Field>
-                          </div>
-                        </div>
-                      </section>
-
-                      {/* Notes */}
-                      <section className="ir-sec" aria-label="Additional Notes">
-                        <SecHead en="Additional Notes" ar="ملاحظات إضافية" sep="/" />
-                        <div className="ir-box" style={{ padding: "10px 12px" }}>
-                          <textarea id="notes" name="notes" aria-label="Additional notes" rows={4} className="ir-in" dir="auto" placeholder="Enter any additional notes..." value={form.notes} maxLength={LIMITS.notes} onChange={(e) => set("notes", e.target.value)} />
-                        </div>
-                      </section>
+                      <TemplateFields def={def} answers={answers} setAns={setAns} errMap={errMap} />
 
                       {/* Signatures: the same two boxes as the report */}
                       <section className="ir-sec">
@@ -850,15 +725,15 @@ function Editor({
                             <Err id="signature-error" msg={errMap.signature} />
                           </div>
                           <div className="ir-sig-box">
-                            <Field field="technicianSignName" en="Technician Name" ar="اسم الفني">
-                              <input id="technicianSignName" name="technicianSignName" className="ir-in" dir="auto" value={form.technicianSignName} maxLength={LIMITS.short} onChange={(e) => set("technicianSignName", e.target.value)} autoComplete="off" />
+                            <Field field={SIGN_NAME} en="Technician Name" ar="اسم الفني">
+                              <input id="technicianSignName" name="technicianSignName" className="ir-in" dir="auto" value={answers[SIGN_NAME] ?? ""} maxLength={200} onChange={(e) => setAns(SIGN_NAME, e.target.value)} />
                             </Field>
                             <div className="ir-l" style={{ margin: "6px 0" }}>
                               <Bi en="Signature" ar="التوقيع" /> <span style={{ fontWeight: 400, color: "#60708F" }}>(optional)</span>
                             </div>
                             <SignaturePad testId="technician-signature" value={tech} onChange={onTech} label="Technician signature drawing area" placeholder={<>Sign Here / <span className="ar" lang="ar">وقع هنا</span></>} clearLabel="Clear / مسح" />
-                            <Field field="technicianSignDate" en="Date" ar="التاريخ">
-                              <input id="technicianSignDate" name="technicianSignDate" type="date" className="ir-in" value={form.technicianSignDate} onChange={(e) => set("technicianSignDate", e.target.value)} />
+                            <Field field={SIGN_DATE} en="Date" ar="التاريخ">
+                              <input id="technicianSignDate" name="technicianSignDate" type="date" className="ir-in" value={answers[SIGN_DATE] ?? ""} onChange={(e) => setAns(SIGN_DATE, e.target.value)} />
                             </Field>
                           </div>
                         </div>
@@ -934,7 +809,372 @@ function toReport(i: StoredInspection): InspectionReportData {
     staffName: i.staffName,
     departmentName: i.departmentName,
     task: { seq: i.task.seq, scheduledDate: i.task.scheduledDate, issue: i.task.issue },
+    template: i.template ?? null,
+    answers: i.answers ?? null,
+    templateVersion: i.templateVersion?.version ?? null,
   };
 }
 
-export { emptyForm };
+/* ----------------------- the template's questions ----------------------- */
+
+type FieldProps = {
+  def: TemplateDefinition;
+  answers: Answers;
+  setAns: (key: string, value: string) => void;
+  errMap: Record<string, string>;
+};
+
+const optText = (o: TOption) => o.label;
+
+/** One question: its label, a control for its response type and its error. */
+function QuestionControl({ q, answers, setAns, errMap }: { q: TQuestion } & Omit<FieldProps, "def">) {
+  const options = optionsOf(q.response, q.options);
+  const value = answers[q.id] ?? "";
+  const full = q.wide || q.response === "longtext";
+  const err = errMap[q.id];
+  const common = { id: q.id, name: q.id, "aria-invalid": Boolean(err) || undefined, "aria-required": q.required || undefined } as const;
+  const labelEl = (
+    <>
+      <LBi t={q.label} />
+      {q.required && (
+        <span className="ir-req" aria-hidden="true">
+          *
+        </span>
+      )}
+    </>
+  );
+  const help = (q.help.en.trim() || q.help.ar.trim()) && (
+    <div style={{ fontSize: 12, color: "#60708F" }}>
+      <LBi t={q.help} />
+    </div>
+  );
+
+  if (isChoice(q.response)) {
+    const dropdown = options.length > 4;
+    const chosen = options.find((o) => o.id === value);
+    return (
+      <div data-field={q.id} className={`ir-f ${full ? "full" : ""}`} style={{ scrollMarginTop: 80 }}>
+        <div id={`${q.id}-label`} className="ir-l">
+          {labelEl}
+        </div>
+        {help}
+        {dropdown ? (
+          <select {...common} className="ir-in" value={value} onChange={(e) => setAns(q.id, e.target.value)} data-testid={`${q.id}-select`}>
+            <option value="">-</option>
+            {options.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label.en || o.label.ar}
+                {o.label.en && o.label.ar ? ` / ${o.label.ar}` : ""}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div role="radiogroup" aria-labelledby={`${q.id}-label`} aria-describedby={err ? `${q.id}-error` : undefined} className="ir-opts">
+            {options.map((o) => (
+              <Pick key={o.id} name={q.id} value={o.id} checked={value === o.id} onChange={() => setAns(q.id, o.id)} testId={`${q.id}-${o.id}`}>
+                <LBi t={optText(o)} />
+              </Pick>
+            ))}
+          </div>
+        )}
+        <Err id={`${q.id}-error`} msg={err} />
+        {chosen?.withText && (
+          <div data-field={`${q.id}`} style={{ marginTop: 8, scrollMarginTop: 80 }}>
+            <input
+              id={`${q.id}Other`}
+              name={`${q.id}Other`}
+              className="ir-in"
+              dir="auto"
+              placeholder="Specify / حدد"
+              aria-label="Specify the details"
+              value={answers[textKey(q.id)] ?? ""}
+              maxLength={TLIMITS.optionText}
+              onChange={(e) => setAns(textKey(q.id), e.target.value)}
+              autoComplete="off"
+            />
+            <Err id={`${q.id}Other-error`} msg={errMap[textKey(q.id)]} />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (q.response === "checkbox") {
+    return (
+      <div data-field={q.id} className={`ir-f ${full ? "full" : ""}`} style={{ scrollMarginTop: 80 }}>
+        <label className={`ir-pick ${value === "1" ? "on" : ""}`}>
+          <input type="checkbox" {...common} checked={value === "1"} onChange={(e) => setAns(q.id, e.target.checked ? "1" : "")} data-testid={`${q.id}-checkbox`} />
+          <span className={`ir-cb ${value === "1" ? "on" : ""}`} aria-hidden="true" />
+          <span className="ir-opt">{labelEl}</span>
+        </label>
+        {help}
+        <Err id={`${q.id}-error`} msg={err} />
+      </div>
+    );
+  }
+
+  const input =
+    q.response === "longtext" ? (
+      <textarea {...common} rows={3} className="ir-in" dir="auto" value={value} maxLength={TLIMITS.longAnswer} onChange={(e) => setAns(q.id, e.target.value)} />
+    ) : (
+      <input
+        {...common}
+        type={q.response === "number" ? "number" : q.response === "date" ? "date" : q.response === "datetime" ? "datetime-local" : "text"}
+        inputMode={q.response === "number" ? "decimal" : undefined}
+        step={q.response === "number" ? "any" : undefined}
+        className="ir-in"
+        dir="auto"
+        value={value}
+        maxLength={q.response === "text" ? TLIMITS.shortAnswer : undefined}
+        onChange={(e) => setAns(q.id, e.target.value)}
+        autoComplete="off"
+      />
+    );
+  return (
+    <div data-field={q.id} className={`ir-f ${full ? "full" : ""}`} style={{ scrollMarginTop: 80 }}>
+      <label htmlFor={q.id} className="ir-l">
+        {labelEl}
+      </label>
+      {help}
+      {input}
+      <Err id={`${q.id}-error`} msg={err} />
+    </div>
+  );
+}
+
+const expandedCol = (c: TColumn) => isChoice(c.response) && optionsOf(c.response, c.options).length > 0 && optionsOf(c.response, c.options).length <= 4;
+
+/** A table block: the report's table with the marks as touch targets. */
+function TableControl({ t, answers, setAns, errMap }: { t: TTable } & Omit<FieldProps, "def">) {
+  const pre = t.id === "checklist" ? "item" : t.id;
+  const badRows = t.rows.filter((r) =>
+    t.columns.some((c) => optionsOf(c.response, c.options).find((o) => o.id === answers[cellKey(t.id, r.id, c.id)])?.tone === "bad"),
+  ).length;
+  const hasBadOption = t.columns.some((c) => optionsOf(c.response, c.options).some((o) => o.tone === "bad"));
+  const hasRule = t.columns.some((c) => c.requiredWhen);
+  return (
+    <>
+      <div className="ir-tscroll" data-testid={t.id === "checklist" ? "checklist" : `table-${t.id}`}>
+        <table className="ir-table">
+          {(t.title.en.trim() || t.title.ar.trim()) && (
+            <caption>
+              <LBi t={t.title} />
+            </caption>
+          )}
+          <thead>
+            <tr>
+              {t.numbered && (
+                <th>
+                  ITEM
+                  <br />
+                  NO.
+                </th>
+              )}
+              <th>{t.rowHeader.en.trim() || t.rowHeader.ar.trim() ? <LBi t={t.rowHeader} /> : null}</th>
+              {t.columns.flatMap((c) =>
+                expandedCol(c)
+                  ? optionsOf(c.response, c.options).map((o) => (
+                      <th key={`${c.id}-${o.id}`}>
+                        <LBi t={o.label} />
+                      </th>
+                    ))
+                  : [
+                      <th key={c.id}>
+                        <LBi t={c.label} />
+                      </th>,
+                    ],
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((r, i) => {
+              const rowBad = t.columns.some((c) => optionsOf(c.response, c.options).find((o) => o.id === answers[cellKey(t.id, r.id, c.id)])?.tone === "bad");
+              const firstChoice = t.columns.find((c) => isChoice(c.response));
+              const rowNo = i + 1;
+              const errs = t.columns.map((c) => errMap[cellKey(t.id, r.id, c.id)]).filter(Boolean);
+              void errs;
+              return (
+                <tr
+                  key={r.id}
+                  data-field={`${t.id}:${r.id}`}
+                  data-testid={`${pre}-${r.id}`}
+                  data-status={firstChoice ? (answers[cellKey(t.id, r.id, firstChoice.id)] ?? "") : ""}
+                  className={rowBad ? "bad" : ""}
+                  style={{ scrollMarginTop: 80 }}
+                >
+                  {t.numbered && <td className="no">{String(rowNo).padStart(2, "0")}</td>}
+                  <td className="desc">
+                    <LBi t={r.label} />
+                  </td>
+                  {t.columns.flatMap((c) => {
+                    const key = cellKey(t.id, r.id, c.id);
+                    const v = answers[key] ?? "";
+                    const err = errMap[key];
+                    const options = optionsOf(c.response, c.options);
+                    const name = `${t.id}-${r.id}-${c.id}`;
+                    const ariaName = `${t.numbered ? `Item ${rowNo}` : r.label.en || r.label.ar}: ${c.label.en || c.label.ar}`;
+                    if (expandedCol(c)) {
+                      return options.map((o, oi) => (
+                        <td className="st" key={`${c.id}-${o.id}`}>
+                          <label className="ir-stcell">
+                            <input
+                              type="radio"
+                              name={name}
+                              value={o.id}
+                              checked={v === o.id}
+                              onChange={() => setAns(key, o.id)}
+                              data-testid={`${pre}-${r.id}-${o.id}`}
+                              aria-label={`${t.numbered ? `Item ${rowNo}` : r.label.en || r.label.ar}: ${o.label.en || o.label.ar}`}
+                              aria-describedby={err ? `${pre}-${r.id}-${c.id}-error` : undefined}
+                            />
+                            <OptionMark shown={v === o.id} option={o} label={o.label.en || o.label.ar} />
+                          </label>
+                          
+                        </td>
+                      ));
+                    }
+                    const when = c.requiredWhen && answers[cellKey(t.id, r.id, c.requiredWhen.column)] === c.requiredWhen.option;
+                    let control: React.ReactNode;
+                    if (isChoice(c.response)) {
+                      control = (
+                        <select
+                          className="ir-in"
+                          value={v}
+                          onChange={(e) => setAns(key, e.target.value)}
+                          data-testid={`${pre}-${r.id}-${c.id}`}
+                          aria-label={ariaName}
+                          aria-invalid={Boolean(err) || undefined}
+                        >
+                          <option value="">-</option>
+                          {options.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.label.en || o.label.ar}
+                              {o.label.en && o.label.ar ? ` / ${o.label.ar}` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      );
+                    } else if (c.response === "checkbox") {
+                      control = (
+                        <label className="ir-stcell">
+                          <input type="checkbox" checked={v === "1"} onChange={(e) => setAns(key, e.target.checked ? "1" : "")} data-testid={`${pre}-${r.id}-${c.id}`} aria-label={ariaName} />
+                          <span className={`ir-cb ${v === "1" ? "on" : ""}`} aria-hidden="true" />
+                        </label>
+                      );
+                    } else if (c.response === "longtext") {
+                      control = (
+                        <textarea
+                          rows={2}
+                          className="ir-in"
+                          dir="auto"
+                          data-testid={`${pre}-${r.id}-${c.id}`}
+                          aria-label={ariaName}
+                          aria-invalid={Boolean(err) || undefined}
+                          value={v}
+                          maxLength={TLIMITS.longAnswer}
+                          onChange={(e) => setAns(key, e.target.value)}
+                        />
+                      );
+                    } else {
+                      control = (
+                        <input
+                          type={c.response === "number" ? "number" : c.response === "date" ? "date" : c.response === "datetime" ? "datetime-local" : "text"}
+                          step={c.response === "number" ? "any" : undefined}
+                          name={`${pre}-${r.id}-${c.id}`}
+                          data-testid={`${pre}-${r.id}-${c.id}`}
+                          className="ir-in"
+                          dir="auto"
+                          placeholder={when ? "Explain the issue (required)" : c.label.en || c.label.ar}
+                          aria-label={ariaName}
+                          aria-required={when || c.required || undefined}
+                          aria-invalid={Boolean(err) || undefined}
+                          aria-describedby={err ? `${pre}-${r.id}-${c.id}-error` : undefined}
+                          value={v}
+                          maxLength={c.response === "text" ? TLIMITS.shortAnswer : undefined}
+                          onChange={(e) => setAns(key, e.target.value)}
+                          autoComplete="off"
+                        />
+                      );
+                    }
+                    return [
+                      <td className="fnd" key={c.id}>
+                        {control}
+                        {err && <Err id={`${pre}-${r.id}-${c.id}-error`} msg={err} />}
+                      </td>,
+                    ];
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {/* A choice column's own error (nothing selected) is shown under the row's first cell. */}
+      {t.rows.map((r) =>
+        t.columns
+          .filter((c) => expandedCol(c) && errMap[cellKey(t.id, r.id, c.id)])
+          .map((c) => <Err key={`${r.id}-${c.id}`} id={`${pre}-${r.id}-${c.id}-error`} msg={errMap[cellKey(t.id, r.id, c.id)]} />),
+      )}
+      {hasBadOption && (
+        <p data-testid="not-ok-count" className={`ir-note ${badRows > 0 ? "bad" : ""}`}>
+          {badRows > 0
+            ? `${badRows} item${badRows === 1 ? "" : "s"} marked Not OK${hasRule ? " - each needs an explanation." : "."}`
+            : "No item is marked Not OK."}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Every section of the template, in order: headings, question grids, tables, notes. */
+function TemplateFields({ def, answers, setAns, errMap }: FieldProps) {
+  return (
+    <>
+      {def.sections.map((s) => {
+        const out: React.ReactNode[] = [];
+        let run: TQuestion[] = [];
+        const flush = (k: string) => {
+          if (run.length === 0) return;
+          const items = run;
+          run = [];
+          out.push(
+            <div className="ir-box" key={`q-${k}`}>
+              <div className="ir-grid">
+                {items.map((q) => (
+                  <QuestionControl key={q.id} q={q} answers={answers} setAns={setAns} errMap={errMap} />
+                ))}
+              </div>
+            </div>,
+          );
+        };
+        for (const b of s.blocks) {
+          if (b.type === "question") {
+            run.push(b);
+            continue;
+          }
+          flush(b.id);
+          if (b.type === "table") out.push(<TableControl key={b.id} t={b} answers={answers} setAns={setAns} errMap={errMap} />);
+          else
+            out.push(
+              <p key={b.id} style={{ margin: "8px 0", fontSize: 13.5, color: "#33456B" }} dir="auto">
+                <LBi t={b.text} />
+              </p>,
+            );
+        }
+        flush("end");
+        return (
+          <section className="ir-sec" key={s.id} data-testid={`form-section-${s.id}`}>
+            {(s.title.en.trim() || s.title.ar.trim()) && (
+              <div className="ir-sec-h">
+                <LBi t={s.title} />
+              </div>
+            )}
+            {out}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+export {};

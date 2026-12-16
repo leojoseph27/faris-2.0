@@ -37,9 +37,13 @@ async function write(request: Request, params: Promise<{ id: string }>, submit: 
   const ticketId = positiveInt((await params).id);
   if (!ticketId) return badRequest("Invalid task id.");
   const body = await readJson(request);
-  if (!body || typeof body.form !== "object" || body.form === null) return badRequest("Invalid request body.");
+  const hasForm = typeof body?.form === "object" && body.form !== null;
+  const hasAnswers = typeof body?.answers === "object" && body.answers !== null;
+  if (!body || (!hasForm && !hasAnswers)) return badRequest("Invalid request body.");
   const input = {
     form: body.form,
+    answers: body.answers,
+    templateVersionId: body.templateVersionId,
     customerSignature: body.customerSignature,
     technicianSignature: body.technicianSignature,
   };

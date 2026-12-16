@@ -12,6 +12,8 @@ import {
   type InspectionForm,
   type ItemStatus,
 } from "@/lib/inspectionForm";
+import type { Answers, TemplateDefinition } from "@/lib/inspectionTemplate";
+import { TemplatePaper, fmtSubmittedAt } from "@/components/InspectionTemplatePaper";
 
 /**
  * The submitted Maintenance Inspection report: the on-screen document and the
@@ -35,6 +37,14 @@ export interface InspectionReportData {
   staffName: string;
   departmentName?: string | null;
   task: { seq: number; scheduledDate: string; issue: string };
+  /**
+   * A report answered with a department template: the exact definition it was
+   * started with and the answers keyed by it. Absent for a report made before
+   * templates existed (drawn with `form`, the original layout).
+   */
+  template?: TemplateDefinition | null;
+  answers?: Answers | null;
+  templateVersion?: number | null;
 }
 
 const NAVY = "#1B305C";
@@ -42,8 +52,8 @@ const GOLD = "#B8923A";
 
 const PAPER_CSS = `
 .ir-layer{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#E9EDF5;-webkit-overflow-scrolling:touch}
-.ir-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #D9DEE8;box-shadow:0 1px 4px rgba(20,40,75,.08)}
-.ir-bar button{min-height:48px;border-radius:12px;padding:0 20px;font:600 15px/1 system-ui,sans-serif;cursor:pointer}
+.ir-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:#fff;border-bottom:1px solid #D9DEE8;box-shadow:0 1px 4px rgba(20,40,75,.08)}
+.ir-bar button{min-width:44px;min-height:48px;touch-action:manipulation;border-radius:12px;padding:0 20px;font:600 15px/1 system-ui,sans-serif;cursor:pointer}
 .ir-btn-ghost{border:1px solid #C9D1E3;background:#fff;color:${NAVY}}
 .ir-btn-primary{border:0;background:${NAVY};color:#fff}
 .ir-stage{padding:18px 12px 40px}
@@ -263,6 +273,23 @@ const ACTION_LABEL: Record<string, { en: string; ar: string }> = {
 
 /** The report itself (screen and A4 print). */
 export function InspectionReportView({ data }: { data: InspectionReportData }) {
+  if (data.template) {
+    return (
+      <TemplatePaper
+        definition={data.template}
+        answers={data.answers ?? {}}
+        versionLabel={data.templateVersion ? `Template v${data.templateVersion}` : null}
+        customerSignature={data.customerSignature}
+        technicianSignature={data.technicianSignature}
+        meta={[
+          { label: "Report No.", value: `#${data.id}` },
+          { label: "Task", value: `#${data.task.seq} · ${fmtWallDate(data.task.scheduledDate)}` },
+          { label: "Submitted", value: fmtSubmittedAt(data.submittedAt) },
+          { label: "Staff", value: data.staffName },
+        ]}
+      />
+    );
+  }
   const f = data.form;
   const notOk = data.notOkCount;
   return (

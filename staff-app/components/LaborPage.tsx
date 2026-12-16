@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { consumeTicketParam, markInAppNavigation, popTicketEntry, pushTicketEntry, onTicketEntry } from "@/lib/staffNav";
 import {
   CalendarClock,
   Camera,
@@ -647,6 +648,7 @@ export default function LaborPage({
         setEndedByAdminNotice(false);
         setSelectedTicket(ticket);
         setPhase("ticket");
+        pushTicketEntry(ticket.id);
       } else {
         // Not (or no longer) in today's list: refresh so the real state shows.
         void refresh();
@@ -674,8 +676,26 @@ export default function LaborPage({
   useEffect(() => {
     if (phase !== "list" || !view) return;
     const id = Number(new URLSearchParams(window.location.search).get("ticket"));
-    if (Number.isInteger(id) && id > 0) openTicketById(id);
+    if (!(Number.isInteger(id) && id > 0)) return;
+    // Act on the link ONCE. Left in the address it would reopen the task the
+    // moment Back returns to the list (the "stuck on the task page" bug).
+    consumeTicketParam();
+    openTicketById(id);
   }, [phase, view, openTicketById]);
+
+  // System Back (Android button / gesture, iOS Safari swipe) on the task
+  // details returns to the task list instead of leaving the app.
+  useEffect(() => {
+    const onPop = () => {
+      if (phaseRef.current === "ticket" && !onTicketEntry()) {
+        setFlowError(null);
+        setSelectedTicket(null);
+        setPhase("list");
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // Welcome screen: the ticket list follows the server (Part 18) — polling
   // every 30 s and on tab focus, on the list AND the details screen (a
@@ -1566,9 +1586,12 @@ export default function LaborPage({
                 type="button"
                 aria-label={t("back")}
                 onClick={() => {
+                  // Show the list now, and drop the history entry the details
+                  // pushed so the system Back does not step through it again.
                   setFlowError(null);
                   setSelectedTicket(null);
                   setPhase("list");
+                  popTicketEntry();
                 }}
                 className="flex h-[44px] items-center gap-[4px] rounded-full border border-[#E4E6F0] bg-white ps-[10px] pe-[14px] text-[14px] font-semibold text-charcoal shadow-[0_1px_2px_rgba(30,41,82,0.06)] transition active:scale-95"
               >
@@ -1701,13 +1724,17 @@ export default function LaborPage({
               selectedTicketId={null}
               refreshing={listRefreshing}
               inspections={inspections}
-              onOpenInspection={(k) => router.push(`/staff/inspection/${k.id}`)}
+              onOpenInspection={(k) => {
+                markInAppNavigation();
+                router.push(`/staff/inspection/${k.id}`);
+              }}
               onSelect={(k) => {
                 setError(null);
                 setFlowError(null);
                 setEndedByAdminNotice(false);
                 setSelectedTicket(k);
                 setPhase("ticket");
+                pushTicketEntry(k.id);
               }}
             />
           </>
