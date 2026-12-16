@@ -652,13 +652,13 @@ function Editor({
                         <div className="ir-box">
                           <div className="ir-grid">
                             <Field field="contractNo" en="Contract No." ar="رقم العقد" required error={errMap.contractNo}>
-                              <input id="contractNo" name="contractNo" className="ir-in" placeholder="Enter contract number" value={form.contractNo} maxLength={LIMITS.short} onChange={(e) => set("contractNo", e.target.value)} aria-invalid={Boolean(errMap.contractNo)} aria-describedby={errMap.contractNo ? "contractNo-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                              <input id="contractNo" name="contractNo" className="ir-in" dir="auto" placeholder="Enter contract number" value={form.contractNo} maxLength={LIMITS.short} onChange={(e) => set("contractNo", e.target.value)} aria-invalid={Boolean(errMap.contractNo)} aria-describedby={errMap.contractNo ? "contractNo-error" : undefined} autoComplete="off" enterKeyHint="next" />
                             </Field>
                             <Field field="client" en="Client" ar="العميل" required error={errMap.client}>
-                              <input id="client" name="client" className="ir-in" placeholder="Enter client name" value={form.client} maxLength={LIMITS.short} onChange={(e) => set("client", e.target.value)} aria-invalid={Boolean(errMap.client)} aria-describedby={errMap.client ? "client-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                              <input id="client" name="client" className="ir-in" dir="auto" placeholder="Enter client name" value={form.client} maxLength={LIMITS.short} onChange={(e) => set("client", e.target.value)} aria-invalid={Boolean(errMap.client)} aria-describedby={errMap.client ? "client-error" : undefined} autoComplete="off" enterKeyHint="next" />
                             </Field>
                             <Field field="location" en="Location" ar="الموقع" required error={errMap.location} full>
-                              <input id="location" name="location" className="ir-in" placeholder="Enter location" value={form.location} maxLength={LIMITS.location} onChange={(e) => set("location", e.target.value)} aria-invalid={Boolean(errMap.location)} aria-describedby={errMap.location ? "location-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                              <input id="location" name="location" className="ir-in" dir="auto" placeholder="Enter location" value={form.location} maxLength={LIMITS.location} onChange={(e) => set("location", e.target.value)} aria-invalid={Boolean(errMap.location)} aria-describedby={errMap.location ? "location-error" : undefined} autoComplete="off" enterKeyHint="next" />
                             </Field>
                           </div>
                         </div>
@@ -706,13 +706,13 @@ function Editor({
                               <Err id="via-error" msg={errMap.via} />
                               {form.via === "other" && (
                                 <div data-field="viaOther" style={{ marginTop: 8, scrollMarginTop: 80 }}>
-                                  <input id="viaOther" name="viaOther" className="ir-in" placeholder="Specify / حدد" aria-label="Specify how the request was received" value={form.viaOther} maxLength={LIMITS.short} onChange={(e) => set("viaOther", e.target.value)} aria-invalid={Boolean(errMap.viaOther)} aria-describedby={errMap.viaOther ? "viaOther-error" : undefined} autoComplete="off" />
+                                  <input id="viaOther" name="viaOther" className="ir-in" dir="auto" placeholder="Specify / حدد" aria-label="Specify how the request was received" value={form.viaOther} maxLength={LIMITS.short} onChange={(e) => set("viaOther", e.target.value)} aria-invalid={Boolean(errMap.viaOther)} aria-describedby={errMap.viaOther ? "viaOther-error" : undefined} autoComplete="off" />
                                   <Err id="viaOther-error" msg={errMap.viaOther} />
                                 </div>
                               )}
                             </div>
                             <Field field="technician" en="Technician" ar="الفني" required error={errMap.technician}>
-                              <input id="technician" name="technician" className="ir-in" placeholder="Enter technician name" value={form.technician} maxLength={LIMITS.short} onChange={(e) => set("technician", e.target.value)} aria-invalid={Boolean(errMap.technician)} aria-describedby={errMap.technician ? "technician-error" : undefined} autoComplete="off" enterKeyHint="next" />
+                              <input id="technician" name="technician" className="ir-in" dir="auto" placeholder="Enter technician name" value={form.technician} maxLength={LIMITS.short} onChange={(e) => set("technician", e.target.value)} aria-invalid={Boolean(errMap.technician)} aria-describedby={errMap.technician ? "technician-error" : undefined} autoComplete="off" enterKeyHint="next" />
                             </Field>
                           </div>
                         </div>
@@ -772,6 +772,7 @@ function Editor({
                                       name={`item-${it.no}-findings`}
                                       data-testid={`item-${it.no}-findings`}
                                       className="ir-in"
+                                      dir="auto"
                                       placeholder={bad ? "Explain the issue (required)" : "Condition / findings"}
                                       aria-label={`Item ${it.no} condition / findings`}
                                       aria-required={bad}
@@ -800,7 +801,7 @@ function Editor({
                         <div className="ir-box">
                           <div className="ir-grid">
                             <Field field="actionRequired" en="Action Required" ar="الإجراء المطلوب" full>
-                              <textarea id="actionRequired" name="actionRequired" rows={3} className="ir-in" placeholder="Enter any action required" value={form.actionRequired} maxLength={LIMITS.action} onChange={(e) => set("actionRequired", e.target.value)} />
+                              <textarea id="actionRequired" name="actionRequired" rows={3} className="ir-in" dir="auto" placeholder="Enter any action required" value={form.actionRequired} maxLength={LIMITS.action} onChange={(e) => set("actionRequired", e.target.value)} />
                             </Field>
                             <div data-field="actionStatus" className="ir-f">
                               <div id="actionStatus-label" className="ir-l">
@@ -825,7 +826,7 @@ function Editor({
                       <section className="ir-sec" aria-label="Additional Notes">
                         <SecHead en="Additional Notes" ar="ملاحظات إضافية" sep="/" />
                         <div className="ir-box" style={{ padding: "10px 12px" }}>
-                          <textarea id="notes" name="notes" aria-label="Additional notes" rows={4} className="ir-in" placeholder="Enter any additional notes..." value={form.notes} maxLength={LIMITS.notes} onChange={(e) => set("notes", e.target.value)} />
+                          <textarea id="notes" name="notes" aria-label="Additional notes" rows={4} className="ir-in" dir="auto" placeholder="Enter any additional notes..." value={form.notes} maxLength={LIMITS.notes} onChange={(e) => set("notes", e.target.value)} />
                         </div>
                       </section>
 
@@ -850,7 +851,7 @@ function Editor({
                           </div>
                           <div className="ir-sig-box">
                             <Field field="technicianSignName" en="Technician Name" ar="اسم الفني">
-                              <input id="technicianSignName" name="technicianSignName" className="ir-in" value={form.technicianSignName} maxLength={LIMITS.short} onChange={(e) => set("technicianSignName", e.target.value)} autoComplete="off" />
+                              <input id="technicianSignName" name="technicianSignName" className="ir-in" dir="auto" value={form.technicianSignName} maxLength={LIMITS.short} onChange={(e) => set("technicianSignName", e.target.value)} autoComplete="off" />
                             </Field>
                             <div className="ir-l" style={{ margin: "6px 0" }}>
                               <Bi en="Signature" ar="التوقيع" /> <span style={{ fontWeight: 400, color: "#60708F" }}>(optional)</span>

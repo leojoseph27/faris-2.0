@@ -30,9 +30,19 @@ const HOLD_SAMPLES = 3;
  * stillness check any shorter in wall-clock terms, so stability is judged
  * on elapsed time as well as on the sample count.
  */
-const HOLD_MIN_SPAN_MS = 450;
+const HOLD_MIN_SPAN_MS = 300;
+/** Allowed drift of the face SIZE during the countdown (fraction of its width). */
+const COUNTDOWN_SIZE_TOLERANCE = 0.12;
 /** Detections older than this no longer count towards the hold. */
 const HOLD_MAX_AGE_MS = 1500;
+/** Visible countdown before the capture: 3 → 2 → 1, one step per this long. */
+const COUNTDOWN_FROM = 3;
+const COUNTDOWN_STEP_MS = 800;
+/**
+ * The face must have been seen good (in the guide, no quality issue, still)
+ * this recently when the countdown ends — otherwise nothing is captured.
+ */
+const COUNTDOWN_FRESH_MS = 700;
 /** Minimum spacing of the burst frames sent for multi-frame agreement. */
 const BURST_GAP_MS = 60;
 /** Allowed drift of the face centre across the hold, as a frame fraction. */
@@ -129,6 +139,14 @@ export default function SelfieVerification({
   } | null>(null);
   /** Why the last attempt failed — shown for the length of the cooldown. */
   const [note, setNote] = useState<string | null>(null);
+  /** The 3-2-1 step on screen (null = no countdown running). */
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownRef = useRef<{
+    ref: { cx: number; cy: number; w: number };
+    lastGoodAt: number;
+    n: number;
+    timer: number;
+  } | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
   /** Face centres of the current hold attempt (normalised frame coords). */
@@ -170,6 +188,8 @@ export default function SelfieVerification({
       // Leaving the screen cancels any request still in flight…
       mountedRef.current = false;
       verifyAbortRef.current?.abort();
+      window.clearTimeout(countdownRef.current?.timer);
+      countdownRef.current = null;
       // …and releases the camera outright: every track stopped and the
       // stream detached from the video element (useCamera also stops its
       // own reference; this covers the element whoever opened it).
@@ -213,6 +233,15 @@ export default function SelfieVerification({
     el.className = "selfie-flash";
     main.appendChild(el);
     setTimeout(() => el.remove(), 320);
+  }, []);
+
+  /** Stops a running countdown (the face moved, left or became unsuitable). */
+  const cancelCountdown = useCallback(() => {
+    const c = countdownRef.current;
+    if (!c) return;
+    window.clearTimeout(c.timer);
+    countdownRef.current = null;
+    setCountdown(null);
   }, []);
 
   /**
@@ -309,9 +338,41 @@ export default function SelfieVerification({
   );
 
   /**
+   * Starts the visible 3-2-1. The live loop keeps checking the face the
+   * whole time (see tick): any move, loss or quality problem cancels it.
+   * When the "1" has been shown, a frame is captured ONLY if the face was
+   * seen good moments ago — a finished countdown alone never captures.
+   */
+  const beginCountdown = useCallback(
+    (video: HTMLVideoElement, ref: { cx: number; cy: number; w: number }) => {
+      if (countdownRef.current || verifyingRef.current) return;
+      const state = { ref, lastGoodAt: performance.now(), n: COUNTDOWN_FROM, timer: 0 };
+      countdownRef.current = state;
+      setCountdown(COUNTDOWN_FROM);
+      const step = () => {
+        if (countdownRef.current !== state || !mountedRef.current) return;
+        state.n -= 1;
+        if (state.n > 0) {
+          setCountdown(state.n);
+          state.timer = window.setTimeout(step, COUNTDOWN_STEP_MS);
+          return;
+        }
+        const fresh = performance.now() - state.lastGoodAt <= COUNTDOWN_FRESH_MS;
+        countdownRef.current = null;
+        setCountdown(null);
+        if (fresh) void verify(video);
+        else holdRef.current = []; // not good at the end: keep detecting, capture nothing
+      };
+      state.timer = window.setTimeout(step, COUNTDOWN_STEP_MS);
+    },
+    [verify],
+  );
+
+  /**
    * Live loop while the camera stage is active: one detection at a time,
    * spaced by DETECT_INTERVAL_MS. The face must sit inside the guide
-   * without moving for HOLD_SAMPLES passes before a frame is verified.
+   * without moving for HOLD_SAMPLES passes before the 3-2-1 starts, and
+   * must stay good through it before a frame is verified.
    */
   useEffect(() => {
     if (!cameraReady || stage !== "camera") return;
@@ -320,6 +381,7 @@ export default function SelfieVerification({
     const abort = new AbortController();
 
     async function tick() {
+      if (verifyingRef.current) return; // a capture is under way; this loop ends with the stage
       const video = videoRef.current;
       const frame = video ? grabDetectFrame(video) : null;
       let delay = DETECT_INTERVAL_MS;
@@ -344,46 +406,71 @@ export default function SelfieVerification({
               // Right frame, wrong conditions (light, head turn, 2nd face):
               // say what to fix instead of capturing a weak photo.
               holdRef.current = [];
+              cancelCountdown();
               setNote(t(issueKey(issue)));
               setLive("detected");
             } else if (face && guide && view && fitsGuide(face, frame, guide, view)) {
               setNote(null);
-              const hold = holdRef.current;
               const now = performance.now();
-              hold.push({
+              const sample = {
                 cx: (face.x + face.w / 2) / frame.width,
                 cy: (face.y + face.h / 2) / frame.height,
                 w: face.w / frame.width,
                 t: now,
-              });
-              while (hold.length > 1 && now - hold[0].t > HOLD_MAX_AGE_MS) hold.shift();
-              // Judge stillness on the shortest recent window that has
-              // enough samples over enough time, so an early wobble ages
-              // out instead of delaying the capture.
-              while (hold.length > HOLD_SAMPLES && now - hold[1].t >= HOLD_MIN_SPAN_MS) hold.shift();
+              };
+              const running = countdownRef.current;
+              if (running) {
+                // Mid-countdown: the face must stay where the countdown began.
+                if (
+                  Math.abs(sample.cx - running.ref.cx) <= HOLD_TOLERANCE &&
+                  Math.abs(sample.cy - running.ref.cy) <= HOLD_TOLERANCE &&
+                  Math.abs(sample.w - running.ref.w) <= running.ref.w * COUNTDOWN_SIZE_TOLERANCE
+                ) {
+                  running.lastGoodAt = now;
+                } else {
+                  cancelCountdown(); // moved: back to settling, then 3 again
+                  holdRef.current = [sample];
+                }
+              } else {
+                const hold = holdRef.current;
+                hold.push(sample);
+                while (hold.length > 1 && now - hold[0].t > HOLD_MAX_AGE_MS) hold.shift();
+                // Judge stillness on the shortest recent window that has
+                // enough samples over enough time, so an early wobble ages
+                // out instead of delaying the countdown.
+                while (hold.length > HOLD_SAMPLES && now - hold[1].t >= HOLD_MIN_SPAN_MS) hold.shift();
+              }
               setLive("holding");
             } else if (face) {
               // Face in frame, but not properly inside the guide.
               setNote(null);
+              cancelCountdown();
               holdRef.current = [];
               setLive("detected");
             } else {
               setNote(null);
+              cancelCountdown();
               holdRef.current = [];
               failuresRef.current = 0; // person gone — start the cooldown ladder over
               setLive("searching");
             }
-            // Only a face that has stayed in the guide without moving
-            // for the whole window is captured and verified.
+            // Only a face that has stayed in the guide without moving for
+            // the whole window starts the countdown (the capture itself
+            // happens when the countdown ends, if the face is still good).
             const hold = holdRef.current;
             if (
               video &&
+              !countdownRef.current &&
               hold.length >= HOLD_SAMPLES &&
               hold[hold.length - 1].t - hold[0].t >= HOLD_MIN_SPAN_MS &&
               isStill(hold)
             ) {
-              void verify(video);
-              return;
+              const n = hold.length;
+              beginCountdown(video, {
+                cx: hold.reduce((a, h) => a + h.cx, 0) / n,
+                cy: hold.reduce((a, h) => a + h.cy, 0) / n,
+                w: hold.reduce((a, h) => a + h.w, 0) / n,
+              });
             }
           }
         } catch {
@@ -399,8 +486,9 @@ export default function SelfieVerification({
       cancelled = true;
       abort.abort();
       window.clearTimeout(timer);
+      cancelCountdown();
     };
-  }, [cameraReady, stage, verify]);
+  }, [cameraReady, stage, verify, beginCountdown, cancelCountdown]);
 
   // Verified — hand the identity to the parent, which starts the task
   // (timer + geolocation) through the existing flow. The parent re-renders
@@ -500,6 +588,19 @@ export default function SelfieVerification({
           <span className="pointer-events-none absolute -bottom-3.5 -left-3.5 h-10 w-10 rounded-bl-2xl border-b-[3.5px] border-l-[3.5px] border-white/95 drop-shadow-sm" />
           <span className="pointer-events-none absolute -bottom-3.5 -right-3.5 h-10 w-10 rounded-br-2xl border-b-[3.5px] border-r-[3.5px] border-white/95 drop-shadow-sm" />
           <div className="face-oval-frame pointer-events-none h-full w-full border-[3px] border-white/95" />
+          {/* 3 → 2 → 1, centred in the guide; the capture follows the 1 */}
+          {countdown !== null && stage === "camera" && (
+            <div
+              key={countdown}
+              aria-hidden="true"
+              data-testid="selfie-countdown"
+              data-count={countdown}
+              className="selfie-count pointer-events-none absolute inset-0 flex items-center justify-center"
+              style={{ animationDuration: `${COUNTDOWN_STEP_MS}ms` }}
+            >
+              {countdown}
+            </div>
+          )}
         </div>
       </div>
 

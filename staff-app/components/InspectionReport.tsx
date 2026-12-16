@@ -238,7 +238,7 @@ function Field({ en, ar, children, full }: { en: string; ar: string; children: R
   );
 }
 
-const V = ({ v }: { v: string }) => (v.trim() ? <div className="ir-v">{v}</div> : <div className="ir-v empty">-</div>);
+const V = ({ v }: { v: string }) => (v.trim() ? <div className="ir-v" dir="auto">{v}</div> : <div className="ir-v empty">-</div>);
 
 function fmtSubmitted(iso: string | null): string {
   if (!iso) return "-";
@@ -450,7 +450,7 @@ export function InspectionReportView({ data }: { data: InspectionReportData }) {
                           <td className="st">
                             <StatusMark shown={s === "na"} kind="na" />
                           </td>
-                          <td className="fnd">{a?.findings?.trim() ? a.findings : ""}</td>
+                          <td className="fnd" dir="auto">{a?.findings?.trim() ? a.findings : ""}</td>
                         </tr>
                       );
                     })}
@@ -474,7 +474,7 @@ export function InspectionReportView({ data }: { data: InspectionReportData }) {
                   <div className="ir-box">
                     <div className="ir-grid">
                       <Field en="Action Required" ar="الإجراء المطلوب" full>
-                        <div className="ir-text" style={{ minHeight: 24, padding: "2px 0" }}>
+                        <div className="ir-text" dir="auto" style={{ minHeight: 24, padding: "2px 0" }}>
                           {f.actionRequired.trim() || <span className="ir-v empty">-</span>}
                         </div>
                       </Field>
@@ -503,7 +503,7 @@ export function InspectionReportView({ data }: { data: InspectionReportData }) {
                     </span>
                   </div>
                   <div className="ir-box">
-                    <div className="ir-text" data-testid="report-notes">
+                    <div className="ir-text" dir="auto" data-testid="report-notes">
                       {f.notes.trim() || <span className="ir-v empty">-</span>}
                     </div>
                   </div>

@@ -462,6 +462,29 @@ html[lang="ar"] .leading-none { line-height: 1.35; }
   margin: 14px; /* room for the corner brackets outside the frame */
 }
 
+/* 3-2-1 countdown, centred in the guide and sized from the guide's own
+   width (container units), so it scales on phones, tablets and desktop,
+   in portrait and landscape. Translucent so the face stays visible. */
+.selfie-guide { container-type: inline-size; }
+.selfie-count {
+  font-size: clamp(56px, 42cqw, 260px);
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55), 0 0 3px rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+  animation: selfie-count-pop 800ms ease-out both;
+}
+@keyframes selfie-count-pop {
+  0% { opacity: 0; transform: scale(1.35); }
+  20% { opacity: 0.95; transform: scale(1); }
+  75% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0.15; transform: scale(0.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selfie-count { animation: none; }
+}
+
 /* Title / subtitle / shutter sizes live here so one media query can
    retune them on short screens without fighting utility classes. */
 .selfie-title {
